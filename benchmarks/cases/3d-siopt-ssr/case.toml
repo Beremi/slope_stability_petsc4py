@@ -1,25 +1,74 @@
+# Benchmark case configuration.
+# Active lines define the mathematical case and selected policy profiles.
+# Commented lines are optional public fields that can be uncommented for edits.
+# Do not put MPI ranks, wall time, generated paths, or PETSc/KSP/PMG knobs here;
+# ranks belong in suites/notebook sidecars and solver policy belongs in configs/*_profiles.
+
 [case]
+# Allowed keys: id, title, tags, name. Prefer id over name for committed benchmarks.
 id = "3d-siopt-ssr"
 title = "3D SIOPT SSR"
-tags = ["regression"]
+tags = ["regression"] # orthogonal labels only: regression, validation, scaling, slow, nightly, experimental, legacy-c-target
+# name = "3d-siopt-ssr" # optional alias; keep inactive in committed benchmark cases
 
 [mesh]
+# Possible asset values: "2d_franz_dam", "2d_homo_slope", "2d_kozinec", "2d_luzec", "2d_sloan2013", "3d_hetero_seepage", "3d_hetero_seepage_transition", "3d_hetero_slope", "3d_homo_slope", "3d_siopt".
 asset = "3d_siopt"
+# Possible variant values for 3d_siopt: "reference_l0", "reference_l1", "reference_l5".
 variant = "reference_l0"
+# Possible element values for 3D assets: "P1", "P2", "P3", "P4".
 element = "P2"
-profile = "fixed_base"
+# Possible mesh/support profile values for 3d_siopt: "default", "glued_bottom", "fixed_base", "roller_base".
+profile = "glued_bottom" # asset-owned Dirichlet/Neumann support profile
 
 [physics.mechanics]
+# Possible model values: "mohr_coulomb_ssr", "mohr_coulomb_limit_load".
 model = "mohr_coulomb_ssr"
+# Possible davis values: "B".
 davis = "B"
+# profile = "glued_bottom" # compatibility field; prefer [mesh].profile for support/BC selection
+
+# Uncomment for seepage or coupled seepage-mechanics cases.
+# [physics.seepage]
+# Possible model values: "darcy".
+# model = "darcy"
 
 [continuation]
+# Possible profile values: "direct-limit-load", "indirect-classic".
+# Cases may override only load/cap controls below; algorithm/controller fields belong in continuation profiles.
 profile = "indirect-classic"
 omega_max = 36000000.0
 lambda_init = 0.9
+# d_lambda_init = 0.1
+# d_lambda_min = 1e-05
+# d_lambda_diff_scaled_min = 0.005
+# lambda_ell = 1.0
+# d_t_min = 0.001
+# d_omega_ini_scale = 0.2
+# step_max = 100
 
 [newton]
+# Possible profile values: "indirect-regularized", "indirect-regularized-dlambda-stop", "indirect-regularized-it100", "indirect-regularized-it40-tight-rmin", "indirect-regularized-it50", "indirect-regularized-it50-tight", "limit-load-regularized", "limit-load-regularized-it100".
+# Iteration limits, tolerances, damping, stopping criteria, and line search live in configs/newton_profiles/.
 profile = "indirect-regularized-it40-tight-rmin"
 
 [linear]
+# Possible profile values: "direct-debug", "gamg-p1-baseline", "pmg-deflated-baseline", "pmg-deflated-matlab-dfgmres".
+# KSP type, tolerance, deflation, PC backend, PMG rank policy, and PETSc options live in configs/solver_profiles/.
 profile = "pmg-deflated-baseline"
+
+# Uncomment when [physics.seepage] is active.
+# [seepage]
+# Possible profile values: "darcy-tight", "sloan2013-steady".
+# profile = "darcy-tight"
+# Runtime seepage tolerances live in configs/seepage_profiles/.
+
+# Optional output policy override.
+# [output]
+# Possible preset values: "standard", "standard-continuation", "standard-seepage", "performance", "smoke", "none".
+# preset = "standard"
+
+# Optional tetrahedral quadrature override for 3D mechanics.
+# [geometry]
+# Possible quadrature_rule values: "1", "4", "5", "11", "15", "24", "31", "45", "centroid", "1pt", "4pt", "5pt", "11pt", "15pt", "24pt", "31pt", "45pt".
+# quadrature_rule = 24

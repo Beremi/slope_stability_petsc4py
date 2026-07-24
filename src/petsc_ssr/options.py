@@ -105,6 +105,8 @@ class LinearOptions:
     norm_type: str = "unpreconditioned"
     deflation: bool = True
     deflation_solver: str = "fgmres"
+    deflation_basis_tolerance: float = 1.0e-3
+    max_deflation_basis_vectors: int = 48
 
     def option_tokens(self) -> list[str]:
         return [
@@ -120,6 +122,10 @@ class LinearOptions:
             _bool(self.deflation),
             "-deflation_solver",
             self.deflation_solver,
+            "-deflation_basis_tol",
+            str(self.deflation_basis_tolerance),
+            "-deflation_max_vectors",
+            str(self.max_deflation_basis_vectors),
         ]
 
 

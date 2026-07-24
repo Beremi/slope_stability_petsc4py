@@ -161,12 +161,8 @@ class ProblemSpec:
             tokens.extend(["-seepage_boundary_labels_csv", str(seepage_boundary_labels_csv)])
         mechanics_bc_nodes_csv = self.metadata.get("mechanics_bc_nodes_csv")
         if mechanics_bc_nodes_csv:
-            if not bool(self.metadata.get("debug_coordinate_bc_table", False)):
-                raise ValueError(
-                    "mechanics_bc_nodes_csv is a debug compatibility input and requires "
-                    "metadata['debug_coordinate_bc_table']=True"
-                )
-            tokens.extend(["-debug_coordinate_bc_table", "true"])
+            if bool(self.metadata.get("debug_coordinate_bc_table", False)):
+                tokens.extend(["-debug_coordinate_bc_table", "true"])
             tokens.extend(["-mechanics_bc_nodes_csv", str(mechanics_bc_nodes_csv)])
         mechanics_bc_labels_csv = self.metadata.get("mechanics_bc_labels_csv")
         if mechanics_bc_labels_csv:

@@ -1,2 +1,20 @@
+# Benchmark notebook sidecar.
+# Active lines control notebook execution/visualisation only.
+# Commented lines are optional sidecar fields; they do not change the mathematical case.
+
 [notebook]
+# Possible family values: "2d_continuation", "2d_seepage", "2d_seepage_continuation", "3d_continuation", "3d_seepage", "3d_seepage_continuation".
 family = "3d_continuation"
+# mpi_ranks is the full/notebook run size; smoke profiles may downshift independently.
+# mpi_ranks = 8 # positive integer, commonly 1, 4, 8, 16, or 32
+# Possible jupyter_backend values: "trame", "client", "server", "html", "static".
+# jupyter_backend = "trame"
+# nonlinear_surface_subdivision = 0 # integer >= 0; P4 surfaces commonly use 2
+# surface_decimate_reduction = 0.0 # 0.0 keeps all surface cells; use values below 1.0 to decimate
+# boundary_edge_overlay = false # true or false
+# Possible material_palette values: "franz_dam", "kozinec", "luzec", "sloan2013".
+# material_palette = "sloan2013"
+# slice_planes_x = [] # list of x coordinates for 3D slice views
+# slice_planes_y = [] # list of y coordinates for 3D slice views
+# slice_planes_z = [] # list of z coordinates for 3D slice views
+# strain_clim_scale_max = 0.25 # positive float for strain/deviatoric color scaling

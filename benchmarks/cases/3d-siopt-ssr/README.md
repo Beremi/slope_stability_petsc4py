@@ -13,6 +13,7 @@ This 3D case runs a config-driven shear strength reduction (SSR) analysis using 
 - Case config: [`case.toml`](case.toml)
 - Asset: `3d_siopt`
 - Mesh variant: `reference_l0`
+- Mesh support profile: `glued_bottom`
 - Solver profile: `pmg-deflated-baseline`
 - Analysis: `ssr`
 - Element order: `P2`

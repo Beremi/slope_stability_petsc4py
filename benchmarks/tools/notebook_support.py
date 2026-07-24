@@ -349,15 +349,14 @@ def write_generated_case_toml(
 ) -> Path:
     case_toml = Path(case_toml).resolve()
     artifact_root = Path(root).resolve() if root is not None else case_toml.parent
-    out_path = (
-        artifact_root
-        / "artifacts"
-        / str(run_label)
-        / "generated_case.toml"
-    )
+    out_path = _generated_case_toml_path(artifact_root, run_label)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(render_case_toml(sections, materials, include_notebook=False), encoding="utf-8")
     return out_path
+
+
+def _generated_case_toml_path(artifact_root: Path, run_label: str) -> Path:
+    return Path(artifact_root) / "artifacts" / str(run_label) / "generated_case.toml"
 
 
 def ensure_notebook_artifacts(
@@ -378,33 +377,41 @@ def ensure_notebook_artifacts(
     if normalized_mode not in {"auto", "reuse", "run"}:
         raise ValueError(f"Unsupported run_mode {run_mode!r}")
 
-    generated_config = write_generated_case_toml(
-        case_toml=case_toml,
-        sections=_profile_sections(case_toml, sections, execution_profile),
-        materials=materials,
-        run_label=run_label,
-        root=artifact_root,
-    )
+    generated_config = _generated_case_toml_path(artifact_root, run_label)
+    profiled_sections = _profile_sections(case_toml, sections, execution_profile)
     reuse_candidates = candidate_artifact_dirs(case_toml=case_toml, run_label=run_label, root=artifact_root)
+    stale_candidates: list[str] = []
     if normalized_mode in {"auto", "reuse"}:
         for candidate in reuse_candidates:
             if artifact_dir_complete(candidate):
+                compatible, reason = _artifact_matches_case(candidate, case_toml, sections=profiled_sections)
+                if not compatible:
+                    stale_candidates.append(f"{_display_path(candidate, artifact_root)} ({reason})")
+                    continue
                 active_config = candidate / "generated_case.toml"
                 if not active_config.exists():
                     active_config = case_toml
                 return NotebookExecution(
                     out_dir=candidate,
                     active_config=active_config,
-                    generated_config=generated_config,
+                    generated_config=active_config,
                     reused_existing=True,
                     source_label=_display_path(candidate, artifact_root),
                     run_result=None,
                 )
     if normalized_mode == "reuse":
-        raise FileNotFoundError(f"No reusable notebook artifacts found for {case_toml.parent.name}")
+        detail = "" if not stale_candidates else " Incompatible candidates: " + "; ".join(stale_candidates)
+        raise FileNotFoundError(f"No compatible reusable notebook artifacts found for {case_toml.parent.name}.{detail}")
 
     ranks = int(mpi_ranks if mpi_ranks is not None else _profile_mpi_ranks(metadata, execution_profile))
     out_dir = artifact_root / "artifacts" / str(run_label)
+    generated_config = write_generated_case_toml(
+        case_toml=case_toml,
+        sections=profiled_sections,
+        materials=materials,
+        run_label=run_label,
+        root=artifact_root,
+    )
     run_result = run_parallel_case(
         config_path=generated_config,
         out_dir=out_dir,
@@ -453,6 +460,80 @@ def artifact_dir_complete(path: Path) -> bool:
         path / "exports" / "final_solution.vtu",
     ]
     return all(item.exists() for item in required)
+
+
+def _artifact_matches_case(
+    path: Path,
+    case_toml: Path,
+    *,
+    sections: dict[str, dict[str, Any]] | None = None,
+) -> tuple[bool, str]:
+    manifest_path = Path(path) / "data" / "native_problem_manifest.json"
+    if not manifest_path.exists():
+        return True, "native problem manifest not available"
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        expected = _expected_artifact_identity(case_toml, sections=sections)
+    except Exception as exc:
+        return False, f"could not check artifact provenance: {exc}"
+
+    actual = {
+        "case": str(dict(manifest.get("case", {})).get("id", "")),
+        "asset": str(dict(manifest.get("asset", {})).get("id", "")),
+        "variant": str(dict(manifest.get("asset", {})).get("variant", "")),
+        "profile": str(dict(manifest.get("asset", {})).get("profile", "")),
+        "element": str(dict(manifest.get("case", {})).get("element", "")),
+        "solver_profile": str(dict(manifest.get("case", {})).get("solver_profile", "")),
+    }
+    mismatches = [key for key, value in expected.items() if actual.get(key) != value]
+    if mismatches:
+        details = ", ".join(f"{key}: artifact={actual[key]!r}, case={expected[key]!r}" for key in mismatches)
+        return False, details
+    return True, "ok"
+
+
+def _expected_artifact_identity(
+    case_toml: Path,
+    *,
+    sections: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, str]:
+    if sections is None:
+        from petsc_ssr.config import load_run_case_config
+        from petsc_ssr.problem_asset_runtime import resolve_problem_asset_from_config
+
+        cfg = load_run_case_config(case_toml).validate()
+        resolved = resolve_problem_asset_from_config(cfg)
+        return {
+            "case": str(cfg.problem.name),
+            "asset": str(resolved.asset_name),
+            "variant": str(resolved.variant_name),
+            "profile": str(resolved.resolved_variant.profile),
+            "element": str(cfg.problem.elem_type),
+            "solver_profile": str(cfg.linear_solver.profile),
+        }
+
+    case = dict(sections.get("case", {}))
+    mesh = dict(sections.get("mesh", {}))
+    linear = dict(sections.get("linear", {}))
+    if case or mesh:
+        from petsc_ssr.assets import load_problem_asset
+
+        asset_name = str(mesh.get("asset", ""))
+        asset = load_problem_asset(asset_name)
+        resolved = asset.resolve_variant(
+            None if mesh.get("variant") is None else str(mesh.get("variant")),
+            profile=None if mesh.get("profile") is None else str(mesh.get("profile")),
+        )
+        return {
+            "case": str(case.get("id", case.get("name", Path(case_toml).parent.name))),
+            "asset": str(asset_name),
+            "variant": str(resolved.name),
+            "profile": str(resolved.profile),
+            "element": str(mesh.get("element", "P2")),
+            "solver_profile": str(linear.get("profile", "pmg-deflated-baseline") or "pmg-deflated-baseline"),
+        }
+
+    return _expected_artifact_identity(case_toml, sections=None)
 
 
 def run_parallel_case(

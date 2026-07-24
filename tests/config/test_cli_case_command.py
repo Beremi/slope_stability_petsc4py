@@ -19,8 +19,10 @@ def test_case_command_payloads_are_importable_without_cli_main_dispatch() -> Non
     explanation = explain_case_payload(case_toml)
 
     assert validation["case"] == "3d-heterogeneous-ssr-p4"
+    assert validation["mesh_profile"] == "default"
     assert validation["linear_profile"] == "pmg-deflated-baseline"
     assert validation["resolved_pmg"]["p2_policy"] == "cap"
+    assert explanation["mesh_profile"] == "default"
     assert explanation["linear"]["profile"] == "pmg-deflated-baseline"
     assert explanation["continuation"]["profile"] == "indirect-classic"
 
@@ -28,12 +30,21 @@ def test_case_command_payloads_are_importable_without_cli_main_dispatch() -> Non
 def test_validate_all_cases_payload_reports_committed_case_set() -> None:
     payload = validate_all_cases_payload(CASE_ROOT)
 
-    assert payload["count"] == 19
-    assert payload["valid"] == 19
+    assert payload["count"] == 21
+    assert payload["valid"] == 21
     assert payload["errors"] == 0
     cases = {entry["case"]: entry for entry in payload["cases"]}
     assert cases["3d-heterogeneous-ssr-p4"]["linear_profile"] == "pmg-deflated-baseline"
     assert cases["3d-heterogeneous-ssr-p4-legacy-rollers"]["linear_profile"] == "pmg-deflated-baseline"
+    assert cases["3d-heterogeneous-seepage-ssr-comsol"]["mesh_profile"] == "glued_bottom"
+    assert cases["3d-homogeneous-seepage-ssr-concave"]["mesh_profile"] == "glued_bottom"
+    assert cases["3d-homogeneous-ssr-p2"]["mesh_profile"] == "glued_bottom"
+    assert cases["3d-homogeneous-ssr-p2-legacy-rollers"]["mesh_profile"] == "legacy_rollers"
+    assert cases["3d-homogeneous-ssr-p4"]["element"] == "P4"
+    assert cases["3d-homogeneous-ssr-p4"]["mesh_profile"] == "glued_bottom"
+    assert cases["3d-homogeneous-ssr-p4"]["newton_profile"] == "indirect-regularized-dlambda-stop"
+    assert cases["3d-siopt-ll"]["mesh_profile"] == "glued_bottom"
+    assert cases["3d-siopt-ssr"]["mesh_profile"] == "glued_bottom"
     assert cases["2d-sloan2013-seepage"]["seepage_profile"] == "sloan2013-steady"
 
 
@@ -42,7 +53,7 @@ def test_case_validate_all_cli_prints_summary(capsys) -> None:
 
     assert status == 0
     payload = json.loads(capsys.readouterr().out)
-    assert payload["valid"] == 19
+    assert payload["valid"] == 21
     assert payload["errors"] == 0
 
 

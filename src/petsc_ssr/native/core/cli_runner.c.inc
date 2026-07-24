@@ -40,26 +40,30 @@ PetscErrorCode P4IndirectSSRRunFromOptions(void)
   reported_global_constraints = actx.n_constrained_all;
   {
     PetscBool                    label_constraints_loaded = PETSC_FALSE;
+    PetscBool                    coordinate_section_active = MechanicsCoordinateConstraintTableActive(&app);
     AssemblyLabelConstraintStats label_stats;
 
-    PetscCall(AssemblyCtxLoadLabelConstraintsCSV(&actx, app.mechanics_bc_labels_csv, &label_constraints_loaded, &label_stats));
-    if (label_constraints_loaded) {
-      reported_owned_constraints = label_stats.owned_constraints;
-      reported_global_constraints = label_stats.global_constraints;
+    if (coordinate_section_active) {
+      reported_owned_constraints = actx.n_constrained_local;
+      reported_global_constraints = actx.n_constrained_all;
+    } else {
+      PetscCall(AssemblyCtxLoadLabelConstraintsCSV(&actx, app.mechanics_bc_labels_csv, &label_constraints_loaded, &label_stats));
+      if (label_constraints_loaded) {
+        reported_owned_constraints = label_stats.owned_constraints;
+        reported_global_constraints = label_stats.global_constraints;
+      }
+      if (app.native_problem_manifest_loaded) {
+        PetscCheck(label_stats.rows == app.native_manifest_mechanics_dirichlet, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG,
+                   "Native problem manifest declares %" PetscInt_FMT " mechanics Dirichlet row(s), but label table contains %" PetscInt_FMT,
+                   app.native_manifest_mechanics_dirichlet, label_stats.rows);
+      }
     }
-    if (app.native_problem_manifest_loaded) {
-      PetscCheck(label_stats.rows == app.native_manifest_mechanics_dirichlet, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG,
-                 "Native problem manifest declares %" PetscInt_FMT " mechanics Dirichlet row(s), but label table contains %" PetscInt_FMT,
-                 app.native_manifest_mechanics_dirichlet, label_stats.rows);
-    }
-    PetscCheck(!app.mechanics_bc_nodes_csv[0] || app.debug_coordinate_bc_table, PETSC_COMM_WORLD, PETSC_ERR_ARG_WRONG,
-               "-mechanics_bc_nodes_csv requires -debug_coordinate_bc_table true");
-    if (app.mechanics_bc_nodes_csv[0]) {
+    if (app.mechanics_bc_nodes_csv[0] && app.debug_coordinate_bc_table) {
       if (label_constraints_loaded) PetscCall(PetscPrintf(PETSC_COMM_WORLD, "MECHANICS_BC_NODES_CONFIG path=%s status=debug_coordinate_override\n", app.mechanics_bc_nodes_csv));
       PetscCall(AssemblyCtxLoadCoordinateConstraintsCSV(&actx, app.mechanics_bc_nodes_csv));
       reported_owned_constraints = actx.n_constrained_local;
       reported_global_constraints = actx.n_constrained_all;
-    } else if (!label_constraints_loaded) PetscCall(AssemblyCtxLoadCoordinateConstraintsCSV(&actx, app.mechanics_bc_nodes_csv));
+    } else if (!coordinate_section_active && !label_constraints_loaded) PetscCall(AssemblyCtxLoadCoordinateConstraintsCSV(&actx, app.mechanics_bc_nodes_csv));
   }
   if (app.seepage_pressure_csv[0]) {
     PetscBool pressure_source_ok = PETSC_FALSE;

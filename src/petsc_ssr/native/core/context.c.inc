@@ -618,7 +618,7 @@ static PetscErrorCode ParseOptions(MPI_Comm comm, AppCtx *app)
   PetscCall(PetscOptionsString("-seepage_pressure_source", "Source contract for -seepage_pressure_csv, currently hydro_prepass_coordinate_bridge", NULL, app->seepage_pressure_source, app->seepage_pressure_source, sizeof(app->seepage_pressure_source), NULL));
   PetscCall(PetscOptionsString("-seepage_pressure_csv", "Coordinate-keyed pressure CSV for seepage-coupled mechanics external load", NULL, app->seepage_pressure_csv, app->seepage_pressure_csv, sizeof(app->seepage_pressure_csv), NULL));
   PetscCall(PetscOptionsBool("-debug_coordinate_bc_table", "Allow debug coordinate/component mechanics constraint fallback", NULL, app->debug_coordinate_bc_table, &app->debug_coordinate_bc_table, NULL));
-  PetscCall(PetscOptionsString("-mechanics_bc_nodes_csv", "Debug coordinate/component CSV for mechanics constraints; requires -debug_coordinate_bc_table true", NULL, app->mechanics_bc_nodes_csv, app->mechanics_bc_nodes_csv, sizeof(app->mechanics_bc_nodes_csv), NULL));
+  PetscCall(PetscOptionsString("-mechanics_bc_nodes_csv", "Coordinate/component CSV for asset q-mask section constraints; with -debug_coordinate_bc_table true it overrides label constraints after setup", NULL, app->mechanics_bc_nodes_csv, app->mechanics_bc_nodes_csv, sizeof(app->mechanics_bc_nodes_csv), NULL));
   PetscCall(PetscOptionsReal("-seepage_grho", "Water unit weight used for seepage saturation threshold", NULL, app->seepage_grho, &app->seepage_grho, NULL));
   PetscCall(PetscOptionsInt("-element_degree", "Mechanics FE degree: 1, 2, or 4", NULL, app->element_degree, &app->element_degree, NULL));
   PetscCall(PetscOptionsInt("-fe_degree", "Alias for -element_degree", NULL, app->element_degree, &app->element_degree, NULL));
@@ -1060,9 +1060,16 @@ static PetscErrorCode ReportBoundaryCounts(DM dm, const AppCtx *app)
 
 static PetscBool MechanicsLabelConstraintTableActive(const AppCtx *app)
 {
+  if (app && app->mechanics_bc_nodes_csv[0] && !app->debug_coordinate_bc_table) return PETSC_FALSE;
   if (!app || !app->mechanics_bc_labels_csv[0]) return PETSC_FALSE;
   if (app->native_problem_manifest_loaded && app->native_manifest_mechanics_dirichlet <= 0) return PETSC_FALSE;
   return PETSC_TRUE;
+}
+
+static PetscBool MechanicsCoordinateConstraintTableActive(const AppCtx *app)
+{
+  if (!app || !app->mechanics_bc_nodes_csv[0]) return PETSC_FALSE;
+  return app->debug_coordinate_bc_table ? PETSC_FALSE : PETSC_TRUE;
 }
 
 static PetscErrorCode AddPlasticityBoundaryConditions(DM dm, const AppCtx *app)
@@ -1075,8 +1082,17 @@ static PetscErrorCode AddPlasticityBoundaryConditions(DM dm, const AppCtx *app)
   const PetscInt x_comp[1] = {0}, y_comp[1] = {1}, z_comp[1] = {2};
   PetscBool      is_rollers, is_base_only, is_full_sides, is_fixed_base_rollers, is_2d_rollers;
   PetscBool      label_table_active;
+  PetscBool      coordinate_table_active;
 
   PetscFunctionBeginUser;
+  coordinate_table_active = MechanicsCoordinateConstraintTableActive(app);
+  if (coordinate_table_active) {
+    PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm),
+                          "MECHANICS_BC_MODE source=coordinate_section path=%s legacy_mode=%s status=asset_qmask_section_constraints\n",
+                          app->mechanics_bc_nodes_csv, app->mesh_bc_mode));
+    PetscCall(AssemblyApplyCoordinateBoundaryConditions(dm, app->mechanics_bc_nodes_csv));
+    PetscFunctionReturn(PETSC_SUCCESS);
+  }
   label_table_active = MechanicsLabelConstraintTableActive(app);
   if (label_table_active) {
     PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm),

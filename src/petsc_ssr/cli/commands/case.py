@@ -32,6 +32,7 @@ def validate_all_cases_payload(cases_root: Path = DEFAULT_CASES_ROOT) -> dict[st
                     "analysis": payload["analysis"],
                     "asset": payload["asset"],
                     "mesh_variant": payload["mesh_variant"],
+                    "mesh_profile": payload["mesh_profile"],
                     "element": payload["element"],
                     "linear_profile": payload["linear_profile"],
                     "continuation_profile": payload["continuation_profile"],

@@ -18,6 +18,7 @@ typedef struct {
 typedef struct {
   PetscReal x[3];
   PetscBool constrained[3];
+  char      source[192];
 } ConstraintPoint;
 
 typedef struct {
@@ -87,6 +88,29 @@ static PetscErrorCode MechanicsPointCentroid(DM dm, PetscInt point, PetscReal x[
 static PetscBool ConstraintPointMatches(const ConstraintPoint *point, const PetscReal x[3], PetscReal tol)
 {
   return (PetscAbsReal(point->x[0] - x[0]) <= tol && PetscAbsReal(point->x[1] - x[1]) <= tol && PetscAbsReal(point->x[2] - x[2]) <= tol) ? PETSC_TRUE : PETSC_FALSE;
+}
+
+static PetscErrorCode CoordinateConstraintFlags(const ConstraintPoint points[], PetscInt npoints, const PetscReal x[3], PetscBool flags[3])
+{
+  PetscFunctionBeginUser;
+  flags[0] = flags[1] = flags[2] = PETSC_FALSE;
+  for (PetscInt i = 0; i < npoints; ++i) {
+    if (!ConstraintPointMatches(&points[i], x, 1.0e-8)) continue;
+    for (PetscInt c = 0; c < 3; ++c) flags[c] = (PetscBool)(flags[c] || points[i].constrained[c]);
+  }
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+static PetscErrorCode CoordinateConstraintFlagsForSource(const ConstraintPoint points[], PetscInt npoints, const PetscReal x[3], const char source[], PetscBool flags[3])
+{
+  PetscFunctionBeginUser;
+  flags[0] = flags[1] = flags[2] = PETSC_FALSE;
+  for (PetscInt i = 0; i < npoints; ++i) {
+    if (strcmp(points[i].source, source)) continue;
+    if (!ConstraintPointMatches(&points[i], x, 1.0e-8)) continue;
+    for (PetscInt c = 0; c < 3; ++c) flags[c] = (PetscBool)(flags[c] || points[i].constrained[c]);
+  }
+  PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 static char *TrimField(char *text)
@@ -243,6 +267,60 @@ static PetscErrorCode AppendPoint(PetscInt point, PetscInt **points, PetscInt *n
     PetscCall(PetscRealloc(sizeof(**points) * *cap_points, points));
   }
   (*points)[(*npoints)++] = point;
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+static PetscErrorCode AppendConstraintSource(const char source[], char (**sources)[192], PetscInt *nsources, PetscInt *cap_sources)
+{
+  PetscFunctionBeginUser;
+  for (PetscInt i = 0; i < *nsources; ++i) {
+    if (!strcmp((*sources)[i], source)) PetscFunctionReturn(PETSC_SUCCESS);
+  }
+  if (*nsources >= *cap_sources) {
+    *cap_sources = *cap_sources ? 2 * *cap_sources : 8;
+    PetscCall(PetscRealloc(sizeof(**sources) * *cap_sources, sources));
+  }
+  PetscCall(PetscStrncpy((*sources)[*nsources], source, sizeof((*sources)[*nsources])));
+  ++*nsources;
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+static PetscErrorCode ParseCoordinateConstraintPoint(char line[], ConstraintPoint *point, PetscBool *is_header, PetscBool *valid)
+{
+  char    *fields[8];
+  PetscInt nfields;
+  char    *end = NULL;
+
+  PetscFunctionBeginUser;
+  *is_header = PETSC_FALSE;
+  *valid = PETSC_FALSE;
+  nfields = SplitCsvFields(line, fields, 8);
+  if (nfields < 6) PetscFunctionReturn(PETSC_SUCCESS);
+  for (PetscInt i = 0; i < nfields; ++i) fields[i] = TrimField(fields[i]);
+  if (!strcmp(fields[0], "x")) {
+    *is_header = PETSC_TRUE;
+    PetscFunctionReturn(PETSC_SUCCESS);
+  }
+  for (PetscInt d = 0; d < 3; ++d) {
+    end = NULL;
+    point->x[d] = (PetscReal)strtod(fields[d], &end);
+    PetscCheck(end && end != fields[d] && !TrimField(end)[0], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG,
+               "Invalid mechanics coordinate constraint value %s", fields[d]);
+  }
+  for (PetscInt c = 0; c < 3; ++c) {
+    long parsed;
+
+    end = NULL;
+    parsed = strtol(fields[3 + c], &end, 10);
+    PetscCheck(end && end != fields[3 + c] && !TrimField(end)[0], PETSC_COMM_SELF, PETSC_ERR_ARG_WRONG,
+               "Invalid mechanics coordinate constraint flag %s", fields[3 + c]);
+    point->constrained[c] = parsed ? PETSC_TRUE : PETSC_FALSE;
+  }
+  point->source[0] = '\0';
+  if (nfields > 6 && fields[6][0]) {
+    PetscCall(PetscSNPrintf(point->source, sizeof(point->source), "%s:%s", fields[6], nfields > 7 ? fields[7] : ""));
+  }
+  *valid = (PetscBool)(point->constrained[0] || point->constrained[1] || point->constrained[2]);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -624,6 +702,169 @@ PetscErrorCode AssemblyApplyLabelBoundaryConditions(DM dm, const char path[], Pe
   PetscCheck(expected_rows < 0 || nrows == expected_rows, comm, PETSC_ERR_ARG_WRONG,
              "Native problem manifest declares %" PetscInt_FMT " mechanics Dirichlet row(s), but label table contains %" PetscInt_FMT,
              expected_rows, nrows);
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+PetscErrorCode AssemblyApplyCoordinateBoundaryConditions(DM dm, const char path[])
+{
+  MPI_Comm         comm;
+  FILE            *fh = NULL;
+  char             line[1024];
+  ConstraintPoint *points = NULL;
+  PetscInt         npoints = 0, cap_points = 0;
+  char           (*sources)[192] = NULL;
+  PetscInt         nsources = 0, cap_sources = 0, nslots = 0;
+  PetscInt         dim = 0, pStart = 0, pEnd = 0;
+  DMLabel          labels[3] = {NULL, NULL, NULL};
+  PetscInt       **selected_vertices = NULL;
+  PetscInt        *nselected_vertices = NULL, *cap_selected_vertices = NULL;
+  IS              *selected_is = NULL;
+  const PetscInt **selected_idx = NULL;
+  PetscInt        *nselected_idx = NULL;
+  PetscInt         local_marked[3] = {0, 0, 0}, global_marked[3] = {0, 0, 0};
+  PetscInt         marker = 1, total_marked = 0;
+  const PetscInt   components[3] = {0, 1, 2};
+  const char      *names[3] = {"x", "y", "z"};
+
+  PetscFunctionBeginUser;
+  if (!path || !path[0]) PetscFunctionReturn(PETSC_SUCCESS);
+  PetscCheck(dm, PETSC_COMM_SELF, PETSC_ERR_ARG_NULL, "DM is NULL");
+  comm = PetscObjectComm((PetscObject)dm);
+  fh = fopen(path, "r");
+  PetscCheck(fh, comm, PETSC_ERR_FILE_OPEN, "Cannot open mechanics coordinate constraint CSV %s", path);
+  while (fgets(line, sizeof(line), fh)) {
+    ConstraintPoint point;
+    PetscBool       is_header = PETSC_FALSE, valid = PETSC_FALSE;
+
+    if (line[0] == '#') continue;
+    PetscCall(ParseCoordinateConstraintPoint(line, &point, &is_header, &valid));
+    if (is_header || !valid) continue;
+    if (npoints >= cap_points) {
+      cap_points = cap_points ? 2 * cap_points : 1024;
+      PetscCall(PetscRealloc(sizeof(*points) * cap_points, &points));
+    }
+    points[npoints] = point;
+    PetscCall(AppendConstraintSource(point.source, &sources, &nsources, &cap_sources));
+    npoints++;
+  }
+  fclose(fh);
+  PetscCheck(npoints > 0, comm, PETSC_ERR_ARG_WRONGSTATE, "No constrained mechanics rows were read from %s", path);
+  PetscCheck(nsources > 0, comm, PETSC_ERR_ARG_WRONGSTATE, "No coordinate constraint support sources were read from %s", path);
+
+  PetscCall(DMGetDimension(dm, &dim));
+  PetscCall(DMPlexGetChart(dm, &pStart, &pEnd));
+  nslots = nsources * 3;
+  PetscCall(PetscCalloc1(nslots, &selected_vertices));
+  PetscCall(PetscCalloc1(nslots, &nselected_vertices));
+  PetscCall(PetscCalloc1(nslots, &cap_selected_vertices));
+  PetscCall(PetscCalloc1(nslots, &selected_is));
+  PetscCall(PetscCalloc1(nslots, &selected_idx));
+  PetscCall(PetscCalloc1(nslots, &nselected_idx));
+  for (PetscInt c = 0; c < dim && c < 3; ++c) {
+    char label_name[PETSC_MAX_PATH_LEN];
+
+    PetscCall(PetscSNPrintf(label_name, sizeof(label_name), "mechanics_coordinate_%s", names[c]));
+    PetscCall(DMCreateLabel(dm, label_name));
+    PetscCall(DMGetLabel(dm, label_name, &labels[c]));
+    PetscCheck(labels[c], comm, PETSC_ERR_PLIB, "Could not create mechanics coordinate constraint label %s", label_name);
+  }
+
+  for (PetscInt p = pStart; p < pEnd; ++p) {
+    PetscInt  depth = -1;
+    PetscReal x[3];
+
+    PetscCall(PointDepthFromStrata(dm, p, dim, &depth));
+    if (depth != 0) continue;
+    PetscCall(MechanicsPointCentroid(dm, p, x));
+    for (PetscInt s = 0; s < nsources; ++s) {
+      PetscBool flags[3] = {PETSC_FALSE, PETSC_FALSE, PETSC_FALSE};
+
+      PetscCall(CoordinateConstraintFlagsForSource(points, npoints, x, sources[s], flags));
+      for (PetscInt c = 0; c < dim && c < 3; ++c) {
+        const PetscInt slot = 3 * s + c;
+
+        if (flags[c]) PetscCall(AppendPoint(p, &selected_vertices[slot], &nselected_vertices[slot], &cap_selected_vertices[slot]));
+      }
+    }
+  }
+  for (PetscInt s = 0; s < nsources; ++s) {
+    for (PetscInt c = 0; c < dim && c < 3; ++c) {
+      const PetscInt slot = 3 * s + c;
+
+      PetscCall(ISCreateGeneral(PETSC_COMM_SELF, nselected_vertices[slot], selected_vertices[slot], PETSC_OWN_POINTER, &selected_is[slot]));
+      selected_vertices[slot] = NULL;
+      PetscCall(ISSortRemoveDups(selected_is[slot]));
+      PetscCall(ISGetLocalSize(selected_is[slot], &nselected_idx[slot]));
+      PetscCall(ISGetIndices(selected_is[slot], &selected_idx[slot]));
+    }
+  }
+
+  for (PetscInt p = pStart; p < pEnd; ++p) {
+    PetscInt  depth = -1, nverts = 0;
+    PetscReal x[3];
+    PetscBool flags[3] = {PETSC_FALSE, PETSC_FALSE, PETSC_FALSE};
+    PetscBool touches_boundary = PETSC_FALSE;
+
+    PetscCall(PointDepthFromStrata(dm, p, dim, &depth));
+    if (depth < 0 || depth >= dim) continue;
+    PetscCall(MechanicsPointCentroid(dm, p, x));
+    if (depth == 0) {
+      PetscCall(CoordinateConstraintFlags(points, npoints, x, flags));
+      for (PetscInt s = 0; s < nsources; ++s) {
+        for (PetscInt c = 0; c < dim && c < 3; ++c) {
+          const PetscInt slot = 3 * s + c;
+
+          flags[c] = (PetscBool)(flags[c] || SortedIntArrayContains(selected_idx[slot], nselected_idx[slot], p));
+        }
+      }
+    } else {
+      PetscCall(PointTouchesBoundary(dm, p, depth, dim, &touches_boundary));
+      if (touches_boundary) {
+        for (PetscInt c = 0; c < dim && c < 3; ++c) {
+          for (PetscInt s = 0; s < nsources && !flags[c]; ++s) {
+            const PetscInt slot = 3 * s + c;
+            PetscBool      all_selected = PETSC_FALSE;
+
+            PetscCall(PointClosureVerticesInSet(dm, p, dim, selected_idx[slot], nselected_idx[slot], &all_selected, &nverts));
+            flags[c] = (PetscBool)(nverts > 0 && all_selected);
+          }
+        }
+      }
+    }
+    for (PetscInt c = 0; c < dim && c < 3; ++c) {
+      if (!flags[c]) continue;
+      PetscCall(DMLabelSetValue(labels[c], p, marker));
+      local_marked[c]++;
+    }
+  }
+
+  PetscCallMPI(MPI_Allreduce(local_marked, global_marked, 3, MPIU_INT, MPI_SUM, comm));
+  for (PetscInt c = 0; c < dim && c < 3; ++c) {
+    char label_name[PETSC_MAX_PATH_LEN];
+
+    total_marked += global_marked[c];
+    if (global_marked[c] <= 0) continue;
+    PetscCall(PetscSNPrintf(label_name, sizeof(label_name), "mechanics_coordinate_%s", names[c]));
+    PetscCall(DMAddBoundary(dm, DM_BC_ESSENTIAL, label_name, labels[c], 1, &marker, 0, 1, &components[c],
+                            (PetscVoidFn *)AssemblyZeroDisplacement, NULL, NULL, NULL));
+  }
+  PetscCheck(total_marked > 0, comm, PETSC_ERR_ARG_WRONGSTATE, "Mechanics coordinate constraint CSV %s did not match any DMPlex points", path);
+  PetscCall(PetscPrintf(comm,
+                        "MECHANICS_BC_COORDINATE_SECTION enabled=true path=%s rows=%" PetscInt_FMT " marked_x=%" PetscInt_FMT " marked_y=%" PetscInt_FMT " marked_z=%" PetscInt_FMT " status=asset_qmask_section_constraints\n",
+                        path, npoints, global_marked[0], global_marked[1], global_marked[2]));
+  for (PetscInt slot = 0; slot < nslots; ++slot) {
+    if (selected_is[slot]) PetscCall(ISRestoreIndices(selected_is[slot], &selected_idx[slot]));
+    PetscCall(ISDestroy(&selected_is[slot]));
+  }
+  for (PetscInt slot = 0; slot < nslots; ++slot) PetscCall(PetscFree(selected_vertices[slot]));
+  PetscCall(PetscFree(selected_vertices));
+  PetscCall(PetscFree(nselected_vertices));
+  PetscCall(PetscFree(cap_selected_vertices));
+  PetscCall(PetscFree(selected_is));
+  PetscCall(PetscFree(selected_idx));
+  PetscCall(PetscFree(nselected_idx));
+  PetscCall(PetscFree(sources));
+  PetscCall(PetscFree(points));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

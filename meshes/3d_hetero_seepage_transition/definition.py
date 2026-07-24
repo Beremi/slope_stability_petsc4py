@@ -5,6 +5,18 @@ from petsc_ssr.assets.factories import build_problem_asset_3d, build_seepage_spe
 
 ASSET_DIR = Path(__file__).resolve().parent
 
+GLUED_BOTTOM_DIRICHLET = [
+    {"target": "x_lock", "components": ["x"]},
+    {"target": "base", "components": ["x", "y", "z"]},
+    {"target": "z_lock", "components": ["z"]},
+]
+
+ROLLER_BASE_DIRICHLET = [
+    {"target": "x_lock", "components": ["x"]},
+    {"target": "base", "components": ["y"]},
+    {"target": "z_lock", "components": ["z"]},
+]
+
 ASSET = build_problem_asset_3d(
     asset_id="3d_hetero_seepage_transition",
     asset_dir=ASSET_DIR,
@@ -25,27 +37,13 @@ ASSET = build_problem_asset_3d(
         "slope_mass": "slope_mass",
     },
     mechanics={
-        "default_profile": "fixed_base",
-        "dirichlet": [
-            {"target": "x_lock", "components": ["x"]},
-            {"target": "z_lock", "components": ["z"]},
-            {"target": "base", "components": ["x", "y", "z"]},
-        ],
+        "default_profile": "glued_bottom",
+        "dirichlet": GLUED_BOTTOM_DIRICHLET,
         "profiles": {
-            "roller_base": {
-                "dirichlet": [
-                    {"target": "x_lock", "components": ["x"]},
-                    {"target": "z_lock", "components": ["z"]},
-                    {"target": "base", "components": ["x", "y", "z"]},
-                ],
-            },
-            "fixed_base": {
-                "dirichlet": [
-                    {"target": "x_lock", "components": ["x"]},
-                    {"target": "z_lock", "components": ["z"]},
-                    {"target": "base", "components": ["x", "y", "z"]},
-                ],
-            },
+            "default": {"dirichlet": GLUED_BOTTOM_DIRICHLET},
+            "glued_bottom": {"dirichlet": GLUED_BOTTOM_DIRICHLET},
+            "fixed_base": {"dirichlet": GLUED_BOTTOM_DIRICHLET},
+            "roller_base": {"dirichlet": ROLLER_BASE_DIRICHLET},
         },
     },
     seepage=build_seepage_spec(

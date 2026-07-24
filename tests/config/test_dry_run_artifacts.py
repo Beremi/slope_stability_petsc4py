@@ -65,6 +65,36 @@ def test_mechanics_dry_run_writes_resolved_artifact_bundle(tmp_path: Path) -> No
     assert resolved_config_text.startswith("[resolved]\n")
 
 
+def test_nodeset_mechanics_dry_run_uses_asset_qmask_coordinate_section(tmp_path: Path) -> None:
+    output_dir = tmp_path / "dry-run-nodeset-section"
+    case_toml = ROOT / "benchmarks" / "cases" / "3d-homogeneous-ssr-p2" / "case.toml"
+
+    status = run_case_from_config.main([str(case_toml), "--dry-run", "--output-dir", str(output_dir)])
+
+    assert status == 0
+    data_dir = output_dir / "data"
+    resolved_options = (data_dir / "resolved_options.txt").read_text(encoding="utf-8")
+    manifest = json.loads((data_dir / "resolved_run_manifest.json").read_text(encoding="utf-8"))
+    native_manifest = json.loads((data_dir / "native_problem_manifest.json").read_text(encoding="utf-8"))
+
+    assert (data_dir / "mechanics_bc_labels.csv").exists()
+    assert (data_dir / "mechanics_bc_nodes.csv").exists()
+    mechanics_nodes = (data_dir / "mechanics_bc_nodes.csv").read_text(encoding="utf-8").splitlines()
+    assert mechanics_nodes[0] == "x,y,z,cx,cy,cz,support_kind,support_name"
+    assert any(row.endswith(",boundary,base") for row in mechanics_nodes[1:])
+    assert any(row.endswith(",nodeset,x_lock") for row in mechanics_nodes[1:])
+    assert any(row.endswith(",nodeset,z_lock") for row in mechanics_nodes[1:])
+    assert "-mechanics_bc_nodes_csv" in resolved_options
+    assert "-debug_coordinate_bc_table" not in resolved_options
+    assert manifest["artifacts"]["mechanics_bc_nodes_csv"] == str(data_dir / "mechanics_bc_nodes.csv")
+    assert manifest["compatibility"]["mechanics_constraint_source"] == "coordinate_section_from_asset_qmask_label_table_recorded"
+    assert manifest["compatibility"]["mechanics_coordinate_debug_table_active"] is False
+    assert native_manifest["native_inputs"]["debug_coordinate_bc_table"] is False
+    assert native_manifest["native_inputs"]["mechanics_coordinate_constraints_csv"] == str(
+        data_dir / "mechanics_bc_nodes.csv"
+    )
+
+
 def test_mechanics_dry_run_resolves_relative_output_dir(monkeypatch, tmp_path: Path) -> None:
     monkeypatch.chdir(tmp_path)
     case_toml = ROOT / "benchmarks" / "cases" / "2d-homogeneous-ssr" / "case.toml"

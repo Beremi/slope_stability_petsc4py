@@ -10,6 +10,7 @@ recycle_preconditioner = true
 
 [deflation]
 enabled = true
+solver = "fgmres"
 basis_tolerance = 1e-3
 max_vectors = 48
 recycle = "accepted_steps"

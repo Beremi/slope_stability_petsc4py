@@ -173,8 +173,8 @@ def _visualisation_controls_cell():
     return _code_cell(
         """
         RUN_LABEL = "simulation"
-        RUN_MODE = "reuse"  # change to "auto" only if you want this notebook to fall back to a smoke solve
-        EXECUTION_PROFILE = "smoke"
+        RUN_MODE = "reuse"  # change to "auto" only if you want this notebook to fall back to a benchmark solve
+        EXECUTION_PROFILE = "benchmark"  # use "smoke" only when intentionally post-processing smoke artifacts
         MPI_RANKS = None
         JUPYTER_BACKEND_OVERRIDE = None  # set to "client", "trame", "server", "html", or "static"; None uses case.toml
         SURFACE_SUBDIVISION_OVERRIDE = None  # set to 0, 1, 2, 3, or 4 to trade preview fidelity for speed; None uses case.toml default

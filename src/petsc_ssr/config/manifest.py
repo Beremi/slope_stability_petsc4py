@@ -144,6 +144,8 @@ def build_resolved_run_manifest(
             "max_it": int(options.linear.max_it),
             "deflation": bool(options.linear.deflation),
             "deflation_solver": options.linear.deflation_solver,
+            "deflation_basis_tolerance": float(options.linear.deflation_basis_tolerance),
+            "max_deflation_basis_vectors": int(options.linear.max_deflation_basis_vectors),
             "pc_backend": problem.metadata.get("pc_backend", ""),
             "pc_variant": options.pc_variant,
             "requested_pc_variant": problem.metadata.get("requested_pc_variant", options.pc_variant),
@@ -209,6 +211,7 @@ def build_resolved_config(
             "dimension": int(problem.dimension),
             "element_degree": int(problem.element_degree),
             "element": metadata.get("elem_type"),
+            "profile": metadata.get("mesh_profile"),
             "refine_levels": int(problem.refine_levels),
         },
         "continuation": {
@@ -254,6 +257,8 @@ def build_resolved_config(
             "norm_type": options.linear.norm_type,
             "deflation": bool(options.linear.deflation),
             "deflation_solver": options.linear.deflation_solver,
+            "deflation_basis_tolerance": float(options.linear.deflation_basis_tolerance),
+            "max_deflation_basis_vectors": int(options.linear.max_deflation_basis_vectors),
             "pc_backend": metadata.get("pc_backend"),
             "pc_variant": options.pc_variant,
             "requested_pc_variant": metadata.get("requested_pc_variant", options.pc_variant),
@@ -285,11 +290,15 @@ def _compatibility_section(metadata: Mapping[str, Any]) -> dict[str, Any]:
     pressure_csv = metadata.get("seepage_pressure_csv")
     pressure_source = str(metadata.get("seepage_pressure_source", "") or "").strip()
     if label_table and coordinate_table:
-        mechanics_source = "label_table_preferred_coordinate_debug_available"
+        mechanics_source = (
+            "label_table_preferred_coordinate_debug_available"
+            if debug_coordinate
+            else "coordinate_section_from_asset_qmask_label_table_recorded"
+        )
     elif label_table:
         mechanics_source = "label_table"
     elif coordinate_table:
-        mechanics_source = "coordinate_debug_table"
+        mechanics_source = "coordinate_debug_table" if debug_coordinate else "coordinate_section_from_asset_qmask"
     else:
         mechanics_source = "none"
     return {

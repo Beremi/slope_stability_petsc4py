@@ -449,7 +449,12 @@ def test_doctor_lists_all_public_profile_families(capsys: pytest.CaptureFixture[
     assert "indirect-classic" in payload["continuation_profiles"]
     assert "indirect-regularized" in payload["newton_profiles"]
     assert "darcy-tight" in payload["seepage_profiles"]
-    assert payload["solver_profiles"] == ["direct-debug", "gamg-p1-baseline", "pmg-deflated-baseline"]
+    assert payload["solver_profiles"] == [
+        "direct-debug",
+        "gamg-p1-baseline",
+        "pmg-deflated-baseline",
+        "pmg-deflated-matlab-dfgmres",
+    ]
 
 
 def test_case_rejects_launcher_fields(tmp_path: Path) -> None:

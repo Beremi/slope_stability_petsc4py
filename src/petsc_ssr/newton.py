@@ -7,6 +7,9 @@ from .operations import DisplacementVector, EngineOps
 from .telemetry import HUGE, NewtonStats, RankReporter
 
 
+MIN_CORRECTION_STOP_ALPHA = 0.1
+
+
 def _stopping_by_criterion(
     criterion: str,
     *,
@@ -152,7 +155,7 @@ def solve_fixed_lambda_newton(
             rel_correction=rel_corr,
             abs_delta_lambda=HUGE,
             tol=stop_tol,
-            have_correction=bool(line_search["alpha"] > 0.0),
+            have_correction=bool(line_search["alpha"] >= MIN_CORRECTION_STOP_ALPHA),
         )
         accepted = update.apply_fixed_lambda(U_it, float(line_search["alpha"]), r, update_basis=not stop)
         r = float(accepted["r_out"])

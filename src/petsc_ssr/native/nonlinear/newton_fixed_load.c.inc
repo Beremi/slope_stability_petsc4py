@@ -73,7 +73,7 @@ static PetscErrorCode FixedLambdaNewtonSolve(DM dm, AssemblyCtx *actx, AppCtx *a
     rel_corr = (alpha * du_norm) / PetscMax(u_norm, 1.0e-30);
     PetscCall(VecScale(du, alpha));
     PetscCall(VecAXPY(u, 1.0, du));
-    PetscCall(StoppingByCriterion(criterion, rel, rel_corr, PETSC_MAX_REAL, stop_tol, (PetscBool)(alpha > 0.0), &stop));
+    PetscCall(StoppingByCriterion(criterion, rel, rel_corr, PETSC_MAX_REAL, stop_tol, (PetscBool)(alpha >= 0.1), &stop));
     PetscCall(PetscPrintf(PetscObjectComm((PetscObject)dm), "SSR_INIT_NEWTON_ACCEPT lambda=%.8e it=%" PetscInt_FMT " alpha=%.6e rel_res=%.6e rel_corr=%.6e r=%.6e directional=%.6e stop=%s\n",
                           (double)lambda, it, (double)alpha, (double)rel, (double)rel_corr, (double)r, (double)initial_decrease, stop ? "true" : "false"));
     if (stop) {

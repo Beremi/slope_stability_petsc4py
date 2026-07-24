@@ -103,6 +103,8 @@ def translate_case_toml(
         norm_type=str(cfg.linear_solver.norm_type),
         deflation=bool(cfg.linear_solver.deflation),
         deflation_solver=str(cfg.linear_solver.deflation_solver or _deflation_solver_from_solver_name(str(cfg.linear_solver.solver_type))),
+        deflation_basis_tolerance=float(cfg.linear_solver.deflation_basis_tolerance),
+        max_deflation_basis_vectors=int(cfg.linear_solver.max_deflation_basis_vectors),
     )
     pmg = PmgOptions.current_baseline()
     if cfg.linear_solver.pmg_options_file is not None:
@@ -188,6 +190,7 @@ def translate_case_toml(
         "case_config": str(Path(config_path).resolve()),
         "asset": resolved.asset_name,
         "mesh_variant": resolved.variant_name,
+        "mesh_profile": str(resolved.resolved_variant.profile),
         "elem_type": elem_type,
         "seepage_coupled": seepage_coupled,
         "continuation_profile": str(cfg.continuation.profile),
@@ -203,6 +206,8 @@ def translate_case_toml(
         "linear_norm_type": str(cfg.linear_solver.norm_type),
         "linear_deflation": bool(cfg.linear_solver.deflation),
         "linear_deflation_solver": str(cfg.linear_solver.deflation_solver or _deflation_solver_from_solver_name(str(cfg.linear_solver.solver_type))),
+        "linear_deflation_basis_tolerance": float(cfg.linear_solver.deflation_basis_tolerance),
+        "linear_max_deflation_basis_vectors": int(cfg.linear_solver.max_deflation_basis_vectors),
         "pc_backend": str(cfg.linear_solver.pc_backend or ""),
         "requested_pc_variant": pc_policy.requested_variant,
         "pc_variant_fallback_reason": pc_policy.fallback_reason,
@@ -386,8 +391,6 @@ def write_case_outputs(result: EngineRunResult, translation: CaseTranslation, co
     (data_dir / "run_info.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
     if translation.config is None or bool(translation.config.export.write_solution_vtu):
         _write_case_vtu(exports_dir / "final_solution.vtu", translation, case_mesh, displacement, extra_arrays=coupled_fields)
-    _copy_config_if_different(config_path, data_dir / "resolved_config.toml")
-    _copy_config_if_different(config_path, exports_dir / "resolved_config.toml")
     _copy_config_if_different(config_path, output_dir / "generated_case.toml")
 
 
@@ -665,25 +668,48 @@ def write_mechanics_constraint_table(translation: CaseTranslation, output_dir: s
     if translation.config is None or translation.problem is None:
         raise ValueError("mechanics constraint table requires a supported mechanics translation")
     ensure_engine_imports()
-    from petsc_ssr.problem_asset_runtime import build_mesh_for_resolved_asset, resolve_problem_asset_from_config
+    from petsc_ssr.assets.factories import AXES_BY_DIM, _resolve_target_nodes
+    from petsc_ssr.problem_asset_runtime import (
+        build_mechanics_label_constraint_rows,
+        build_mesh_for_resolved_asset,
+        resolve_problem_asset_from_config,
+    )
 
     resolved = resolve_problem_asset_from_config(translation.config)
     elem_type = str(translation.problem.metadata.get("elem_type", f"P{translation.problem.element_degree}"))
     mesh = build_mesh_for_resolved_asset(resolved, elem_type=elem_type)
+    mechanics = resolved.definition.mechanics_spec()
+    if mechanics is None:
+        raise ValueError("mechanics constraint table requires a mechanics asset definition")
+    profile = mechanics.profiles[str(resolved.resolved_variant.profile)]
+    label_rows = build_mechanics_label_constraint_rows(resolved)
     coord = np.asarray(mesh.coord, dtype=np.float64)
-    q_mask = np.asarray(mesh.q_mask, dtype=bool)
-    constrained = ~q_mask
-    selected = np.any(constrained, axis=0)
+    component_to_idx = {name: idx for idx, name in enumerate(AXES_BY_DIM[int(coord.shape[0])])}
 
     out = Path(output_dir) / "data" / "mechanics_bc_nodes.csv"
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", newline="", encoding="utf-8") as fh:
         writer = csv.writer(fh, lineterminator="\n")
-        writer.writerow(["x", "y", "z", "cx", "cy", "cz"])
-        for node in np.flatnonzero(selected):
-            xyz = [float(coord[d, node]) if d < coord.shape[0] else 0.0 for d in range(3)]
-            flags = [1 if d < constrained.shape[0] and bool(constrained[d, node]) else 0 for d in range(3)]
-            writer.writerow([f"{xyz[0]:.17g}", f"{xyz[1]:.17g}", f"{xyz[2]:.17g}", *flags])
+        writer.writerow(["x", "y", "z", "cx", "cy", "cz", "support_kind", "support_name"])
+        for rule, label_row in zip(profile.dirichlet, label_rows, strict=True):
+            if rule.values is not None and any(abs(float(value)) > 0.0 for value in rule.values):
+                raise NotImplementedError("Non-zero prescribed displacements are not wired into the solver stack yet.")
+            flags = [0, 0, 0]
+            for component in rule.components:
+                flags[component_to_idx[component]] = 1
+            nodes = _resolve_target_nodes(mesh, rule.target)
+            for node in np.asarray(nodes, dtype=np.int64):
+                xyz = [float(coord[d, node]) if d < coord.shape[0] else 0.0 for d in range(3)]
+                writer.writerow(
+                    [
+                        f"{xyz[0]:.17g}",
+                        f"{xyz[1]:.17g}",
+                        f"{xyz[2]:.17g}",
+                        *flags,
+                        str(label_row["support_kind"]),
+                        str(label_row["support_name"]),
+                    ]
+                )
     return out
 
 
@@ -785,6 +811,7 @@ def write_native_problem_manifest(
     output_dir: str | Path,
     *,
     mechanics_coordinate_constraint_table: str | Path | None = None,
+    debug_coordinate_bc_table: bool = True,
 ) -> Path:
     """Write a coordinate-free asset/problem manifest for the native boundary path."""
 
@@ -800,7 +827,7 @@ def write_native_problem_manifest(
     compatibility["mechanics_label_constraint_table"] = str(Path(output_dir) / "data" / "mechanics_bc_labels.csv")
     if mechanics_coordinate_constraint_table is not None:
         compatibility["mechanics_coordinate_constraint_table"] = str(mechanics_coordinate_constraint_table)
-        compatibility["debug_coordinate_bc_table"] = True
+        compatibility["debug_coordinate_bc_table"] = bool(debug_coordinate_bc_table)
     neumann_table = planned_mechanics_neumann_label_table(translation, output_dir)
     if neumann_table is not None:
         compatibility["mechanics_neumann_label_table"] = str(neumann_table)

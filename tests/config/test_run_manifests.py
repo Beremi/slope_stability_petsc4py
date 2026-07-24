@@ -101,6 +101,7 @@ def test_resolved_config_toml_records_concrete_profiles_options_and_artifacts(tm
             "case_config": str(tmp_path / "case.toml"),
             "asset": "tiny_asset",
             "mesh_variant": "default",
+            "mesh_profile": "profile-a",
             "elem_type": "P4",
             "continuation_profile": "indirect-classic",
             "continuation_profile_description": "continuation defaults",
@@ -140,6 +141,7 @@ def test_resolved_config_toml_records_concrete_profiles_options_and_artifacts(tm
     assert parsed["resolved"]["kind"] == RESOLVED_CONFIG_KIND
     assert parsed["case"]["id"] == "tiny_box"
     assert parsed["case"]["asset"] == "tiny_asset"
+    assert parsed["mesh"]["profile"] == "profile-a"
     assert parsed["mpi"]["size"] == 32
     assert parsed["continuation"]["profile"] == "indirect-classic"
     assert parsed["continuation"]["algorithm"] == "indirect"

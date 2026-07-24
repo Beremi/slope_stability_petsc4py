@@ -42,10 +42,16 @@ def _parse_args() -> argparse.Namespace:
         help="Artifact handling for the visualisation notebook. The default avoids launching a solver.",
     )
     parser.add_argument(
+        "--execution-profile",
+        default="benchmark",
+        choices=("smoke", "benchmark", "full"),
+        help="Execution profile patched into temporary notebooks.",
+    )
+    parser.add_argument(
         "--mpi-ranks",
         type=int,
         default=None,
-        help="MPI ranks to use if --run-mode allows a smoke solve.",
+        help="MPI ranks to use if --run-mode launches a solve.",
     )
     parser.add_argument(
         "--surface-subdivision",
@@ -105,6 +111,7 @@ def _prepare_notebook(
     *,
     backend: str | None,
     run_mode: str,
+    execution_profile: str,
     mpi_ranks: int | None,
     subdivision: int | None,
     decimate: float | None,
@@ -115,7 +122,7 @@ def _prepare_notebook(
             continue
         source = str(cell.get("source", ""))
         source = _rewrite_assignment(source, "RUN_MODE", run_mode)
-        source = _rewrite_assignment(source, "EXECUTION_PROFILE", "smoke")
+        source = _rewrite_assignment(source, "EXECUTION_PROFILE", execution_profile)
         source = _rewrite_assignment(source, "MPI_RANKS", mpi_ranks)
         if backend is not None:
             source = _rewrite_assignment(source, "JUPYTER_BACKEND_OVERRIDE", backend)
@@ -132,6 +139,7 @@ def _execute_notebook(
     *,
     backend: str | None,
     run_mode: str,
+    execution_profile: str,
     mpi_ranks: int | None,
     subdivision: int | None,
     decimate: float | None,
@@ -146,6 +154,7 @@ def _execute_notebook(
         notebook_path,
         backend=backend,
         run_mode=run_mode,
+        execution_profile=execution_profile,
         mpi_ranks=mpi_ranks,
         subdivision=subdivision,
         decimate=decimate,
@@ -176,10 +185,26 @@ def main() -> None:
     results = []
     for case_toml in _selected_case_tomls(args.cases):
         notebook_path = case_toml.parent / "visualisation.ipynb"
+        if not notebook_path.exists():
+            result = {
+                "benchmark": case_toml.parent.name,
+                "notebook": str(notebook_path),
+                "executed_notebook": None,
+                "runtime_seconds": 0.0,
+                "status": "skipped",
+                "reason": "visualisation.ipynb not present",
+            }
+            results.append(result)
+            print(
+                f"{result['benchmark']:<40} {'skipped':>9}    {result['reason']}",
+                flush=True,
+            )
+            continue
         result = _execute_notebook(
             notebook_path,
             backend=args.jupyter_backend,
             run_mode=args.run_mode,
+            execution_profile=args.execution_profile,
             mpi_ranks=args.mpi_ranks,
             subdivision=args.surface_subdivision,
             decimate=args.surface_decimate_reduction,

@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-import sys
+import json
 from pathlib import Path
 import subprocess
+import sys
 
 import numpy as np
 import pytest
@@ -185,6 +186,134 @@ def test_generated_artifact_config_reuses_owner_notebook_sidecar(tmp_path: Path)
     assert nb._elem_type(generated) == "P1"
     assert nb.load_case_metadata(generated)["jupyter_backend"] == "client"
     assert nb.load_case_metadata(generated)["mpi_ranks"] == 12
+
+
+def test_reuse_rejects_artifacts_with_stale_mesh_profile(tmp_path: Path) -> None:
+    case_dir = tmp_path / "case"
+    artifact_dir = case_dir / "artifacts" / "simulation"
+    data_dir = artifact_dir / "data"
+    exports_dir = artifact_dir / "exports"
+    data_dir.mkdir(parents=True)
+    exports_dir.mkdir(parents=True)
+    case_toml = case_dir / "case.toml"
+    case_toml.write_text(
+        """
+        [case]
+        id = "example"
+
+        [mesh]
+        asset = "3d_homo_slope"
+        variant = "adaptive_family_a_l1"
+        profile = "glued_bottom"
+        element = "P2"
+
+        [physics.mechanics]
+        model = "mohr_coulomb_ssr"
+        davis = "B"
+
+        [continuation]
+        profile = "indirect-classic"
+        omega_max = 3000.0
+
+        [newton]
+        profile = "indirect-regularized-it100"
+
+        [linear]
+        profile = "pmg-deflated-baseline"
+        """,
+        encoding="utf-8",
+    )
+    old_generated = artifact_dir / "generated_case.toml"
+    old_generated.write_text("old artifact config\n", encoding="utf-8")
+    (data_dir / "run_info.json").write_text("{}", encoding="utf-8")
+    np.savez_compressed(data_dir / "petsc_run.npz", lambda_hist=np.asarray([1.0]))
+    (exports_dir / "final_solution.vtu").write_text("", encoding="utf-8")
+    (data_dir / "native_problem_manifest.json").write_text(
+        json.dumps(
+            {
+                "case": {"id": "example", "element": "P2", "solver_profile": "pmg-deflated-baseline"},
+                "asset": {
+                    "id": "3d_homo_slope",
+                    "variant": "adaptive_family_a_l1.msh",
+                    "profile": "legacy_rollers",
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(FileNotFoundError, match="profile: artifact='legacy_rollers', case='glued_bottom'"):
+        nb.ensure_notebook_artifacts(
+            case_toml=case_toml,
+            sections=nb.load_case_sections(case_toml),
+            materials=None,
+            run_label="simulation",
+            run_mode="reuse",
+            root=case_dir,
+        )
+
+    assert old_generated.read_text(encoding="utf-8") == "old artifact config\n"
+
+
+def test_reuse_accepts_profiled_smoke_artifacts(tmp_path: Path) -> None:
+    case_dir = tmp_path / "2d-kozinec-ssr"
+    artifact_dir = case_dir / "artifacts" / "simulation"
+    data_dir = artifact_dir / "data"
+    exports_dir = artifact_dir / "exports"
+    data_dir.mkdir(parents=True)
+    exports_dir.mkdir(parents=True)
+    case_toml = case_dir / "case.toml"
+    case_toml.write_text(
+        """
+        [case]
+        id = "2d-kozinec-ssr"
+
+        [mesh]
+        asset = "2d_kozinec"
+        variant = "default"
+        element = "P2"
+
+        [physics.mechanics]
+        model = "mohr_coulomb_ssr"
+        davis = "B"
+
+        [continuation]
+        profile = "indirect-classic"
+
+        [newton]
+        profile = "indirect-regularized-it50"
+
+        [linear]
+        profile = "pmg-deflated-baseline"
+        """,
+        encoding="utf-8",
+    )
+    (artifact_dir / "generated_case.toml").write_text("smoke artifact config\n", encoding="utf-8")
+    (data_dir / "run_info.json").write_text("{}", encoding="utf-8")
+    np.savez_compressed(data_dir / "petsc_run.npz", lambda_hist=np.asarray([1.0]))
+    (exports_dir / "final_solution.vtu").write_text("", encoding="utf-8")
+    (data_dir / "native_problem_manifest.json").write_text(
+        json.dumps(
+            {
+                "case": {"id": "2d-kozinec-ssr", "element": "P1", "solver_profile": "gamg-p1-baseline"},
+                "asset": {"id": "2d_kozinec", "variant": "default.msh", "profile": "default"},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    execution = nb.ensure_notebook_artifacts(
+        case_toml=case_toml,
+        sections=nb.load_case_sections(case_toml),
+        materials=None,
+        run_label="simulation",
+        run_mode="reuse",
+        execution_profile="smoke",
+        root=case_dir,
+    )
+
+    assert execution.reused_existing is True
+    assert execution.out_dir == artifact_dir.resolve()
 
 
 def test_notebook_runner_auto_builds_missing_native_extension(monkeypatch: pytest.MonkeyPatch) -> None:

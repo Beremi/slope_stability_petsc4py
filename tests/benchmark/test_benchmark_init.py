@@ -123,6 +123,13 @@ def test_generated_notebooks_do_not_expose_inline_material_tables(tmp_path: Path
         assert "Modify values directly in `sections` or `materials`" not in text
         assert "[[materials]]" not in text
 
+    visualisation_notebook = json.loads((case_toml.parent / "visualisation.ipynb").read_text(encoding="utf-8"))
+    visualisation_text = "\n".join(
+        "".join(cell.get("source", [])) for cell in visualisation_notebook.get("cells", [])
+    )
+    assert 'RUN_MODE = "reuse"  # change to "auto" only if you want this notebook to fall back to a benchmark solve' in visualisation_text
+    assert 'EXECUTION_PROFILE = "benchmark"  # use "smoke" only when intentionally post-processing smoke artifacts' in visualisation_text
+
 
 def test_benchmark_init_rejects_non_orthogonal_slug_and_missing_asset_support(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="lower-kebab"):

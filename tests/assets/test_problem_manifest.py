@@ -129,6 +129,65 @@ def test_heterogeneous_legacy_c_rollers_profile_uses_boundary_supports(monkeypat
     assert translation.problem.boundary.mode == "rollers"
 
 
+def test_homogeneous_p2_case_uses_glued_bottom_support_profile(monkeypatch) -> None:
+    monkeypatch.setenv("PETSC_SSR_WORLD_SIZE", "32")
+    case_toml = CASE_ROOT / "3d-homogeneous-ssr-p2" / "case.toml"
+    cfg = load_run_case_config(case_toml).validate()
+    resolved = resolve_problem_asset_from_config(cfg)
+
+    rows = build_mechanics_label_constraint_rows(resolved)
+
+    assert resolved.resolved_variant.profile == "glued_bottom"
+    assert len(rows) == 3
+    assert {row["support_name"]: row["components"] for row in rows} == {
+        "base": "x y z",
+        "x_lock": "x",
+        "z_lock": "z",
+    }
+
+
+@pytest.mark.parametrize(
+    "case_name",
+    (
+        "3d-heterogeneous-seepage-ssr-comsol",
+        "3d-homogeneous-seepage-ssr-concave",
+        "3d-siopt-ll",
+        "3d-siopt-ssr",
+    ),
+)
+def test_3d_fixed_base_cases_use_canonical_glued_bottom_profile(monkeypatch, case_name: str) -> None:
+    monkeypatch.setenv("PETSC_SSR_WORLD_SIZE", "32")
+    case_toml = CASE_ROOT / case_name / "case.toml"
+    cfg = load_run_case_config(case_toml).validate()
+    resolved = resolve_problem_asset_from_config(cfg)
+
+    rows = build_mechanics_label_constraint_rows(resolved)
+
+    assert resolved.resolved_variant.profile == "glued_bottom"
+    assert {row["support_name"]: row["components"] for row in rows} == {
+        "base": "x y z",
+        "x_lock": "x",
+        "z_lock": "z",
+    }
+
+
+def test_homogeneous_p2_legacy_case_keeps_roller_support_profile(monkeypatch) -> None:
+    monkeypatch.setenv("PETSC_SSR_WORLD_SIZE", "32")
+    case_toml = CASE_ROOT / "3d-homogeneous-ssr-p2-legacy-rollers" / "case.toml"
+    cfg = load_run_case_config(case_toml).validate()
+    resolved = resolve_problem_asset_from_config(cfg)
+
+    rows = build_mechanics_label_constraint_rows(resolved)
+
+    assert resolved.resolved_variant.profile == "legacy_rollers"
+    assert len(rows) == 3
+    assert {row["support_name"]: row["components"] for row in rows} == {
+        "base": "y",
+        "x_lock": "x",
+        "z_lock": "z",
+    }
+
+
 def test_case_artifacts_write_label_table_and_manifest_path(monkeypatch, tmp_path: Path) -> None:
     monkeypatch.setenv("PETSC_SSR_WORLD_SIZE", "32")
     from petsc_ssr.case_config import (
@@ -733,12 +792,15 @@ def test_problem_options_pass_native_manifest_to_petsc_options() -> None:
     assert tokens[idx + 1] == ".local/run/data/seepage_boundary_labels.csv"
 
 
-def test_coordinate_constraint_problem_option_requires_debug_flag() -> None:
+def test_coordinate_constraint_problem_option_allows_section_mode_without_debug_flag() -> None:
     problem = ProblemSpec.l1_slope()
     problem.metadata["mechanics_bc_nodes_csv"] = ".local/run/data/mechanics_bc_nodes.csv"
 
-    with pytest.raises(ValueError, match="debug compatibility input"):
-        problem.option_tokens()
+    tokens = problem.option_tokens()
+
+    assert "-debug_coordinate_bc_table" not in tokens
+    idx = tokens.index("-mechanics_bc_nodes_csv")
+    assert tokens[idx + 1] == ".local/run/data/mechanics_bc_nodes.csv"
 
     problem.metadata["debug_coordinate_bc_table"] = True
     tokens = problem.option_tokens()
@@ -924,8 +986,10 @@ def test_native_c_consumes_manifest_option_for_options_left_cleanliness() -> Non
     assert "-seepage_pressure_csv requires -seepage_pressure_source hydro_prepass_coordinate_bridge" in cython_source
     assert cli_source.index("AssemblyCtxLoadLabelConstraintsCSV") < cli_source.index("AssemblyCtxLoadCoordinateConstraintsCSV")
     assert cython_source.index("AssemblyCtxLoadLabelConstraintsCSV") < cython_source.index("AssemblyCtxLoadCoordinateConstraintsCSV")
-    assert "-mechanics_bc_nodes_csv requires -debug_coordinate_bc_table true" in cli_source
-    assert "-mechanics_bc_nodes_csv requires -debug_coordinate_bc_table true" in cython_source
+    assert "MechanicsCoordinateConstraintTableActive" in cli_source
+    assert "MechanicsCoordinateConstraintTableActive" in cython_source
+    assert "status=asset_qmask_section_constraints" in context_source
+    assert "AssemblyApplyCoordinateBoundaryConditions" in assembly_header
     assert "status=debug_coordinate_override" in cli_source
     assert "status=debug_coordinate_override" in cython_source
     assert "native_problem_manifest" in reporting_source
@@ -947,11 +1011,27 @@ def test_native_label_table_installs_section_boundary_modes() -> None:
     assert "AssemblyApplyLabelBoundaryConditions" in context_source
     assert "MECHANICS_BC_LABELS_SECTION" in assembly_source
     assert "DMAddBoundary(dm, DM_BC_ESSENTIAL, boundary_name" in assembly_source
+    assert "MECHANICS_BC_COORDINATE_SECTION" in assembly_source
+    coordinate_section_start = assembly_source.index("PetscErrorCode AssemblyApplyCoordinateBoundaryConditions")
+    coordinate_section_source = assembly_source[coordinate_section_start : assembly_source.index("PetscErrorCode AssemblyGetSectionConstraintStats")]
+    assert "CoordinateConstraintFlags" in coordinate_section_source
+    assert "CoordinateConstraintFlagsForSource" in coordinate_section_source
+    assert "AppendConstraintSource" in assembly_source
+    assert "PointClosureVerticesInSet" in coordinate_section_source
+    assert "PointTouchesBoundary" in coordinate_section_source
     add_bc_start = context_source.index("static PetscErrorCode AddPlasticityBoundaryConditions")
     add_bc_source = context_source[add_bc_start : context_source.index("static PetscErrorCode CreateMesh")]
+    fixed_load_source = (ROOT / "src" / "petsc_ssr" / "native" / "nonlinear" / "newton_fixed_load.c.inc").read_text(encoding="utf-8")
+    python_newton_source = (ROOT / "src" / "petsc_ssr" / "newton.py").read_text(encoding="utf-8")
     assert context_source.index("MechanicsLabelConstraintTableActive") < add_bc_start
-    assert add_bc_source.index("petsc_section_boundaries_enabled") < add_bc_source.index("PetscFunctionReturn(PETSC_SUCCESS);")
-    assert add_bc_source.index("AssemblyApplyLabelBoundaryConditions") < add_bc_source.index("PetscFunctionReturn(PETSC_SUCCESS);")
+    label_mode = add_bc_source.index("petsc_section_boundaries_enabled")
+    label_return = add_bc_source.index("PetscFunctionReturn(PETSC_SUCCESS);", label_mode)
+    assert add_bc_source.index("AssemblyApplyLabelBoundaryConditions") < label_return
+    coordinate_mode = add_bc_source.index("asset_qmask_section_constraints")
+    coordinate_return = add_bc_source.index("PetscFunctionReturn(PETSC_SUCCESS);", coordinate_mode)
+    assert add_bc_source.index("AssemblyApplyCoordinateBoundaryConditions") < coordinate_return
+    assert "(PetscBool)(alpha >= 0.1)" in fixed_load_source
+    assert "line_search[\"alpha\"] >= MIN_CORRECTION_STOP_ALPHA" in python_newton_source
 
 
 def _all_keys(value: object) -> set[str]:

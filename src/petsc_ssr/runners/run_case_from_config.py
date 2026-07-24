@@ -163,6 +163,9 @@ def main(argv: list[str] | None = None) -> int:
     output_dir = Path(output_dir).resolve()
 
     bc_nodes_csv: Path | None = None
+    coordinate_section_required = _mechanics_coordinate_section_required(translation)
+    coordinate_debug_table = bool(args.write_coordinate_bc_table and not coordinate_section_required)
+    coordinate_table_requested = bool(args.write_coordinate_bc_table or coordinate_section_required)
     metadata = dict(translation.problem.metadata)
     native_problem_manifest = output_dir / "data" / "native_problem_manifest.json"
     bc_labels_csv = output_dir / "data" / "mechanics_bc_labels.csv"
@@ -181,17 +184,18 @@ def main(argv: list[str] | None = None) -> int:
             write_mechanics_label_constraint_table(translation, output_dir)
             write_mechanics_neumann_label_table(translation, output_dir)
             write_seepage_label_table(translation, output_dir)
-            bc_nodes_csv = (
-                _write_optional_mechanics_constraint_table(translation, output_dir)
-                if args.write_coordinate_bc_table
-                else None
-            )
+            if coordinate_table_requested:
+                bc_nodes_csv = (
+                    _write_required_mechanics_constraint_table(translation, output_dir)
+                    if coordinate_section_required
+                    else _write_optional_mechanics_constraint_table(translation, output_dir)
+                )
             if bc_nodes_csv is not None:
                 metadata = dict(translation.problem.metadata)
                 metadata["mechanics_bc_nodes_csv"] = str(bc_nodes_csv)
-                metadata["debug_coordinate_bc_table"] = True
+                metadata["debug_coordinate_bc_table"] = coordinate_debug_table
                 translation = replace(translation, problem=replace(translation.problem, metadata=metadata))
-            elif args.write_coordinate_bc_table:
+            elif coordinate_table_requested:
                 metadata = dict(translation.problem.metadata)
                 metadata.pop("mechanics_bc_nodes_csv", None)
                 metadata.pop("debug_coordinate_bc_table", None)
@@ -205,6 +209,7 @@ def main(argv: list[str] | None = None) -> int:
                 translation,
                 output_dir,
                 mechanics_coordinate_constraint_table=bc_nodes_csv,
+                debug_coordinate_bc_table=coordinate_debug_table,
             )
             _validate_native_problem_artifacts(native_problem_manifest)
             _write_preflight_artifacts(
@@ -234,15 +239,17 @@ def main(argv: list[str] | None = None) -> int:
         bc_labels_csv = write_mechanics_label_constraint_table(translation, output_dir)
         neumann_labels_csv = write_mechanics_neumann_label_table(translation, output_dir)
         seepage_labels_csv = write_seepage_label_table(translation, output_dir)
-        bc_nodes_csv = (
-            _write_optional_mechanics_constraint_table(translation, output_dir)
-            if args.write_coordinate_bc_table
-            else None
-        )
+        if coordinate_table_requested:
+            bc_nodes_csv = (
+                _write_required_mechanics_constraint_table(translation, output_dir)
+                if coordinate_section_required
+                else _write_optional_mechanics_constraint_table(translation, output_dir)
+            )
         native_problem_manifest = write_native_problem_manifest(
             translation,
             output_dir,
             mechanics_coordinate_constraint_table=bc_nodes_csv,
+            debug_coordinate_bc_table=coordinate_debug_table,
         )
         _validate_native_problem_artifacts(native_problem_manifest)
     bc_nodes_csv_value = comm.bcast(str(bc_nodes_csv) if bc_nodes_csv is not None else None, root=0)
@@ -253,7 +260,7 @@ def main(argv: list[str] | None = None) -> int:
     metadata["mechanics_bc_labels_csv"] = str(bc_labels_csv)
     if bc_nodes_csv is not None:
         metadata["mechanics_bc_nodes_csv"] = str(bc_nodes_csv)
-        metadata["debug_coordinate_bc_table"] = True
+        metadata["debug_coordinate_bc_table"] = coordinate_debug_table
     else:
         metadata.pop("mechanics_bc_nodes_csv", None)
         metadata.pop("debug_coordinate_bc_table", None)
@@ -407,6 +414,28 @@ def _write_optional_mechanics_constraint_table(translation, output_dir: Path) ->
             encoding="utf-8",
         )
         return None
+
+
+def _write_required_mechanics_constraint_table(translation, output_dir: Path) -> Path:
+    try:
+        return write_mechanics_constraint_table(translation, output_dir)
+    except ImportError as exc:
+        raise RuntimeError(
+            "This case uses node-set mechanics supports whose PETSc Vertex Sets labels are not "
+            "dimension-qualified enough for normal native section constraints. Install the mesh "
+            "optional dependencies so the asset q-mask coordinate section table can be written."
+        ) from exc
+
+
+def _mechanics_coordinate_section_required(translation) -> bool:
+    if translation.config is None:
+        return False
+    ensure_engine_imports()
+    from petsc_ssr.problem_asset_runtime import build_mechanics_label_constraint_rows, resolve_problem_asset_from_config
+
+    resolved = resolve_problem_asset_from_config(translation.config)
+    rows = build_mechanics_label_constraint_rows(resolved)
+    return any(str(row.get("support_kind", "")).strip().lower() == "nodeset" for row in rows)
 
 
 def _plan_coupled_seepage_pressure_bridge(translation, output_dir: Path, config_path: str | Path, output_preset: str | None):
