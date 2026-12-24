@@ -57,6 +57,7 @@ def engine_payload() -> dict[str, Any]:
         "found": True,
         "prefix": str(engine.prefix),
         "revision": revision,
+        "describe": engine.manifest.get("source_describe"),
         "matches_submodule": None if expected is None else revision == expected,
         "dirty": engine.source.get("dirty"),
         "problems": engine.source_problems(expected),

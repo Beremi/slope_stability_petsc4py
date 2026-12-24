@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import threading
 import warnings
 from pathlib import Path
 
@@ -113,12 +114,13 @@ def test_ordinary_shells_and_batch_scripts_are_accepted(environ: dict[str, str])
     launch.refuse_nested_mpi(environ)
 
 
-def test_inherited_petsc_options_are_refused(tmp_path: Path) -> None:
+@pytest.mark.parametrize("name", ["PETSC_OPTIONS", "PETSC_OPTIONS_YAML"])
+def test_inherited_petsc_options_are_refused(tmp_path: Path, name: str) -> None:
     engine = launch.EngineInstallation(_install(tmp_path / "engine"), None)
-    with pytest.raises(EngineBackendError, match="PETSC_OPTIONS.*legacy backend"):
+    with pytest.raises(EngineBackendError, match=f"{name}.*legacy backend"):
         launch.prepare_run(
             translate_case(CASE), engine=engine, layout="1x1", directory=tmp_path / "run",
-            environ={"PETSC_OPTIONS": "-ksp_monitor"},
+            environ={name: "-ksp_monitor"},
         )
 
 
@@ -157,6 +159,22 @@ def test_exit_code_zero_without_a_result_is_not_a_success(tmp_path: Path) -> Non
     assert outcome.exit_code == 0
     assert outcome.validation["status"] == "fail"
     assert not outcome.succeeded
+
+
+def test_a_cancelled_run_has_time_to_write_its_result(tmp_path: Path) -> None:
+    program = (
+        "import json, signal, sys, time\n"
+        "def stop(*_):\n    time.sleep(2.5); open(sys.argv[1] + '.done', 'w').close(); sys.exit(6)\n"
+        "signal.signal(signal.SIGTERM, stop)\n"
+        "open(sys.argv[1], 'w').write('{\"event\": \"start\"}\\n')\n"
+        "time.sleep(60)\n"
+    )
+    cancel = threading.Event()
+    outcome = _run(tmp_path, program).start(
+        on_event=lambda event: cancel.set(), cancellation_event=cancel, capture_output=True
+    )
+    assert (outcome.exit_code, outcome.status, outcome.cancelled) == (6, "cancelled", True)
+    assert (tmp_path / "live" / "journal.jsonl.done").exists()
 
 
 def test_journal_events_arrive_while_the_engine_runs(tmp_path: Path) -> None:
@@ -218,9 +236,9 @@ def engine() -> launch.EngineInstallation:
         pytest.skip(f"no engine is installed: {error}")
 
 
-@pytest.mark.parametrize("layout", ["1x1", "2x2"])
+@pytest.mark.parametrize(("layout", "binding"), [("1x1", "core"), ("2x2", "core"), ("2x1", "none")])
 def test_homogeneous_slope_from_the_case_file_to_the_factor(
-    tmp_path: Path, engine: launch.EngineInstallation, layout: str
+    tmp_path: Path, engine: launch.EngineInstallation, layout: str, binding: str
 ) -> None:
     """The factor history repeats the stored engine run of the catalog case."""
     h5py = pytest.importorskip("h5py")
@@ -229,8 +247,28 @@ def test_homogeneous_slope_from_the_case_file_to_the_factor(
     if any(name in os.environ for name in ("OMPI_COMM_WORLD_SIZE", "PMIX_RANK")):
         pytest.skip("the engine cannot start inside an MPI job")
     run = launch.prepare_run(
-        translate_case(CASE), engine=engine, layout=layout, directory=tmp_path / "run", progress=False
+        translate_case(CASE), engine=engine, layout=layout, directory=tmp_path / "run",
+        binding=binding, progress=False,
     )
+    # An unbound run must not pin the threads of its ranks to the same cores.
+    assert ("OMP_PLACES" in run.environment) == (binding == "core")
+    (manifest,) = (tmp_path / "run" / "resolved").glob("*/resolved-run.json")
+    resolved = json.loads(manifest.read_text(encoding="utf-8"))
+    values = {
+        (section, name): value
+        for section in ("nonlinear", "continuation", "linear", "pmg", "deflation")
+        for name, value in resolved[section].items()
+    }
+    stated = 0
+    for item in run.differences:
+        key = tuple(item.engine_setting.split(".", 1))
+        if key in values:
+            assert item.engine == values[key], item.engine_setting
+            stated += 1
+    assert stated > 3
+    assert json.loads((tmp_path / "run" / "input" / "differences.json").read_text()) == [
+        item.as_dict() for item in run.differences
+    ]
     events: list[str] = []
     outcome = run.start(
         on_event=lambda event: events.append(event["event"]),

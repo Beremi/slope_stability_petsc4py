@@ -10,7 +10,7 @@ otherwise. The Cython extension `petsc_ssr.native._core` is called the *legacy
 backend* here; `--backend legacy` selects it. The default is the constant
 `DEFAULT_BACKEND` in `src/petsc_ssr/backends.py`.
 
-> **The pinned engine commit is provisional.** `07bdcf8` belongs to an
+> **The pinned engine commit is provisional.** `4e7f173` belongs to an
 > unpublished history and cannot be fetched from GitHub. The pin must move to a
 > commit of the engine's public `main` before this branch is published. Nothing
 > in this repository may depend on that exact commit.
@@ -154,13 +154,22 @@ fails, is cancelled or does not converge leaves no artifacts.
 
 - **Node order.** Fields are in the node order of the case mesh. Vertices are found
   by their coordinates, which both programs read from the same mesh file. Every
-  other node is found by its mesh entity and its position on that entity, from
-  which the engine derives the stable node ids it stores. A node without a partner
-  is an error.
+  other node is found by its position in its cell, for which the engine publishes
+  the stable node ids it stores (`slope_stability.results.field_nodes`). A node
+  without a partner is an error.
+- **Times** come from the engine's result, in seconds on the slowest rank. The total
+  covers the solver from its start until it begins to write the result; reading the
+  problem and writing the result are not in it. The time of a step is the sum of its
+  attempts, including rejected ones.
 - **Missing quantities.** The engine does not report the time of assembly, line
   search, and the parts of a linear solve. They are `null` or absent, never zero;
   `missing` in `data/resolved_run_manifest.json` lists them. The timing plot shows
-  this time under "other".
+  this time under "other". A residual or correction that the engine did not obtain
+  is missing in the same way.
+- **Pure seepage.** The result lists the iterations of the last nonlinear solve only.
+  Where the engine solves a sequence of problems (`2d-sloan2013-seepage`: 27 of 127
+  iterations), the counts in `summary.json` are therefore too small. The journal in
+  `engine/live/` has all of them, and the times are complete.
 - **Provenance.** The same manifest records the backend, the engine's source
   revision, the catalog case, the layout, and the path of the differences file.
 
@@ -170,15 +179,18 @@ fails, is cancelled or does not converge leaves no artifacts.
 from petsc_ssr.engine import find_engine, prepare_run, translate_case
 
 case = translate_case("benchmarks/cases/2d-homogeneous-ssr/case.toml")
-for difference in case.differences:
-    print(difference)
 run = prepare_run(case, engine=find_engine(), layout="2x2", directory=".local/homogeneous")
+for difference in run.differences:
+    print(difference)
 outcome = run.start(on_event=print)
 print(outcome.exit_code, outcome.status, outcome.result_directory)
 ```
 
 - `on_event` receives the engine's journal while it runs. The file is
   `run.journal_path`.
+- `binding="none"` in `prepare_run` starts the ranks without binding them to cores.
+- `PETSC_OPTIONS` and `PETSC_OPTIONS_YAML` must not be set. PETSc's option files
+  (`~/.petscrc`) have no effect.
 - `petsc_ssr.engine.results.convert_run` writes the artifacts of a finished run.
 - Only the main thread can handle signals. Wrap `run.start` in
   `petsc_ssr.backends.exit_on_termination()` if `SIGTERM` must stop the job.

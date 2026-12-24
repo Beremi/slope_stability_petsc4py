@@ -1,30 +1,26 @@
 """Exact map from the engine's field nodes and cells to a mesh of this repository.
 
-The engine publishes a stable id with every node value.  The id is a hash of
-the mesh entity that owns the node (vertex, edge, face or cell) and of the
-node's position on that entity.  This module computes the same ids for the
-nodes of a rebuilt case mesh, so values are matched by identity.  Coordinates
-are used once, to identify the *vertices*: both sides read them from the same
-mesh file, so they must agree bit for bit.  Edge, face and interior nodes
-follow from connectivity.  Anything that does not match exactly is an error.
+The engine stores a stable id with every node value and publishes the ids of the
+nodes of each cell (``slope_stability.results.field_nodes``).  This module finds
+the same cells and nodes in a rebuilt case mesh.  Coordinates are used once, to
+identify the *vertices*: both sides read them from the same mesh file, so they
+must agree bit for bit.  Cells follow from their vertices, and every other node
+from its barycentric position in its cell.  Anything that does not match exactly
+is an error.
 """
 
 from __future__ import annotations
 
-import hashlib
-import struct
-from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
 import h5py
 import numpy as np
 import numpy.typing as npt
+from slope_stability.results import FieldNodes, field_nodes
 
 from .policies import EngineBackendError
 
-_FIELD_NODE_DOMAIN = b"slope-field-node-v1"
-_FIELD_NODE_TAIL = struct.Struct(">IIQI")
 _CHUNK = 65536
 
 IntArray = npt.NDArray[np.int64]
@@ -36,60 +32,25 @@ class NodeMappingError(EngineBackendError):
 
 @dataclass(frozen=True)
 class PackageMesh:
-    """Topology and stable ids of the mesh in a compiled engine problem."""
+    """Mesh of a compiled engine problem with the ids of its cells and field nodes."""
 
-    vertex_ids: npt.NDArray[np.uint64]
     vertex_coordinates: npt.NDArray[np.float64]
-    #: Per entity dimension k: entity ids and their k+1 sorted vertex ids.
-    entities: Mapping[int, tuple[npt.NDArray[np.uint64], npt.NDArray[np.uint64]]]
+    #: Vertices of each cell, as rows of ``vertex_coordinates``.
+    cells: IntArray
+    nodes: FieldNodes
 
     @property
     def dimension(self) -> int:
         return int(self.vertex_coordinates.shape[1])
 
 
-def read_package_mesh(problem_h5: str | Path) -> PackageMesh:
-    """Read the mesh identities of a compiled problem."""
-    with h5py.File(problem_h5, "r") as handle:
-        mesh = handle["mesh"]
-        coordinates = mesh["topology/vertex_coordinates"][:]
-        entities = {
-            k: (
-                mesh[f"entities/dimension_{k}"][:],
-                mesh[f"entities/dimension_{k}_vertex_ids"][:],
-            )
-            for k in range(1, coordinates.shape[1] + 1)
-        }
-        return PackageMesh(mesh["topology/vertex_ids"][:], coordinates, entities)
-
-
-def field_node_id(dimension: int, order: int, entity_id: int, slot: int) -> int:
-    """Return the engine's stable id of one field node (``ss_solver_field_node_id``)."""
-    payload = _FIELD_NODE_DOMAIN + _FIELD_NODE_TAIL.pack(dimension, order, entity_id, slot)
-    return int.from_bytes(hashlib.sha256(payload).digest()[:8], "big")
-
-
-def _slot_table(order: int, vertices: int) -> dict[tuple[int, ...], int]:
-    """Number the interior nodes of an entity as ``ss_mesh_oriented_slot`` does.
-
-    Keys are barycentric indices ordered by ascending stable vertex id.  An
-    edge counts its second index upwards; faces and cells count the leading
-    indices downwards.
-    """
-    if vertices == 1:
-        return {(order,): 0}
-    if vertices == 2:
-        return {(order - b, b): b - 1 for b in range(1, order)}
-
-    def compositions(total: int, parts: int):
-        if parts == 1:
-            yield (total,)
-            return
-        for first in range(total - parts + 1, 0, -1):
-            for rest in compositions(total - first, parts - 1):
-                yield (first, *rest)
-
-    return {alpha: slot for slot, alpha in enumerate(compositions(order, vertices))}
+def read_package_mesh(package: str | Path, order: int) -> PackageMesh:
+    """Read the mesh of a compiled problem and the ids of its nodes of ``order``."""
+    with h5py.File(Path(package) / "problem.h5", "r") as handle:
+        topology = handle["mesh/topology"]
+        coordinates = topology["vertex_coordinates"][:]
+        cells = topology["cells"][:].astype(np.int64)
+    return PackageMesh(coordinates, cells, field_nodes(package, order))
 
 
 def _match_rows(table: np.ndarray, query: np.ndarray, what: str) -> IntArray:
@@ -168,7 +129,7 @@ def _positions(wanted: np.ndarray, available: np.ndarray, what: str) -> IntArray
     return order[np.searchsorted(available, wanted, sorter=order)]
 
 
-def map_mesh(coord: np.ndarray, elem: np.ndarray, order: int, package: PackageMesh) -> MeshMap:
+def map_mesh(coord: np.ndarray, elem: np.ndarray, package: PackageMesh) -> MeshMap:
     """Identify the nodes ``coord[dim, node]`` and cells ``elem[local, cell]``.
 
     Raises:
@@ -180,9 +141,10 @@ def map_mesh(coord: np.ndarray, elem: np.ndarray, order: int, package: PackageMe
     if dim != package.dimension:
         raise NodeMappingError(f"The case mesh is {dim}D, the engine's is {package.dimension}D")
     vertices = np.unique(elem[: dim + 1])
-    if len(vertices) != len(package.vertex_ids):
+    if len(vertices) != len(package.vertex_coordinates):
         raise NodeMappingError(
-            f"The case mesh has {len(vertices)} vertices, the engine's {len(package.vertex_ids)}"
+            f"The case mesh has {len(vertices)} vertices, "
+            f"the engine's {len(package.vertex_coordinates)}"
         )
     # Adding zero turns -0.0 into 0.0; the comparison is exact.
     match = _match_rows(
@@ -190,56 +152,39 @@ def map_mesh(coord: np.ndarray, elem: np.ndarray, order: int, package: PackageMe
     )
     if len(np.unique(match)) != len(match):
         raise NodeMappingError("Two vertices of the case mesh have the same coordinates")
-    vertex_id = np.zeros(node_count, dtype=np.uint64)
-    vertex_id[vertices] = package.vertex_ids[match]
-    corner_ids = vertex_id[elem[: dim + 1]]
+    engine_vertex = np.full(node_count, -1, dtype=np.int64)
+    engine_vertex[vertices] = match
+    corners = engine_vertex[elem[: dim + 1]].T
 
-    owners = np.zeros(elem.shape, dtype=np.uint64)
-    slots = np.zeros(elem.shape, dtype=np.int64)
-    cell_ids, cell_vertices = package.entities[dim]
-    cell_match = _match_rows(cell_vertices, np.sort(corner_ids, axis=0).T, "cells")
-    if len(cell_match) != len(cell_ids) or len(np.unique(cell_match)) != len(cell_ids):
+    cell = _match_rows(np.sort(package.cells, axis=1), np.sort(corners, axis=1), "cells")
+    if len(cell) != len(package.cells) or len(np.unique(cell)) != len(package.cells):
         raise NodeMappingError(
-            f"The case mesh has {len(cell_match)} elements, the engine's {len(cell_ids)}"
+            f"The case mesh has {len(cell)} elements, the engine's {len(package.cells)}"
         )
-    entity_cache: dict[tuple[int, ...], np.ndarray] = {}
-    for local, alpha in enumerate(_barycentric_indices(coord, elem, order)):
-        support = tuple(int(item) for item in np.flatnonzero(alpha))
-        if (alpha < 0).any():
+    # Corner of the case element that is corner k of the engine's cell.
+    corner = np.argmax(corners[:, None, :] == package.cells[cell][:, :, None], axis=2)
+
+    order = package.nodes.order
+    local_node = {tuple(row): local for local, row in enumerate(package.nodes.barycentric.tolist())}
+    if len(local_node) != elem.shape[0]:
+        raise NodeMappingError(
+            f"The elements of the case mesh have {elem.shape[0]} nodes, "
+            f"P{order} cells of the engine {len(local_node)}"
+        )
+    table = np.full((order + 1,) * (dim + 1), -1, dtype=np.int64)
+    for index, local in local_node.items():
+        table[index] = local
+    ids = np.zeros(elem.shape, dtype=np.uint64)
+    for local, position in enumerate(_barycentric_indices(coord, elem, order)):
+        if (position < 0).any():
             raise NodeMappingError("A node of the case mesh lies outside its element")
-        ids = corner_ids[list(support)]
-        ranks = np.argsort(ids, axis=0)
-        if support not in entity_cache:
-            if len(support) == 1:
-                entity_cache[support] = ids[0]
-            else:
-                entity_ids, entity_vertices = package.entities[len(support) - 1]
-                rows = np.take_along_axis(ids, ranks, axis=0).T
-                entity_cache[support] = entity_ids[
-                    _match_rows(entity_vertices, rows, f"{len(support)}-vertex entities")
-                ]
-        base = order + 1
-        table = np.full(base ** len(support), -1, dtype=np.int64)
-        for key, value in _slot_table(order, len(support)).items():
-            table[np.ravel_multi_index(key, (base,) * len(support))] = value
-        by_id = alpha[list(support)][ranks]
-        owners[local] = entity_cache[support]
-        slots[local] = table[np.ravel_multi_index(tuple(by_id), (base,) * len(support))]
-    owner = np.zeros(node_count, dtype=np.uint64)
-    slot = np.full(node_count, -1, dtype=np.int64)
-    owner[elem], slot[elem] = owners, slots
-    if (owner[elem] != owners).any() or (slot[elem] != slots).any():
+        ids[local] = package.nodes.node_ids[cell, table[tuple(position[corner].T)]]
+    node_ids = np.zeros(node_count, dtype=np.uint64)
+    node_ids[elem] = ids
+    if (node_ids[elem] != ids).any():
         raise NodeMappingError("Elements of the case mesh disagree about a shared node")
-    if (slot < 0).any():
+    if len(np.unique(elem)) != node_count:
         raise NodeMappingError("The case mesh has nodes that belong to no element")
-    node_ids = np.fromiter(
-        (
-            field_node_id(dim, order, entity_id, index)
-            for entity_id, index in zip(owner.tolist(), slot.tolist(), strict=True)
-        ),
-        dtype=np.uint64,
-        count=node_count,
-    )
     if len(np.unique(node_ids)) != node_count:
         raise NodeMappingError("Two nodes of the case mesh have the same identity")
-    return MeshMap(node_ids, cell_ids[cell_match])
+    return MeshMap(node_ids, package.nodes.cell_ids[cell])

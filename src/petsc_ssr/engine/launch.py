@@ -18,33 +18,36 @@ import subprocess
 import threading
 import warnings
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cached_property
 from pathlib import Path
 from typing import Any, Literal
 
-from slope_stability.cli import verify_run_result
-from slope_stability.compile import GmshImporter, ImportRequest, compile_problem
-from slope_stability.compile.adaptations import adapt_mesh, derived_support_names
+from slope_stability.catalog import import_asset_mesh
+from slope_stability.compile import compile_problem
 from slope_stability.launch import (
+    LaunchError,
     LaunchLayout,
     engine_run_options,
     launch_environment,
     local_resource_row,
     mpiexec_command,
+    reject_petsc_options,
     run_bounded_process,
 )
 from slope_stability.resolution import (
     BuildCapabilities,
+    case_resolution_overrides,
     load_build_capabilities,
     load_compiled_problem,
     resolve_run,
     write_resolved_run,
 )
+from slope_stability.run import verify_run_result
 
 from ..assets.registry import repository_root
 from .documents import EngineInput
-from .policies import EngineBackendError
+from .policies import Difference, EngineBackendError
 
 PREFIX_VARIABLE = "PETSC_SSR_ENGINE_PREFIX"
 DEFAULT_PRESET = "release-hybrid-i32"
@@ -107,10 +110,15 @@ class EngineInstallation:
         return load_build_capabilities(self.prefix)
 
     @cached_property
+    def manifest(self) -> dict[str, Any]:
+        """The build manifest as installed."""
+        path = self.prefix / "share" / "slope-stability" / "build-manifest.json"
+        return dict(json.loads(path.read_text(encoding="utf-8")))
+
+    @property
     def source(self) -> dict[str, Any]:
         """Source revision and state recorded when the engine was built."""
-        path = self.prefix / "share" / "slope-stability" / "build-manifest.json"
-        return dict(json.loads(path.read_text(encoding="utf-8")).get("source", {}))
+        return dict(self.manifest.get("source", {}))
 
     def source_problems(self, expected_revision: str | None) -> list[str]:
         """Say how the build differs from the engine source pinned here."""
@@ -313,6 +321,8 @@ class EngineRun:
     run_id: str
     problem_id: str
     build_id: str
+    #: Differences from the case file, with the engine's values as resolved.
+    differences: tuple[Difference, ...] = ()
 
     def start(
         self,
@@ -355,7 +365,7 @@ class EngineRun:
                 self.command,
                 environment=self.environment,
                 timeout_seconds=timeout_seconds,
-                # A stopped run still writes its checkpoint and its result.
+                # A stopped run still ends its current solve and writes its result.
                 termination_grace_seconds=60.0,
                 cancellation_event=cancellation_event,
                 capture_output=capture_output,
@@ -409,35 +419,23 @@ def prepare_run(
     """
     environ = os.environ if environ is None else environ
     refuse_nested_mpi(environ)
-    if environ.get("PETSC_OPTIONS", "").strip():
+    try:
+        reject_petsc_options(environ)
+    except LaunchError as error:
         raise EngineBackendError(
-            "PETSC_OPTIONS is set. The engine takes its solver settings from the case only; "
-            "unset the variable, or use the legacy backend for free PETSc options."
-        )
+            f"{error}. The engine takes its solver settings from the case only; unset the "
+            "variable, or use the legacy backend for free PETSc options."
+        ) from error
     layout = LaunchLayout.parse(layout) if isinstance(layout, str) else layout
     build = engine.capabilities
     directory = Path(directory).resolve()
     if directory.exists() and any(directory.iterdir()):
         raise EngineBackendError(f"The run directory {directory} is not empty")
     _write_inputs(case, directory / "input")
-    derived = derived_support_names(case.asset)
-    mesh = GmshImporter().import_mesh(
-        case.mesh_path,
-        ImportRequest(
-            dimension=case.asset.dimension,
-            coordinate_order=case.asset.coordinate_order,
-            required_supports=tuple(
-                item.name for item in case.asset.supports if item.name not in derived
-            ),
-            uniform_refinement_levels=0,
-        ),
-    )
-    if mesh.provenance.source_sha256 != case.asset.mesh_source.sha256:
-        raise EngineBackendError(f"The mesh {case.mesh_path} changed after the case was translated")
     package = compile_problem(
         asset=case.asset,
         case=case.case,
-        mesh=adapt_mesh(case.asset, mesh),
+        mesh=import_asset_mesh(case.asset, case.mesh_path),
         destination=directory / "package",
     ).path
     problem = load_compiled_problem(package / "problem.json")
@@ -450,9 +448,11 @@ def prepare_run(
             binding=binding,
         ),
         build=build,
-        case_overrides=dict(case.case.case_overrides.get("resolution_overrides", {})) or None,
+        case_overrides=case_resolution_overrides(case.case) or None,
     )
     resolved_path = write_resolved_run(resolved, directory / "resolved")
+    differences = _with_resolved_values(case.differences, resolved.manifest)
+    _write_differences(differences, directory / "input")
     result = directory / "result"
     live = directory / "live"
     journal = live / "journal.jsonl"
@@ -490,7 +490,10 @@ def prepare_run(
     return EngineRun(
         command=tuple(command),
         environment=launch_environment(
-            environ, threads=layout.threads, runtime_library_path=engine.runtime_library_path
+            environ,
+            threads=layout.threads,
+            runtime_library_path=engine.runtime_library_path,
+            binding=binding,
         ),
         directory=directory,
         result_directory=result,
@@ -498,6 +501,23 @@ def prepare_run(
         run_id=resolved.run_id,
         problem_id=problem.problem_id,
         build_id=build.build_id,
+        differences=differences,
+    )
+
+
+def _with_resolved_values(
+    differences: tuple[Difference, ...], resolved: Mapping[str, Any]
+) -> tuple[Difference, ...]:
+    """Fill in the engine's defaults, which the resolved run states and no profile does."""
+
+    def value(path: str) -> Any:
+        section, _, name = path.partition(".")
+        settings = resolved.get(section)
+        return settings.get(name) if isinstance(settings, Mapping) else None
+
+    return tuple(
+        replace(item, engine=value(item.engine_setting)) if item.engine is None else item
+        for item in differences
     )
 
 
@@ -510,12 +530,15 @@ def _write_inputs(case: EngineInput, directory: Path) -> None:
             json.dumps(document.model_dump(mode="json", exclude_none=True), indent=2) + "\n",
             encoding="utf-8",
         )
-    (directory / "differences.json").write_text(
-        json.dumps([item.as_dict() for item in case.differences], indent=2) + "\n",
-        encoding="utf-8",
-    )
+    _write_differences(case.differences, directory)
     # The conversion of the result reads this copy: the original may change meanwhile.
     (directory / "case.toml").write_text(case.source_text, encoding="utf-8")
+
+
+def _write_differences(differences: tuple[Difference, ...], directory: Path) -> None:
+    (directory / "differences.json").write_text(
+        json.dumps([item.as_dict() for item in differences], indent=2) + "\n", encoding="utf-8"
+    )
 
 
 __all__ = [

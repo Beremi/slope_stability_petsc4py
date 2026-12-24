@@ -95,19 +95,20 @@ class Difference:
     def __str__(self) -> str:
         # An addition of the engine has no setting in the case file.
         requested = f"{self.setting} = {json.dumps(self.requested)}; " if self.setting else ""
+        unstated = self.kind == ENGINE_POLICY and self.engine is None
+        engine = "its default" if unstated else json.dumps(self.engine)
         return (
             f"[{self.kind}] {requested}"
-            f"engine {self.engine_setting} = {json.dumps(self.engine)}: {self.reason}"
+            f"engine {self.engine_setting} = {engine}: {self.reason}"
         )
 
 
 @dataclass(frozen=True)
 class PolicyTranslation:
-    """Selected engine profiles, overrides and generated profile documents."""
+    """Selected engine profiles and overrides."""
 
     selections: dict[str, str]
     overrides: dict[str, Any]
-    seepage_policy: dict[str, Any] | None
     differences: tuple[Difference, ...]
 
     def with_settings(self, settings: Mapping[str, Any]) -> PolicyTranslation:
@@ -350,15 +351,13 @@ def translate_policies(
     _check_linear(config.linear_solver)
     _check_unread_settings(config.linear_solver.profile)
     selections, tuning = _select(config, profiles_directory, catalog_case, mechanics)
-    seepage_policy = None
+    limits: dict[str, Any] = {}
     if seepage:
-        selections["seepage"], seepage_policy = _seepage_profile(config, profiles_directory)
-    engine = {
-        family: _policy(profiles_directory, name)
-        for family, name in selections.items()
-        if not (family == "seepage" and seepage_policy is not None)
-    }
-    translation = _Translation(engine)
+        selections["seepage"], limits = _seepage(config, profiles_directory)
+    translation = _Translation(
+        {family: _policy(profiles_directory, name) for family, name in selections.items()}
+    )
+    translation.overrides.update(limits)
     for path, value in tuning.items():
         translation.overrides[path] = value
     if mechanics:
@@ -381,7 +380,6 @@ def translate_policies(
     return PolicyTranslation(
         selections=selections,
         overrides=translation.overrides,
-        seepage_policy=seepage_policy,
         differences=tuple(translation.differences),
     )
 
@@ -560,9 +558,6 @@ def _newton(config: NewtonConfig, translation: _Translation) -> None:
         raise UnsupportedSettingError(
             "[newton].it_damp_max", config.it_damp_max, "it takes 1 to 64 halvings"
         )
-    if translation.value("nonlinear.maximum_line_search_trials") is None:
-        # The profile documents leave this at the engine's built-in default.
-        translation.engine["nonlinear"]["maximum_line_search_trials"] = 24
     translation.settle(
         "newton.it_damp_max",
         config.it_damp_max,
@@ -706,10 +701,8 @@ def _options_file(path: Path, translation: _Translation) -> None:
         translation.report(NOT_CARRIED, f"petsc.options_file: {name}", value, "", reason)
 
 
-def _seepage_profile(
-    config: RunCaseConfig, directory: Path
-) -> tuple[str, dict[str, Any] | None]:
-    """Return a catalog profile with the requested limits, or the limits of a new one."""
+def _seepage(config: RunCaseConfig, directory: Path) -> tuple[str, dict[str, Any]]:
+    """Return a catalog profile and the requested limits that it does not have."""
     requested = {
         "linear_tolerance": float(config.seepage.linear_tolerance),
         "linear_max_iter": int(config.seepage.linear_max_iter),
@@ -720,10 +713,14 @@ def _seepage_profile(
         raise UnsupportedSettingError(f"[seepage].{name}", value, "it has no such setting")
     names = [f"seepage.{config.seepage.profile}"] if config.seepage.profile else []
     names += sorted(path.stem for path in directory.glob("seepage.*.json"))
-    for name in names:
-        if _exists(directory, name) and _policy(directory, name) == requested:
-            return name, None
-    return f"seepage.petsc-ssr-{config.seepage.profile or 'custom'}", requested
+    policies = {name: _policy(directory, name) for name in names if _exists(directory, name)}
+    for name, policy in policies.items():
+        if policy == requested:
+            return name, {}
+    name, policy = next(iter(policies.items()))
+    return name, {
+        f"seepage.{key}": value for key, value in requested.items() if not _same(policy[key], value)
+    }
 
 
 def _check_unread_settings(profile: str) -> None:

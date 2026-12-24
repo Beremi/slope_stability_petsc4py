@@ -11,6 +11,7 @@ import shutil
 import sys
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import h5py
 import numpy as np
@@ -21,7 +22,7 @@ pytest.importorskip("slope_stability")
 from petsc_ssr.assets import registry
 from petsc_ssr.assets.registry import repository_root
 from petsc_ssr.config import load_run_case_config
-from petsc_ssr.engine import nodes, results
+from petsc_ssr.engine import results
 from petsc_ssr.engine.nodes import NodeMappingError, map_mesh, read_package_mesh
 from petsc_ssr.engine.results import ResultConversionError, convert_run
 from petsc_ssr.fem import assemble_strain_operator
@@ -51,9 +52,9 @@ class Run:
         self.config = load_run_case_config(self.directory / "input" / "case.toml", world_size=1)
         self.mesh = rebuild_case_mesh(self.config)
         record = json.loads((self.directory / "input" / "run.json").read_text())
-        self.package = read_package_mesh(self.directory / record["package"] / "problem.h5")
         self.order = int(self.config.problem.elem_type[1])
-        self.map = map_mesh(self.mesh.coord, self.mesh.elem, self.order, self.package)
+        self.package = read_package_mesh(self.directory / record["package"], self.order)
+        self.map = map_mesh(self.mesh.coord, self.mesh.elem, self.package)
 
     def engine(self, dataset: str) -> tuple[np.ndarray, np.ndarray]:
         """Return the stable ids and the terminal values of a quantity."""
@@ -156,19 +157,27 @@ def test_pressures_are_at_the_right_nodes(converted) -> None:
 
 
 @pytest.mark.parametrize("converted", ["slope3d-p4-seepage-ssr"], indirect=True)
-def test_a_wrong_position_on_an_entity_is_noticed(converted, monkeypatch) -> None:
-    """The ids themselves guard the order of the nodes on edges, faces and cells."""
-    numbering = nodes._slot_table
-
-    def reversed_edges(order: int, vertices: int):
-        table = numbering(order, vertices)
-        return {key[::-1]: slot for key, slot in table.items()} if vertices == 3 else table
-
-    # Reversed face nodes still use every id once, so only the fields show it.
-    monkeypatch.setattr(nodes, "_slot_table", reversed_edges)
-    wrong = map_mesh(converted.mesh.coord, converted.mesh.elem, 4, converted.package)
+def test_a_wrong_position_on_an_entity_is_noticed(converted) -> None:
+    """The fields prove that the published ids are at the right place on a face."""
+    published = converted.package.nodes
+    exchanged = {}
+    for skipped in range(4):
+        on_face = np.flatnonzero((published.barycentric > 0).sum(axis=1) == 3)
+        on_face = on_face[published.barycentric[on_face, skipped] == 0]
+        for face in np.sort(published.node_ids[:, on_face], axis=1).tolist():
+            assert len(face) == 3
+            exchanged.update(zip(face, (*face[1:], face[0]), strict=True))
+    ids = np.vectorize(lambda item: exchanged.get(item, item), otypes=[np.uint64])(published.node_ids)
+    # Every id is still used once and neighbours agree, so only the fields show it.
+    package = replace(converted.package, nodes=replace(published, node_ids=ids))
+    wrong = map_mesh(converted.mesh.coord, converted.mesh.elem, package)
     displacement = wrong.nodal(*converted.engine("fields/displacement")).T
     assert _strain_mismatch(converted, displacement) > 1e-3
+
+
+def _package(run: Run, order: int):
+    record = json.loads((run.directory / "input" / "run.json").read_text())
+    return read_package_mesh(run.directory / record["package"], order)
 
 
 @pytest.mark.parametrize("converted", ["slope2d-p4-ssr"], indirect=True)
@@ -177,16 +186,26 @@ def test_unmatched_meshes_are_errors(converted) -> None:
     moved = coord.copy()
     moved[:, elem[0, 0]] += 1e-12
     with pytest.raises(NodeMappingError, match="vertex coordinates"):
-        map_mesh(moved, elem, 4, package)
+        map_mesh(moved, elem, package)
+    moved = coord.copy()
+    moved[:, elem[-1, 0]] += 0.01
     with pytest.raises(NodeMappingError, match="equally spaced"):
-        map_mesh(coord, elem[:, :], 2, package)
-    fewer = replace(package, vertex_ids=package.vertex_ids[:-1])
+        map_mesh(moved, elem, package)
+    with pytest.raises(NodeMappingError, match="have 15 nodes, P2 cells of the engine 6"):
+        map_mesh(coord, elem, _package(converted, 2))
+    fewer = replace(package, vertex_coordinates=package.vertex_coordinates[:-1])
     with pytest.raises(NodeMappingError, match="vertices"):
-        map_mesh(coord, elem, 4, fewer)
-    edge_ids, edge_vertices = package.entities[1]
-    entities = {**package.entities, 1: (edge_ids[1:], edge_vertices[1:])}
-    with pytest.raises(NodeMappingError, match="2-vertex entities"):
-        map_mesh(coord, elem, 4, replace(package, entities=entities))
+        map_mesh(coord, elem, fewer)
+    cells = package.cells.copy()
+    cells[0] = cells[1]
+    with pytest.raises(NodeMappingError, match="cells"):
+        map_mesh(coord, elem, replace(package, cells=cells))
+    # One cell names another node than its neighbours do.
+    shared = int(np.flatnonzero((package.nodes.barycentric == 4).any(axis=1))[0])
+    ids = package.nodes.node_ids.copy()
+    ids[0, shared] ^= np.uint64(1)
+    with pytest.raises(NodeMappingError, match="disagree|same identity"):
+        map_mesh(coord, elem, replace(package, nodes=replace(package.nodes, node_ids=ids)))
     ids, values = converted.engine("fields/displacement")
     with pytest.raises(NodeMappingError, match="field nodes"):
         converted.map.nodal(ids[:-1], values[:-1])
@@ -204,10 +223,19 @@ def test_histories(converted) -> None:
     np.testing.assert_array_equal(npz["Umax_hist"], states["displacement_maximum"])
     # No attempt was rejected, so the accepted steps hold all mechanics iterations.
     mechanics = {name: rows[rows["role"] < 5] for name, rows in history.items()}
+    # The journal counts each linear solve once.  Where an iteration solves two systems (the
+    # 2D run), the history has a third row, without a time, that repeats one of them.
+    journal = [
+        json.loads(line) for line in (converted.directory / "live" / "journal.jsonl").read_text().splitlines()
+    ]
+    solves = [e for e in journal if e["event"] == "linear_end" and e["role"] < 5]
+    iterations = sum(event["iterations"] for event in solves)
+    recorded = mechanics["linear"]["iterations"].sum()
+    assert recorded > iterations if converted.mesh.dim == 2 else recorded == iterations
     assert npz["stats_step_newton_iterations"].sum() == len(mechanics["newton"])
-    assert npz["stats_step_linear_iterations"].sum() == mechanics["linear"]["iterations"].sum()
+    assert npz["stats_step_linear_iterations"].sum() == iterations
     assert summary["total_newton_its"] == len(mechanics["newton"])
-    assert summary["total_linear_its"] == mechanics["linear"]["iterations"].sum()
+    assert summary["total_linear_its"] == iterations
     assert summary["global_dofs"] == np.count_nonzero(converted.mesh.q_mask)
     assert (npz["stats_step_solve_time"] > 0).all()
     with (converted.output / "data" / "continuation_curve.csv").open() as stream:
@@ -233,18 +261,85 @@ def test_missing_quantities_are_not_zero(converted) -> None:
     assert "continuation_curve.csv:assembly_time" in missing
 
 
-def test_times_need_the_whole_journal(tmp_path) -> None:
-    source = tmp_path / "run"
-    shutil.copytree(FIXTURES / "results" / "slope2d-p4-ssr", source)
-    journal = source / "live" / "journal.jsonl"
-    # The engine replaces a large journal by a new one that lacks the first events.
-    journal.write_text("".join(journal.read_text().splitlines(keepends=True)[3:]))
-    convert_run(source, tmp_path / "out")
+@pytest.mark.parametrize("converted", RUNS, indirect=True)
+def test_times_agree_with_the_journal(converted) -> None:
+    """The journal is an independent record of the same solves and phases."""
+    events = [
+        json.loads(line) for line in (converted.directory / "live" / "journal.jsonl").read_text().splitlines()
+    ]
+    phases = {event["phase"]: event["elapsed"] for event in events if event["event"] == "phase"}
+    info = converted.artifacts.run_info
+    # The journal has a line of its own to write between the measurements.
+    margin = 1e-3 * len(events)
+    assert info["run_info"]["runtime_seconds"] == pytest.approx(phases["publication"], abs=margin)
+    if "analysis" not in phases:
+        assert 0 < info["timings"]["linear"]["solve_time"] < phases["publication"]
+        return
+    summary, npz = info["c_hotpath_summary"], converted.artifacts.npz
+    continuation = phases["publication"] - phases["analysis"]
+    assert summary["continuation_wall_time"] == pytest.approx(continuation, abs=margin)
+    with (converted.output / "data" / "continuation_curve.csv").open() as stream:
+        steps = [float(row["step_wall_time"]) for row in csv.DictReader(stream)]
+    assert (np.asarray(steps) > npz["stats_step_solve_time"]).all()
+    assert 0.5 * continuation < sum(steps) <= continuation + margin
+    assert npz["stats_step_solve_time"].sum() == pytest.approx(summary["linear_solve_time"], rel=1e-12)
+
+
+def test_rejected_attempts_count_to_the_next_state() -> None:
+    kinds = [("attempt_id", "u8"), ("role", "u4"), ("seconds", "f8")]
+    tables = {
+        "accepted": np.array([(0, 0, np.nan), (2, 0, np.nan), (3, 0, np.nan)], dtype=kinds),
+        "attempt": np.array([(1, 0, 1.0), (2, 0, 2.0), (3, 0, 4.0), (4, 0, 8.0)], dtype=kinds),
+        "linear": np.array(
+            [(0, 5, 9.0), (1, 3, 0.1), (1, 4, 0.2), (1, 1, np.nan), (3, 1, 0.4), (4, 1, 0.8)], dtype=kinds
+        ),
+    }
+    result = SimpleNamespace(
+        timings={"setup_seconds": 0.5, "analysis_seconds": 15.0, "linear_solve_seconds": 10.5},
+        history=lambda name: SimpleNamespace(rows=lambda: tables[name]),
+    )
+    timings = results._read_timings(result)
+    assert (timings.wall, timings.continuation) == (15.5, 15.0)
+    # The unloaded state of a limit-load path has no attempt; attempt 4 reached no state.
+    np.testing.assert_allclose(timings.step_wall, [0.0, 3.0, 4.0])
+    np.testing.assert_allclose(timings.step_linear_solve, [0.0, 0.3, 0.4])
+    assert timings.analysis_linear_solve == pytest.approx(1.5)
+
+
+def test_a_result_without_times_has_none(tmp_path, monkeypatch) -> None:
+    opened = results.open_result
+
+    def without_times(path):
+        result = opened(path)
+        result.timings = {}
+        return result
+
+    monkeypatch.setattr(results, "open_result", without_times)
+    convert_run(FIXTURES / "results" / "slope2d-p4-ssr", tmp_path / "out")
     artifacts = notebook_support.load_run_artifacts(tmp_path / "out")
     assert artifacts.run_info["c_hotpath_summary"]["wall_time"] is None
     assert "runtime_seconds" not in artifacts.run_info["run_info"]
     assert "stats_step_solve_time" not in artifacts.npz
     assert {"wall_time", "linear_solve_time", "stats_step_solve_time"} <= set(artifacts.run_info["missing"])
+
+
+def test_values_that_the_engine_did_not_obtain_are_missing(tmp_path, monkeypatch) -> None:
+    """The engine writes NaN for a diagnostic without a value; that is not an error."""
+    read = results._read_steps
+
+    def without_values(result):
+        steps = read(result)
+        for column in (steps.convergence, steps.correction):
+            column[-1] = np.nan
+        return steps
+
+    monkeypatch.setattr(results, "_read_steps", without_values)
+    convert_run(FIXTURES / "results" / "slope2d-p4-ssr", tmp_path)
+    summary = json.loads((tmp_path / "data" / "summary.json").read_text())
+    assert summary["final_rel"] is None and summary["final_rel_correction"] is None
+    with (tmp_path / "data" / "continuation_curve.csv").open() as stream:
+        last = list(csv.DictReader(stream))[-1]
+    assert (last["rel_residual"], last["rel_correction"]) == ("", "")
 
 
 @pytest.mark.parametrize("converted", RUNS, indirect=True)

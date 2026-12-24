@@ -51,7 +51,7 @@ def stored_engine(monkeypatch):
         outcome = SimpleNamespace(
             succeeded=state.exit_code == 0, status="stored", timed_out=False, exit_code=state.exit_code
         )
-        return SimpleNamespace(start=lambda: outcome)
+        return SimpleNamespace(start=lambda: outcome, differences=case.differences)
 
     monkeypatch.setattr(registry, "meshes_root", lambda: FIXTURES / "meshes")
     monkeypatch.setattr(runner, "prepare_run", prepare)
@@ -282,7 +282,8 @@ def _fake_installation(prefix: Path, *, revision: str, dirty: bool) -> Path:
     executable.chmod(0o755)
     manifest = prefix / "share" / "slope-stability" / "build-manifest.json"
     manifest.parent.mkdir(parents=True)
-    manifest.write_text(json.dumps({"source": {"revision": revision, "dirty": dirty}}), encoding="utf-8")
+    source = {"revision": revision, "dirty": dirty}
+    manifest.write_text(json.dumps({"source": source, "source_describe": "v1-3-g" + revision[:7]}), encoding="utf-8")
     return prefix
 
 
@@ -298,6 +299,7 @@ def test_doctor_compares_the_engine_with_the_submodule(tmp_path, monkeypatch, ca
     engine = payload["engine"]
     assert (engine["found"], engine["matches_submodule"], engine["dirty"]) == (True, True, False)
     assert (engine["prefix"], engine["revision"], engine["problems"]) == (str(same), "a" * 40, [])
+    assert engine["describe"] == "v1-3-gaaaaaaa"
 
     monkeypatch.setenv(launch.PREFIX_VARIABLE, str(other))
     engine = doctor.engine_payload()

@@ -231,14 +231,17 @@ def test_options_file_may_hold_only_known_options(tmp_path: Path) -> None:
         _translate(_changed(_config(), "linear_solver", pmg_options_file=options))
 
 
-def test_new_seepage_limits_become_their_own_profile() -> None:
+def test_new_seepage_limits_become_overrides() -> None:
     config = _config("2d-sloan2013-seepage")
-    assert _translate(config).seepage_policy is None
+    unchanged = _translate(config)
+    assert unchanged.selections["seepage"] == "seepage.sloan2013-steady"
+    assert not any(path.startswith("seepage.") for path in unchanged.overrides)
     changed = dataclasses.replace(
         config, seepage=SeepageConfig(profile="mine", linear_tolerance=1e-8, linear_max_iter=20)
     )
     result = _translate(changed)
-    assert result.selections["seepage"] == "seepage.petsc-ssr-mine"
-    assert result.seepage_policy == {
-        "linear_tolerance": 1e-8, "linear_max_iter": 20, "nonlinear_max_iter": 50,
+    # The first catalog profile already has 50 nonlinear iterations.
+    assert result.selections["seepage"] == "seepage.darcy-tight"
+    assert {path: value for path, value in result.overrides.items() if path.startswith("seepage.")} == {
+        "seepage.linear_tolerance": 1e-8, "seepage.linear_max_iter": 20,
     }

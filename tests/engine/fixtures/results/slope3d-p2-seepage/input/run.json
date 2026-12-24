@@ -5,12 +5,12 @@
   "catalog_case": null,
   "engine": {
     "prefix": "<engine>",
-    "build_id": "sha256:c5c40d97aee9f7a780c0d332e4d0c2557b1ec9806de81dc5e1856cf29a15788d",
+    "build_id": "sha256:5c8c0463c8e5448d668bfeee9508e3d42b6c6dbcdab5183cbdc10a42fb0d85bf",
     "source": {
       "dirty": false,
-      "generated_manifest_sha256": "a8fa5e78137f37a51c1cc819ef9b69a807a671f1ebf29c1fb733c2ca4b7516c5",
-      "patch_digest": "sha256:75a11da44c802486bc6f65640aa48a730f0f684c5c07a42ba3cd1735eb3fb070",
-      "revision": "07bdcf82b4c4d20de66af54102cf7720c32de898",
+      "generated_manifest_sha256": "acc7867f9fa490ba8a8ec7bf53c0c2bd81adb5496d9b5a47c229e8073677e567",
+      "patch_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "revision": "4e7f173c9162aa1bcc86fa30a7e23a60227a605e",
       "submodules": []
     }
   },
@@ -20,9 +20,9 @@
     "binding": "core"
   },
   "problem_id": "sha256:a4d00087497f89e0d98ae001e1a79d059ff5188a6b9dbef62c9087320af8d338",
-  "run_id": "sha256:0465a36158251359bd49ae64c83ab32e6c047f6de8d25b3ff12a203f117e7d7a",
+  "run_id": "sha256:9c9d4aee46899ae6f7199e9de82bc7888a722bd4fd0383b4cddc40bd72a5568d",
   "package": "package/sha256-a4d00087497f89e0d98ae001e1a79d059ff5188a6b9dbef62c9087320af8d338",
-  "resolved_run": "resolved/sha256-0465a36158251359bd49ae64c83ab32e6c047f6de8d25b3ff12a203f117e7d7a/resolved-run.json",
+  "resolved_run": "resolved/sha256-9c9d4aee46899ae6f7199e9de82bc7888a722bd4fd0383b4cddc40bd72a5568d/resolved-run.json",
   "result": "result",
   "journal": "live/journal.jsonl",
   "command": [
@@ -36,7 +36,7 @@
     "<engine>/bin/slope-engine",
     "run",
     "<run>/package/sha256-a4d00087497f89e0d98ae001e1a79d059ff5188a6b9dbef62c9087320af8d338",
-    "<run>/resolved/sha256-0465a36158251359bd49ae64c83ab32e6c047f6de8d25b3ff12a203f117e7d7a/resolved-run.json",
+    "<run>/resolved/sha256-9c9d4aee46899ae6f7199e9de82bc7888a722bd4fd0383b4cddc40bd72a5568d/resolved-run.json",
     "<run>/result",
     "--run-directory",
     "<run>/live",

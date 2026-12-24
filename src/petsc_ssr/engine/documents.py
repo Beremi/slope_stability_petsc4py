@@ -112,12 +112,7 @@ def _load_catalog(directory: Path) -> tuple[_CatalogEntry, ...]:
     entries = []
     for record in json.loads(index_path.read_text(encoding="utf-8"))["cases"]:
         document = json.loads((directory / record["case_document"]).read_text(encoding="utf-8"))
-        origins = document["provenance"]["origin"].split(";")
-        source = next(
-            (item.split("/")[-2] for item in origins if item.startswith("native:benchmarks/cases/")),
-            None,
-        )
-        entries.append(_CatalogEntry(record["case_id"], source, document))
+        entries.append(_CatalogEntry(record["case_id"], record["source_case"], document))
     return tuple(entries)
 
 
@@ -702,13 +697,6 @@ def translate_case(
         )
     selections = dict(policies.selections)
     generated: dict[str, dict[str, Any]] = {}
-    if policies.seepage_policy is not None:
-        name = selections["seepage"]
-        generated[name] = _document(
-            "profile", name, f"seepage profile {config.seepage.profile or 'custom'}",
-            f"petsc-ssr:configs/seepage_profiles/{config.seepage.profile}.toml",
-            {"family": "seepage", "policy": policies.seepage_policy},
-        )
     selections["output"] = _output_profile(content, entry, profiles_directory, generated)
     content["profiles"] = selections
     content["case_overrides"] = (

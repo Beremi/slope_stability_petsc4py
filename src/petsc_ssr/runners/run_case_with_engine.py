@@ -65,13 +65,13 @@ def run_case_with_engine(
             _say(f"warning: {item.message}", error=True)
         case = _translate(Path(case_toml), changes or CaseChanges())
         _say(f"backend: engine {engine.source.get('revision', 'unknown')} from {engine.prefix}")
-        for line in describe_differences(case.differences, show_not_carried=show_not_carried):
-            _say(line)
         with exit_on_termination():
             directory = _clear(output)
             run = prepare_run(
                 case, engine=engine, layout=layout, directory=directory, mpiexec=mpiexec
             )
+            for line in describe_differences(run.differences, show_not_carried=show_not_carried):
+                _say(line)
             outcome = run.start()
             if not outcome.succeeded:
                 _say(

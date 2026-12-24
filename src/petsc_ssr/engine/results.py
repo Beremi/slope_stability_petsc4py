@@ -54,6 +54,8 @@ _FINISHED_OUTCOMES = frozenset(
 )
 # Solve roles of the engine's history rows (SsResultRole).
 _ROLE_ELASTIC, _ROLE_SEEPAGE = 5, 6
+# Phases of ``summary.timings``; they follow one another.
+_PHASES = ("setup", "restore", "seepage", "elastic_predictor", "analysis")
 
 #: Measurements of the legacy ``summary.json`` that the engine does not report.
 UNAVAILABLE_MEASUREMENTS = (
@@ -303,7 +305,12 @@ def _read_steps(result: Result) -> _Steps:
 
 def _mechanics_rows(result: Result, table: str) -> np.ndarray:
     rows = result.history(table).rows()
-    return rows[~np.isin(rows["role"], (_ROLE_ELASTIC, _ROLE_SEEPAGE))]
+    rows = rows[~np.isin(rows["role"], (_ROLE_ELASTIC, _ROLE_SEEPAGE))]
+    if table == "linear":
+        # An iteration with two systems has a third row that repeats one of the two
+        # solves.  Only rows of a solve have a time.
+        rows = rows[np.isfinite(rows["seconds"])]
+    return rows
 
 
 def _state_index(result: Result) -> np.ndarray:
@@ -315,62 +322,41 @@ def _state_index(result: Result) -> np.ndarray:
 
 @dataclass(frozen=True)
 class _Timings:
-    """Wall times measured by the engine and written to its progress journal."""
+    """Wall times that the engine measured, in seconds on the slowest rank."""
 
+    #: From the start of the solver to the start of writing the result.
     wall: float
     continuation: float | None
-    #: All linear solves, and those after the start of the analysis phase.
+    #: All linear solves, and those of the continuation.
     linear_solve: float
     analysis_linear_solve: float
+    #: Per accepted state: its attempts, including the rejected ones before it.
     step_wall: np.ndarray
     step_linear_solve: np.ndarray
 
 
-def _read_timings(journal: Path, run_id: str) -> _Timings | None:
-    """Return the times of a journal, or None if it is absent or not complete.
+def _read_timings(result: Result) -> _Timings | None:
+    """Return the times stated in a result, or None if it states none."""
+    timings = result.timings
+    if not timings:
+        return None
+    accepted = result.history("accepted").rows()["attempt_id"].astype(np.int64)
+    linear = _mechanics_rows(result, "linear")
 
-    The engine starts a new file when the journal grows large, so a journal can
-    lack the first events.  Times of a partial journal would be too small.
-    """
-    try:
-        lines = journal.read_text(encoding="utf-8").splitlines()
-        events = [json.loads(line) for line in lines if line.strip()]
-    except (OSError, ValueError):
-        return None
-    if [event.get("seq") for event in events] != list(range(len(events))) or len(events) < 2:
-        return None
-    if events[0].get("run_id") != run_id or events[-1].get("event") != "terminal":
-        return None
-    phases = {e["phase"]: float(e["elapsed"]) for e in events if e["event"] == "phase"}
-    begin = phases.get("analysis")
-    total = in_analysis = since_state = 0.0
-    started: float | None = None
-    step_wall: list[float] = []
-    step_solve: list[float] = []
-    previous = begin
-    for event in events:
-        elapsed = float(event["elapsed"])
-        if event["event"] == "linear_start":
-            started = elapsed
-        elif event["event"] == "linear_end" and started is not None:
-            total += elapsed - started
-            in_analysis += elapsed - started
-            since_state += elapsed - started
-            started = None
-        elif event["event"] == "phase" and event["phase"] == "analysis":
-            in_analysis = since_state = 0.0
-        elif event["event"] == "accepted" and previous is not None:
-            step_wall.append(elapsed - previous)
-            step_solve.append(since_state)
-            previous, since_state = elapsed, 0.0
-    end = phases.get("publication")
+    def per_state(rows: np.ndarray) -> np.ndarray:
+        # Accepted attempts ascend; an attempt belongs to the next accepted state.
+        attempts = rows["attempt_id"].astype(np.int64)
+        state = np.searchsorted(accepted, attempts)
+        kept = state < len(accepted)
+        return np.bincount(state[kept], weights=rows["seconds"][kept], minlength=len(accepted))
+
     return _Timings(
-        wall=float(events[-1]["elapsed"]),
-        continuation=None if begin is None or end is None else end - begin,
-        linear_solve=total,
-        analysis_linear_solve=in_analysis,
-        step_wall=np.asarray(step_wall),
-        step_linear_solve=np.asarray(step_solve),
+        wall=float(sum(timings.get(f"{phase}_seconds", 0.0) for phase in _PHASES)),
+        continuation=timings.get("analysis_seconds"),
+        linear_solve=float(timings["linear_solve_seconds"]),
+        analysis_linear_solve=float(linear["seconds"].sum()),
+        step_wall=per_state(result.history("attempt").rows()),
+        step_linear_solve=per_state(linear),
     )
 
 
@@ -395,13 +381,10 @@ class _Conversion:
         self.mesh_map: MeshMap = map_mesh(
             self.case_mesh.coord,
             self.case_mesh.elem,
-            self.order,
-            read_package_mesh(source.package / "problem.h5"),
+            read_package_mesh(source.package, self.order),
         )
         self.resolved = resolve_problem_asset_from_config(self.config)
-        self.timings = _read_timings(
-            source.directory / self.record["journal"], self.record["run_id"]
-        )
+        self.timings = _read_timings(self.result)
         self.missing: list[str] = []
 
     @property
@@ -471,10 +454,9 @@ class _Conversion:
         }
         self.missing += ["stats_step_assembly_time", "stats_step_line_search_time"]
         timings = self.timings
-        if timings is not None and len(timings.step_wall) == len(steps.step):
+        if timings is not None:
             arrays["stats_step_solve_time"] = timings.step_linear_solve
         else:
-            timings = None
             self.missing.append("stats_step_solve_time")
         if "pore_pressure" in self.result.quantities:
             pressure = self._pressure()
@@ -546,7 +528,7 @@ class _Conversion:
             "omega_last": float(steps.omega[-1]),
             "lambda_last": float(steps.factor[-1]),
             "u_max_last": float(steps.displacement[-1]),
-            "final_rel": float(steps.convergence[-1]) if residual_known else None,
+            "final_rel": _finite(steps.convergence[-1]) if residual_known else None,
             "final_rel_correction": _finite(steps.correction[-1]),
             "linear_algorithm": self.source.resolved["linear"]["ksp_type"],
             "pc_variant": "pmg" if self.source.resolved["pmg"]["enabled"] else None,
@@ -577,7 +559,7 @@ class _Conversion:
             "stop_reason": ["accepted"] * len(steps.step),
         }
         if residual_known:
-            columns["rel_residual"] = steps.convergence.tolist()
+            columns["rel_residual"] = [_finite(value) for value in steps.convergence]
         if timings is not None:
             columns["step_wall_time"] = timings.step_wall.tolist()
             columns["solve_time"] = timings.step_linear_solve.tolist()
@@ -618,7 +600,7 @@ class _Conversion:
             "cells": int(mesh.elem.shape[1]),
             "newton_iterations": len(newton),
             "linear_iterations": iterations,
-            "final_criterion": criterion,
+            "final_criterion": _finite(criterion),
             "wall_time": None if timings is None else timings.wall,
             "solve_time": None if timings is None else timings.linear_solve,
             "assembly_time": None,
@@ -643,7 +625,7 @@ class _Conversion:
                 "seepage_profile": str(seepage.profile),
             },
             "history": {
-                "criterion": newton["residual"].tolist(),
+                "criterion": [_finite(value) for value in newton["residual"]],
                 "iterations": len(newton),
                 "converged": True,
             },
