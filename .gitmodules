@@ -1,0 +1,3 @@
+[submodule "extern/slope_stability_petsc"]
+	path = extern/slope_stability_petsc
+	url = https://github.com/Beremi/slope_stability_petsc.git
