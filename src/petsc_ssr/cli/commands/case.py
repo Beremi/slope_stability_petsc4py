@@ -84,13 +84,19 @@ def changed_case_text(
     omega_max: float | None = None,
     step_max: int | None = None,
 ) -> str | None:
-    """Return the case text with command-line settings applied, or None without any."""
+    """Return the case text with command-line settings applied, or None without any.
+
+    Limits of the continuation have no effect on a case without one, such as pure
+    seepage: a suite applies them to all of its cases.
+    """
     sections = {
         "linear": {"profile": profile},
         "output": {"preset": output_preset},
         "continuation": {"omega_max": omega_max, "step_max": step_max},
     }
     data = tomllib.loads(path.read_text(encoding="utf-8"))
+    if "continuation" not in data:
+        del sections["continuation"]
     changed = False
     for section, values in sections.items():
         for name, value in values.items():

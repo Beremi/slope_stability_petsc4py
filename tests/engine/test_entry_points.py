@@ -46,7 +46,7 @@ def stored_engine(monkeypatch):
 
     def prepare(case, *, directory, layout, **_options):
         state.layouts.append(layout)
-        state.step_max = tomllib.loads(case.source_text)["continuation"]["step_max"]
+        state.step_max = tomllib.loads(case.source_text).get("continuation", {}).get("step_max")
         shutil.copytree(FIXTURES / "results" / state.result, directory)
         outcome = SimpleNamespace(
             succeeded=state.exit_code == 0, status="stored", timed_out=False, exit_code=state.exit_code
@@ -132,6 +132,13 @@ def test_step_limit_of_the_command_line_reaches_the_engine(stored_engine, tmp_pa
     arguments = ["run", str(FIXTURE_CASE), "--output", str(tmp_path), "--continuation-step-max", "7"]
     assert cli.main(arguments) == 0
     assert stored_engine.step_max == 7
+
+
+def test_a_step_limit_does_not_concern_a_seepage_case(stored_engine, tmp_path) -> None:
+    """The validation suite gives one step limit to all of its cases."""
+    stored_engine.result = "slope3d-p2-seepage"
+    case = FIXTURES / "cases" / "slope3d-p2-seepage.toml"
+    assert cli.main(["run", str(case), "--output", str(tmp_path), "--continuation-step-max", "5"]) == 0
 
 
 @pytest.mark.parametrize(
