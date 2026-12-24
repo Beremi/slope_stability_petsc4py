@@ -243,8 +243,11 @@ def test_homogeneous_slope_from_the_case_file_to_the_factor(
     )
     with h5py.File(outcome.result_directory / "result.h5") as result:
         rows = result["states/index/rows"][:]
-    np.testing.assert_allclose(rows["work"], reference["work"], rtol=1e-10)
-    np.testing.assert_allclose(rows["factor"], reference["factor"], rtol=0, atol=1e-10)
+    # The reference is a 1x1 run.  Another layout sums the same terms in another
+    # order, and the Newton iteration carries that difference into the factor.
+    tolerance = 1e-10 if layout == "1x1" else 1e-8
+    np.testing.assert_allclose(rows["work"], reference["work"], rtol=tolerance)
+    np.testing.assert_allclose(rows["factor"], reference["factor"], rtol=0, atol=tolerance)
 
 
 def test_engine_failure_code_survives_mpiexec(

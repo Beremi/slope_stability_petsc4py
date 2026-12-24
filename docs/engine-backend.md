@@ -10,7 +10,7 @@ get, build and find it.
 `petsc_ssr.engine` sends a case of this repository to the C engine; see
 [Run a case](#run-a-case). It has no command-line option yet.
 
-> **The pinned engine commit is provisional.** `6fecb4b` belongs to an
+> **The pinned engine commit is provisional.** `07bdcf8` belongs to an
 > unpublished history and cannot be fetched from GitHub. The pin must move to a
 > commit of the engine's public `main` before this branch is published. Nothing
 > in this repository may depend on that exact commit.
