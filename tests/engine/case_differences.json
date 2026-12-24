@@ -1,0 +1,805 @@
+[
+ {
+  "kind": "catalog_case",
+  "setting": "asset",
+  "requested": {
+   "name": "asset.3d_hetero_seepage_transition.transition_default.g1",
+   "variant": "transition_default"
+  },
+  "engine_setting": "asset",
+  "engine": {
+   "name": "asset.3d_homo_slope.adaptive_family_a_l1.g1",
+   "variant": "adaptive_family_a_l1"
+  },
+  "reason": "the case file describes another problem than the catalog's CASE-015",
+  "review": "Owner: known; the case file is not the catalog's CASE-015 and stays as it is.",
+  "cases": [
+   "3d-homogeneous-seepage-ssr-concave"
+  ]
+ },
+ {
+  "kind": "catalog_case",
+  "setting": "boundary_rules",
+  "requested": [
+   "displacement:glued_bottom:00",
+   "displacement:glued_bottom:01",
+   "displacement:glued_bottom:02",
+   "head:00",
+   "head:01",
+   "head:02"
+  ],
+  "engine_setting": "boundary_rules",
+  "engine": [
+   "displacement:glued_bottom:00",
+   "displacement:glued_bottom:01",
+   "displacement:glued_bottom:02",
+   "head:00"
+  ],
+  "reason": "the case file describes another problem than the catalog's CASE-015",
+  "review": "Owner: known; the case file is not the catalog's CASE-015 and stays as it is.",
+  "cases": [
+   "3d-homogeneous-seepage-ssr-concave"
+  ]
+ },
+ {
+  "kind": "catalog_case",
+  "setting": "materials",
+  "requested": [
+   "mechanics:cover_layer",
+   "mechanics:general_foundation",
+   "mechanics:slope_mass",
+   "mechanics:weak_foundation",
+   "hydraulic:cover_layer",
+   "hydraulic:general_foundation",
+   "hydraulic:slope_mass",
+   "hydraulic:weak_foundation"
+  ],
+  "engine_setting": "materials",
+  "engine": [
+   "mechanics:slope_mass",
+   "hydraulic:slope_mass"
+  ],
+  "reason": "the case file describes another problem than the catalog's CASE-015",
+  "review": "Owner: known; the case file is not the catalog's CASE-015 and stays as it is.",
+  "cases": [
+   "3d-homogeneous-seepage-ssr-concave"
+  ]
+ },
+ {
+  "kind": "catalog_case",
+  "setting": "materials[hydraulic:S1].parameters.conductivity.value",
+  "requested": 0.000864,
+  "engine_setting": "materials[hydraulic:S1].parameters.conductivity.value",
+  "engine": 1e-08,
+  "reason": "the case file differs from the catalog's CASE-006",
+  "review": "Owner: the catalog reads the definition's numbers as m/day (divisor 86400). Pressure and factor do not depend on a common scale, fluxes do.",
+  "cases": [
+   "2d-luzec-ssr"
+  ]
+ },
+ {
+  "kind": "catalog_case",
+  "setting": "materials[hydraulic:S2].parameters.conductivity.value",
+  "requested": 86.4,
+  "engine_setting": "materials[hydraulic:S2].parameters.conductivity.value",
+  "engine": 0.001,
+  "reason": "the case file differs from the catalog's CASE-006",
+  "review": "Owner: the catalog reads the definition's numbers as m/day (divisor 86400). Pressure and factor do not depend on a common scale, fluxes do.",
+  "cases": [
+   "2d-luzec-ssr"
+  ]
+ },
+ {
+  "kind": "catalog_case",
+  "setting": "materials[hydraulic:S3].parameters.conductivity.value",
+  "requested": 0.000864,
+  "engine_setting": "materials[hydraulic:S3].parameters.conductivity.value",
+  "engine": 1e-08,
+  "reason": "the case file differs from the catalog's CASE-006",
+  "review": "Owner: the catalog reads the definition's numbers as m/day (divisor 86400). Pressure and factor do not depend on a common scale, fluxes do.",
+  "cases": [
+   "2d-luzec-ssr"
+  ]
+ },
+ {
+  "kind": "catalog_case",
+  "setting": "materials[hydraulic:S4].parameters.conductivity.value",
+  "requested": 0.86,
+  "engine_setting": "materials[hydraulic:S4].parameters.conductivity.value",
+  "engine": 9.953703703703703e-06,
+  "reason": "the case file differs from the catalog's CASE-006",
+  "review": "Owner: the catalog reads the definition's numbers as m/day (divisor 86400). Pressure and factor do not depend on a common scale, fluxes do.",
+  "cases": [
+   "2d-luzec-ssr"
+  ]
+ },
+ {
+  "kind": "catalog_case",
+  "setting": "materials[hydraulic:S5].parameters.conductivity.value",
+  "requested": 86.4,
+  "engine_setting": "materials[hydraulic:S5].parameters.conductivity.value",
+  "engine": 0.001,
+  "reason": "the case file differs from the catalog's CASE-006",
+  "review": "Owner: the catalog reads the definition's numbers as m/day (divisor 86400). Pressure and factor do not depend on a common scale, fluxes do.",
+  "cases": [
+   "2d-luzec-ssr"
+  ]
+ },
+ {
+  "kind": "catalog_case",
+  "setting": "materials[hydraulic:S6].parameters.conductivity.value",
+  "requested": 0.86,
+  "engine_setting": "materials[hydraulic:S6].parameters.conductivity.value",
+  "engine": 9.953703703703703e-06,
+  "reason": "the case file differs from the catalog's CASE-006",
+  "review": "Owner: the catalog reads the definition's numbers as m/day (divisor 86400). Pressure and factor do not depend on a common scale, fluxes do.",
+  "cases": [
+   "2d-luzec-ssr"
+  ]
+ },
+ {
+  "kind": "catalog_case",
+  "setting": "materials[hydraulic:S7].parameters.conductivity.value",
+  "requested": 0.000864,
+  "engine_setting": "materials[hydraulic:S7].parameters.conductivity.value",
+  "engine": 1e-08,
+  "reason": "the case file differs from the catalog's CASE-006",
+  "review": "Owner: the catalog reads the definition's numbers as m/day (divisor 86400). Pressure and factor do not depend on a common scale, fluxes do.",
+  "cases": [
+   "2d-luzec-ssr"
+  ]
+ },
+ {
+  "kind": "catalog_case",
+  "setting": "materials[hydraulic:S8].parameters.conductivity.value",
+  "requested": 0.86,
+  "engine_setting": "materials[hydraulic:S8].parameters.conductivity.value",
+  "engine": 9.953703703703703e-06,
+  "reason": "the case file differs from the catalog's CASE-006",
+  "review": "Owner: the catalog reads the definition's numbers as m/day (divisor 86400). Pressure and factor do not depend on a common scale, fluxes do.",
+  "cases": [
+   "2d-luzec-ssr"
+  ]
+ },
+ {
+  "kind": "catalog_case",
+  "setting": "physics.coupling",
+  "requested": "pressure_gradient_and_weight",
+  "engine_setting": "physics.coupling",
+  "engine": "weight_only",
+  "reason": "the case file differs from the catalog's CASE-010",
+  "review": "Owner: the legacy solver applies seepage forces and weight; the catalog applies the weight only. Decide which one CASE-010 means.",
+  "cases": [
+   "3d-heterogeneous-seepage-ssr-comsol"
+  ]
+ },
+ {
+  "kind": "engine_addition",
+  "setting": "",
+  "requested": null,
+  "engine_setting": "linear.use_mdot_gemv",
+  "engine": true,
+  "reason": "the engine catalog tuned this case",
+  "review": "",
+  "cases": [
+   "2d-homogeneous-ssr",
+   "3d-siopt-ssr"
+  ]
+ },
+ {
+  "kind": "engine_addition",
+  "setting": "",
+  "requested": null,
+  "engine_setting": "pmg.shared_point_balance",
+  "engine": "stable_hash_p2",
+  "reason": "the engine catalog tuned this case",
+  "review": "",
+  "cases": [
+   "3d-siopt-ssr"
+  ]
+ },
+ {
+  "kind": "engine_addition",
+  "setting": "",
+  "requested": null,
+  "engine_setting": "profiles.pmg",
+  "engine": "pmg.block-fgmres-p2",
+  "reason": "the engine catalog tuned this case",
+  "review": "",
+  "cases": [
+   "2d-homogeneous-ssr",
+   "3d-siopt-ssr"
+  ]
+ },
+ {
+  "kind": "engine_policy",
+  "setting": "continuation.init_newton_stopping_criterion",
+  "requested": "relative_correction",
+  "engine_setting": "continuation.initial_nonlinear_stopping_criterion",
+  "engine": "relative_residual",
+  "reason": "the engine catalog brings the initial states to residual equilibrium",
+  "review": "",
+  "cases": [
+   "2d-franz-dam-ssr",
+   "2d-homogeneous-ll",
+   "2d-homogeneous-ssr",
+   "2d-kozinec-ll",
+   "2d-kozinec-ssr",
+   "2d-luzec-ssr",
+   "3d-heterogeneous-ll",
+   "3d-heterogeneous-seepage-ssr-comsol",
+   "3d-heterogeneous-ssr-p2",
+   "3d-heterogeneous-ssr-p4",
+   "3d-heterogeneous-ssr-p4-legacy-rollers",
+   "3d-homogeneous-ll",
+   "3d-homogeneous-seepage-ssr-concave",
+   "3d-homogeneous-ssr-default",
+   "3d-homogeneous-ssr-p2",
+   "3d-homogeneous-ssr-p2-legacy-rollers",
+   "3d-homogeneous-ssr-p4",
+   "3d-siopt-ll",
+   "3d-siopt-ssr"
+  ]
+ },
+ {
+  "kind": "engine_policy",
+  "setting": "continuation.init_newton_stopping_tol",
+  "requested": 0.001,
+  "engine_setting": "continuation.initial_nonlinear_stopping_tolerance",
+  "engine": 0.0001,
+  "reason": "the engine catalog brings the initial states to residual equilibrium",
+  "review": "",
+  "cases": [
+   "2d-franz-dam-ssr",
+   "2d-homogeneous-ll",
+   "2d-homogeneous-ssr",
+   "2d-kozinec-ll",
+   "2d-kozinec-ssr",
+   "2d-luzec-ssr",
+   "3d-heterogeneous-ll",
+   "3d-heterogeneous-seepage-ssr-comsol",
+   "3d-heterogeneous-ssr-p2",
+   "3d-heterogeneous-ssr-p4",
+   "3d-heterogeneous-ssr-p4-legacy-rollers",
+   "3d-homogeneous-ll",
+   "3d-homogeneous-seepage-ssr-concave",
+   "3d-homogeneous-ssr-default",
+   "3d-homogeneous-ssr-p2",
+   "3d-homogeneous-ssr-p2-legacy-rollers",
+   "3d-homogeneous-ssr-p4",
+   "3d-siopt-ll",
+   "3d-siopt-ssr"
+  ]
+ },
+ {
+  "kind": "engine_policy",
+  "setting": "linear.max_it",
+  "requested": 200,
+  "engine_setting": "linear.maximum_iterations",
+  "engine": 800,
+  "reason": "the engine catalog allows more iterations for its tighter tolerance",
+  "review": "",
+  "cases": [
+   "2d-franz-dam-ssr",
+   "2d-homogeneous-ll",
+   "2d-homogeneous-ssr",
+   "2d-kozinec-ssr",
+   "2d-luzec-ssr",
+   "3d-heterogeneous-ll",
+   "3d-heterogeneous-seepage-ssr-comsol",
+   "3d-heterogeneous-ssr-p2",
+   "3d-heterogeneous-ssr-p4",
+   "3d-heterogeneous-ssr-p4-legacy-rollers",
+   "3d-homogeneous-ll",
+   "3d-homogeneous-seepage-ssr-concave",
+   "3d-homogeneous-ssr-default",
+   "3d-homogeneous-ssr-p2",
+   "3d-homogeneous-ssr-p2-legacy-rollers",
+   "3d-homogeneous-ssr-p4",
+   "3d-siopt-ll",
+   "3d-siopt-ssr"
+  ]
+ },
+ {
+  "kind": "engine_policy",
+  "setting": "linear.max_it",
+  "requested": 200,
+  "engine_setting": "linear.maximum_iterations",
+  "engine": 1600,
+  "reason": "the engine catalog allows more iterations for its tighter tolerance",
+  "review": "",
+  "cases": [
+   "2d-kozinec-ll"
+  ]
+ },
+ {
+  "kind": "engine_policy",
+  "setting": "linear.rtol",
+  "requested": 0.1,
+  "engine_setting": "linear.relative_tolerance",
+  "engine": 0.01,
+  "reason": "the engine catalog solves the Newton systems to a tighter tolerance",
+  "review": "Owner: the engine solves ten times tighter; iteration counts are not comparable.",
+  "cases": [
+   "2d-franz-dam-ssr",
+   "2d-homogeneous-ll",
+   "2d-homogeneous-ssr",
+   "2d-kozinec-ll",
+   "2d-kozinec-ssr",
+   "2d-luzec-ssr",
+   "3d-heterogeneous-ll",
+   "3d-heterogeneous-seepage-ssr-comsol",
+   "3d-heterogeneous-ssr-p2",
+   "3d-heterogeneous-ssr-p4",
+   "3d-heterogeneous-ssr-p4-legacy-rollers",
+   "3d-homogeneous-ll",
+   "3d-homogeneous-seepage-ssr-concave",
+   "3d-homogeneous-ssr-default",
+   "3d-homogeneous-ssr-p2",
+   "3d-homogeneous-ssr-p2-legacy-rollers",
+   "3d-homogeneous-ssr-p4",
+   "3d-siopt-ll",
+   "3d-siopt-ssr"
+  ]
+ },
+ {
+  "kind": "engine_policy",
+  "setting": "newton.it_damp_max",
+  "requested": 10,
+  "engine_setting": "nonlinear.maximum_line_search_trials",
+  "engine": 24,
+  "reason": "the engine catalog allows more halvings of a Newton step",
+  "review": "",
+  "cases": [
+   "2d-franz-dam-ssr",
+   "2d-homogeneous-ll",
+   "2d-homogeneous-ssr",
+   "2d-kozinec-ll",
+   "2d-kozinec-ssr",
+   "2d-luzec-ssr",
+   "3d-heterogeneous-ll",
+   "3d-heterogeneous-seepage-ssr-comsol",
+   "3d-heterogeneous-ssr-p2",
+   "3d-heterogeneous-ssr-p4",
+   "3d-heterogeneous-ssr-p4-legacy-rollers",
+   "3d-homogeneous-ll",
+   "3d-homogeneous-seepage-ssr-concave",
+   "3d-homogeneous-ssr-default",
+   "3d-homogeneous-ssr-p2",
+   "3d-homogeneous-ssr-p2-legacy-rollers",
+   "3d-homogeneous-ssr-p4",
+   "3d-siopt-ll",
+   "3d-siopt-ssr"
+  ]
+ },
+ {
+  "kind": "engine_policy",
+  "setting": "newton.stopping_criterion",
+  "requested": "absolute_delta_lambda",
+  "engine_setting": "nonlinear.stopping_criterion",
+  "engine": "relative_residual",
+  "reason": "the engine catalog accepts a state on its residual, not on a small factor change",
+  "review": "Owner: the P4 cases stop Newton on another quantity.",
+  "cases": [
+   "3d-heterogeneous-ssr-p4",
+   "3d-heterogeneous-ssr-p4-legacy-rollers",
+   "3d-homogeneous-ssr-p4"
+  ]
+ },
+ {
+  "kind": "engine_policy",
+  "setting": "pmg.coarse.pc_type",
+  "requested": "gamg",
+  "engine_setting": "pmg.coarse_solver",
+  "engine": "preonly_lu",
+  "reason": "the engine catalog solves the P1 level directly for this case",
+  "review": "",
+  "cases": [
+   "2d-homogeneous-ssr",
+   "3d-siopt-ssr"
+  ]
+ },
+ {
+  "kind": "engine_policy",
+  "setting": "pmg.smoother_ksp_type",
+  "requested": "chebyshev",
+  "engine_setting": "pmg.smoother",
+  "engine": "fgmres_block",
+  "reason": "the engine catalog tuned the smoother for this case",
+  "review": "",
+  "cases": [
+   "2d-homogeneous-ssr",
+   "3d-siopt-ssr"
+  ]
+ },
+ {
+  "kind": "engine_policy",
+  "setting": "pmg.smoother_max_it",
+  "requested": 2,
+  "engine_setting": "pmg.pre_smoothing_steps, pmg.post_smoothing_steps",
+  "engine": [
+   4,
+   6
+  ],
+  "reason": "the engine catalog tuned the smoother for this case",
+  "review": "",
+  "cases": [
+   "2d-homogeneous-ssr",
+   "3d-siopt-ssr"
+  ]
+ },
+ {
+  "kind": "legacy_behaviour",
+  "setting": "continuation.d_t_min",
+  "requested": 0.001,
+  "engine_setting": "continuation.factor_increment_stop",
+  "engine": 0.001,
+  "reason": "the engine also ends an SSR run when the factor grows by less than this; the legacy solver uses it for limit load only",
+  "review": "Owner: an SSR run may end earlier than in the legacy solver.",
+  "cases": [
+   "2d-franz-dam-ssr",
+   "2d-homogeneous-ssr",
+   "2d-kozinec-ssr",
+   "2d-luzec-ssr",
+   "3d-heterogeneous-seepage-ssr-comsol",
+   "3d-heterogeneous-ssr-p2",
+   "3d-heterogeneous-ssr-p4",
+   "3d-heterogeneous-ssr-p4-legacy-rollers",
+   "3d-homogeneous-seepage-ssr-concave",
+   "3d-homogeneous-ssr-default",
+   "3d-homogeneous-ssr-p2",
+   "3d-homogeneous-ssr-p2-legacy-rollers",
+   "3d-homogeneous-ssr-p4",
+   "3d-siopt-ssr"
+  ]
+ },
+ {
+  "kind": "legacy_behaviour",
+  "setting": "meshes/2d_kozinec/definition.py: hydraulic_state",
+  "requested": "piecewise_linear_level",
+  "engine_setting": "prescribed_saturation",
+  "engine": "applied",
+  "reason": "the engine uses the unsaturated unit weight above this level; the legacy solver ignores the level and uses the saturated weight everywhere",
+  "review": "Owner: the backends solve different load cases for Kozinec; do not compare their factors.",
+  "cases": [
+   "2d-kozinec-ll",
+   "2d-kozinec-ssr"
+  ]
+ },
+ {
+  "kind": "not_carried",
+  "setting": "deflation.solver",
+  "requested": "matlab_dfgmres",
+  "engine_setting": "",
+  "engine": null,
+  "reason": "the engine has one deflated FGMRES",
+  "review": "",
+  "cases": [
+   "3d-homogeneous-ssr-p2-legacy-rollers"
+  ]
+ },
+ {
+  "kind": "not_carried",
+  "setting": "linear.recycle_preconditioner",
+  "requested": true,
+  "engine_setting": "",
+  "engine": null,
+  "reason": "the engine decides itself when to rebuild the preconditioner",
+  "review": "",
+  "cases": [
+   "2d-franz-dam-ssr",
+   "2d-homogeneous-ll",
+   "2d-homogeneous-ssr",
+   "2d-kozinec-ll",
+   "2d-kozinec-ssr",
+   "2d-luzec-ssr",
+   "2d-sloan2013-seepage",
+   "3d-heterogeneous-ll",
+   "3d-heterogeneous-seepage",
+   "3d-heterogeneous-seepage-ssr-comsol",
+   "3d-heterogeneous-ssr-p2",
+   "3d-heterogeneous-ssr-p4",
+   "3d-heterogeneous-ssr-p4-legacy-rollers",
+   "3d-homogeneous-ll",
+   "3d-homogeneous-seepage-ssr-concave",
+   "3d-homogeneous-ssr-default",
+   "3d-homogeneous-ssr-p2",
+   "3d-homogeneous-ssr-p2-legacy-rollers",
+   "3d-homogeneous-ssr-p4",
+   "3d-siopt-ll",
+   "3d-siopt-ssr"
+  ]
+ },
+ {
+  "kind": "not_carried",
+  "setting": "meshes/2d_franz_dam/definition.py: head_bcs head_support.scope",
+  "requested": "domain_below_head",
+  "engine_setting": "",
+  "engine": null,
+  "reason": "it only sets the starting pressure; the engine computes its own",
+  "review": "",
+  "cases": [
+   "2d-franz-dam-ssr"
+  ]
+ },
+ {
+  "kind": "not_carried",
+  "setting": "meshes/2d_luzec/definition.py: head_bcs head_support.scope",
+  "requested": "domain_below_head",
+  "engine_setting": "",
+  "engine": null,
+  "reason": "it only sets the starting pressure; the engine computes its own",
+  "review": "",
+  "cases": [
+   "2d-luzec-ssr"
+  ]
+ },
+ {
+  "kind": "not_carried",
+  "setting": "meshes/2d_sloan2013/definition.py: head_bcs head_support.scope",
+  "requested": "domain_below_head",
+  "engine_setting": "",
+  "engine": null,
+  "reason": "it only sets the starting pressure; the engine computes its own",
+  "review": "",
+  "cases": [
+   "2d-sloan2013-seepage"
+  ]
+ },
+ {
+  "kind": "not_carried",
+  "setting": "petsc.options_file: -dm_plex_partition_balance",
+  "requested": "true",
+  "engine_setting": "",
+  "engine": null,
+  "reason": "the engine balances its partition itself",
+  "review": "",
+  "cases": [
+   "2d-franz-dam-ssr",
+   "2d-homogeneous-ll",
+   "2d-homogeneous-ssr",
+   "2d-kozinec-ll",
+   "2d-kozinec-ssr",
+   "2d-luzec-ssr",
+   "2d-sloan2013-seepage",
+   "3d-heterogeneous-ll",
+   "3d-heterogeneous-seepage",
+   "3d-heterogeneous-seepage-ssr-comsol",
+   "3d-heterogeneous-ssr-p2",
+   "3d-heterogeneous-ssr-p4",
+   "3d-heterogeneous-ssr-p4-legacy-rollers",
+   "3d-homogeneous-ll",
+   "3d-homogeneous-seepage-ssr-concave",
+   "3d-homogeneous-ssr-default",
+   "3d-homogeneous-ssr-p2",
+   "3d-homogeneous-ssr-p2-legacy-rollers",
+   "3d-homogeneous-ssr-p4",
+   "3d-siopt-ll",
+   "3d-siopt-ssr"
+  ]
+ },
+ {
+  "kind": "not_carried",
+  "setting": "petsc.options_file: -ksp_converged_reason",
+  "requested": null,
+  "engine_setting": "",
+  "engine": null,
+  "reason": "the engine journal records every linear solve",
+  "review": "",
+  "cases": [
+   "2d-franz-dam-ssr",
+   "2d-homogeneous-ll",
+   "2d-homogeneous-ssr",
+   "2d-kozinec-ll",
+   "2d-kozinec-ssr",
+   "2d-luzec-ssr",
+   "2d-sloan2013-seepage",
+   "3d-heterogeneous-ll",
+   "3d-heterogeneous-seepage",
+   "3d-heterogeneous-seepage-ssr-comsol",
+   "3d-heterogeneous-ssr-p2",
+   "3d-heterogeneous-ssr-p4",
+   "3d-heterogeneous-ssr-p4-legacy-rollers",
+   "3d-homogeneous-ll",
+   "3d-homogeneous-seepage-ssr-concave",
+   "3d-homogeneous-ssr-default",
+   "3d-homogeneous-ssr-p2",
+   "3d-homogeneous-ssr-p2-legacy-rollers",
+   "3d-homogeneous-ssr-p4",
+   "3d-siopt-ll",
+   "3d-siopt-ssr"
+  ]
+ },
+ {
+  "kind": "not_carried",
+  "setting": "pmg.fine_ksp_max_it",
+  "requested": 5,
+  "engine_setting": "",
+  "engine": null,
+  "reason": "the engine's V-cycle has no such setting; its smoothing steps are listed separately",
+  "review": "",
+  "cases": [
+   "2d-franz-dam-ssr",
+   "2d-homogeneous-ll",
+   "2d-homogeneous-ssr",
+   "2d-kozinec-ll",
+   "2d-kozinec-ssr",
+   "2d-luzec-ssr",
+   "2d-sloan2013-seepage",
+   "3d-heterogeneous-ll",
+   "3d-heterogeneous-seepage",
+   "3d-heterogeneous-seepage-ssr-comsol",
+   "3d-heterogeneous-ssr-p2",
+   "3d-heterogeneous-ssr-p4",
+   "3d-heterogeneous-ssr-p4-legacy-rollers",
+   "3d-homogeneous-ll",
+   "3d-homogeneous-seepage-ssr-concave",
+   "3d-homogeneous-ssr-default",
+   "3d-homogeneous-ssr-p2",
+   "3d-homogeneous-ssr-p2-legacy-rollers",
+   "3d-homogeneous-ssr-p4",
+   "3d-siopt-ll",
+   "3d-siopt-ssr"
+  ]
+ },
+ {
+  "kind": "not_carried",
+  "setting": "pmg.p1.active_rank_policy",
+  "requested": "fraction",
+  "engine_setting": "",
+  "engine": null,
+  "reason": "the engine chooses its own rank layout for the coarse levels",
+  "review": "",
+  "cases": [
+   "2d-franz-dam-ssr",
+   "2d-homogeneous-ll",
+   "2d-homogeneous-ssr",
+   "2d-kozinec-ll",
+   "2d-kozinec-ssr",
+   "2d-luzec-ssr",
+   "2d-sloan2013-seepage",
+   "3d-heterogeneous-ll",
+   "3d-heterogeneous-seepage",
+   "3d-heterogeneous-seepage-ssr-comsol",
+   "3d-heterogeneous-ssr-p2",
+   "3d-heterogeneous-ssr-p4",
+   "3d-heterogeneous-ssr-p4-legacy-rollers",
+   "3d-homogeneous-ll",
+   "3d-homogeneous-seepage-ssr-concave",
+   "3d-homogeneous-ssr-default",
+   "3d-homogeneous-ssr-p2",
+   "3d-homogeneous-ssr-p2-legacy-rollers",
+   "3d-homogeneous-ssr-p4",
+   "3d-siopt-ll",
+   "3d-siopt-ssr"
+  ]
+ },
+ {
+  "kind": "not_carried",
+  "setting": "pmg.p2.active_rank_policy",
+  "requested": "cap",
+  "engine_setting": "",
+  "engine": null,
+  "reason": "the engine chooses its own rank layout for the coarse levels",
+  "review": "",
+  "cases": [
+   "2d-franz-dam-ssr",
+   "2d-homogeneous-ll",
+   "2d-homogeneous-ssr",
+   "2d-kozinec-ll",
+   "2d-kozinec-ssr",
+   "2d-luzec-ssr",
+   "2d-sloan2013-seepage",
+   "3d-heterogeneous-ll",
+   "3d-heterogeneous-seepage",
+   "3d-heterogeneous-seepage-ssr-comsol",
+   "3d-heterogeneous-ssr-p2",
+   "3d-heterogeneous-ssr-p4",
+   "3d-heterogeneous-ssr-p4-legacy-rollers",
+   "3d-homogeneous-ll",
+   "3d-homogeneous-seepage-ssr-concave",
+   "3d-homogeneous-ssr-default",
+   "3d-homogeneous-ssr-p2",
+   "3d-homogeneous-ssr-p2-legacy-rollers",
+   "3d-homogeneous-ssr-p4",
+   "3d-siopt-ll",
+   "3d-siopt-ssr"
+  ]
+ },
+ {
+  "kind": "not_carried",
+  "setting": "pmg.p2.ksp_max_it",
+  "requested": 10,
+  "engine_setting": "",
+  "engine": null,
+  "reason": "the engine's V-cycle has no such setting; its smoothing steps are listed separately",
+  "review": "",
+  "cases": [
+   "2d-franz-dam-ssr",
+   "2d-homogeneous-ll",
+   "2d-homogeneous-ssr",
+   "2d-kozinec-ll",
+   "2d-kozinec-ssr",
+   "2d-luzec-ssr",
+   "2d-sloan2013-seepage",
+   "3d-heterogeneous-ll",
+   "3d-heterogeneous-seepage",
+   "3d-heterogeneous-seepage-ssr-comsol",
+   "3d-heterogeneous-ssr-p2",
+   "3d-heterogeneous-ssr-p4",
+   "3d-heterogeneous-ssr-p4-legacy-rollers",
+   "3d-homogeneous-ll",
+   "3d-homogeneous-seepage-ssr-concave",
+   "3d-homogeneous-ssr-default",
+   "3d-homogeneous-ssr-p2",
+   "3d-homogeneous-ssr-p2-legacy-rollers",
+   "3d-homogeneous-ssr-p4",
+   "3d-siopt-ll",
+   "3d-siopt-ssr"
+  ]
+ },
+ {
+  "kind": "not_carried",
+  "setting": "pmg.rank_policy",
+  "requested": "adaptive",
+  "engine_setting": "",
+  "engine": null,
+  "reason": "the engine chooses its own rank layout for the coarse levels",
+  "review": "",
+  "cases": [
+   "2d-franz-dam-ssr",
+   "2d-homogeneous-ll",
+   "2d-homogeneous-ssr",
+   "2d-kozinec-ll",
+   "2d-kozinec-ssr",
+   "2d-luzec-ssr",
+   "2d-sloan2013-seepage",
+   "3d-heterogeneous-ll",
+   "3d-heterogeneous-seepage",
+   "3d-heterogeneous-seepage-ssr-comsol",
+   "3d-heterogeneous-ssr-p2",
+   "3d-heterogeneous-ssr-p4",
+   "3d-heterogeneous-ssr-p4-legacy-rollers",
+   "3d-homogeneous-ll",
+   "3d-homogeneous-seepage-ssr-concave",
+   "3d-homogeneous-ssr-default",
+   "3d-homogeneous-ssr-p2",
+   "3d-homogeneous-ssr-p2-legacy-rollers",
+   "3d-homogeneous-ssr-p4",
+   "3d-siopt-ll",
+   "3d-siopt-ssr"
+  ]
+ },
+ {
+  "kind": "not_carried",
+  "setting": "pmg.subcomm_type",
+  "requested": "interlaced",
+  "engine_setting": "",
+  "engine": null,
+  "reason": "the engine chooses its own rank layout for the coarse levels",
+  "review": "",
+  "cases": [
+   "2d-franz-dam-ssr",
+   "2d-homogeneous-ll",
+   "2d-homogeneous-ssr",
+   "2d-kozinec-ll",
+   "2d-kozinec-ssr",
+   "2d-luzec-ssr",
+   "2d-sloan2013-seepage",
+   "3d-heterogeneous-ll",
+   "3d-heterogeneous-seepage",
+   "3d-heterogeneous-seepage-ssr-comsol",
+   "3d-heterogeneous-ssr-p2",
+   "3d-heterogeneous-ssr-p4",
+   "3d-heterogeneous-ssr-p4-legacy-rollers",
+   "3d-homogeneous-ll",
+   "3d-homogeneous-seepage-ssr-concave",
+   "3d-homogeneous-ssr-default",
+   "3d-homogeneous-ssr-p2",
+   "3d-homogeneous-ssr-p2-legacy-rollers",
+   "3d-homogeneous-ssr-p4",
+   "3d-siopt-ll",
+   "3d-siopt-ssr"
+  ]
+ }
+]

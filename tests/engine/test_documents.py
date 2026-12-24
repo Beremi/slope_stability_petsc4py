@@ -1,0 +1,205 @@
+"""Translation of the benchmark cases and mesh assets into engine documents."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("slope_stability", reason="the engine's Python package is not installed")
+
+from petsc_ssr.assets.registry import available_problem_assets, load_problem_asset
+from petsc_ssr.engine import documents, translate_asset, translate_case
+from petsc_ssr.engine.policies import (
+    DIFFERENCE_KINDS,
+    EngineBackendError,
+    UnsupportedSettingError,
+)
+
+sys.path.insert(0, str(Path(__file__).parent))
+import difference_table as table
+
+CATALOG = documents.default_catalog_directory()
+if not CATALOG.is_dir():
+    pytest.skip("the engine submodule is not checked out", allow_module_level=True)
+
+CASES = table.case_files()
+# These case files describe something else than the catalog case of their name.
+NOT_IN_CATALOG = {
+    "2d-luzec-ssr",
+    "3d-heterogeneous-seepage-ssr-comsol",
+    "3d-homogeneous-seepage-ssr-concave",
+}
+VARIANTS = [
+    (asset, variant)
+    for asset in available_problem_assets()
+    for variant in load_problem_asset(asset).list_variants()
+]
+
+
+def _catalog_documents(directory: str) -> dict[str, dict]:
+    paths = (CATALOG / directory).glob("*.json")
+    items = [json.loads(path.read_text(encoding="utf-8")) for path in paths]
+    return {item["id"]: item for item in items}
+
+
+def test_there_are_21_case_files() -> None:
+    assert len(CASES) == 21
+
+
+@pytest.mark.parametrize("name", CASES)
+def test_case_is_the_catalog_case_or_differs_only_as_listed(name: str) -> None:
+    result = translate_case(CASES[name])
+    assert sorted(table.key(item.as_dict()) for item in result.differences) == (
+        table.expected_differences(name)
+    ), "unreviewed or outdated differences; see tests/engine/difference_table.py"
+    catalog = _catalog_documents("cases")
+    if name in NOT_IN_CATALOG:
+        assert result.catalog_case is None
+        assert result.case.id not in catalog
+        assert any(item.kind == "catalog_case" for item in result.differences)
+    else:
+        assert result.case.id in catalog
+        origin = catalog[result.case.id]["provenance"]["origin"]
+        assert origin.endswith(f"/{name}/case.toml")
+        assert not any(item.kind == "catalog_case" for item in result.differences)
+
+
+def test_difference_table_is_well_formed() -> None:
+    entries = table.load_table()
+    assert len({table.key(entry) for entry in entries}) == len(entries)
+    for entry in entries:
+        assert entry["kind"] in DIFFERENCE_KINDS
+        assert entry["reason"]
+        assert entry["cases"] and set(entry["cases"]) <= set(CASES)
+
+
+def _edited(tmp_path: Path, name: str, *edits: tuple[str, str]) -> Path:
+    text = CASES[name].read_text(encoding="utf-8")
+    for old, new in edits:
+        assert text.count(old) == 1, old
+        text = text.replace(old, new)
+    path = tmp_path / "case.toml"
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_an_edited_case_gets_its_own_identity_and_reports_the_edit(tmp_path: Path) -> None:
+    path = _edited(tmp_path, "2d-homogeneous-ssr", ("\nomega_max = 70000000.0", "\nomega_max = 500.0"))
+    result = translate_case(path)
+    assert result.catalog_case is None
+    assert result.case.case_overrides["resolution_overrides"]["continuation.maximum_work"] == 500.0
+    extra = {table.key(item.as_dict()) for item in result.differences} - set(
+        table.expected_differences("2d-homogeneous-ssr")
+    )
+    assert len(extra) == 1 and "maximum_work" in extra.pop()
+    # The document must not say where the user's file lies.
+    assert str(tmp_path) not in result.case.model_dump_json()
+
+
+def test_a_renamed_copy_keeps_the_tuned_policy_but_not_the_identity(tmp_path: Path) -> None:
+    path = _edited(tmp_path, "2d-homogeneous-ssr", ('\nid = "2d-homogeneous-ssr"', '\nid = "mine"'))
+    result = translate_case(path)
+    assert result.catalog_case is None
+    assert result.case.identity.name == "case.petsc-ssr.mine"
+    assert result.case.profiles.pmg == "pmg.block-fgmres-p2"
+
+
+def test_a_new_kind_of_case_gets_generated_output_documents(tmp_path: Path) -> None:
+    path = _edited(
+        tmp_path, "2d-homogeneous-ssr",
+        ('\nid = "2d-homogeneous-ssr"', '\nid = "mine"'), ('\nelement = "P2"', '\nelement = "P4"'),
+    )
+    result = translate_case(path)
+    output = next(item for item in result.profiles if item.family == "output")
+    assert output.identity.name == "output.petsc-ssr-ssr"
+    assert result.case.discretization.field_order == 4
+
+
+def test_unsupported_case_settings_are_refused(tmp_path: Path) -> None:
+    quadrature = CASES["3d-homogeneous-ssr-p2"].read_text(encoding="utf-8")
+    path = tmp_path / "case.toml"
+    path.write_text(quadrature + "\n[geometry]\nquadrature_rule = 24\n", encoding="utf-8")
+    with pytest.raises(UnsupportedSettingError, match=r"\[geometry\]\.quadrature_rule.*legacy backend"):
+        translate_case(path)
+    path = _edited(tmp_path, "3d-homogeneous-ssr-p2", ('\nelement = "P2"', '\nelement = "P3"'))
+    with pytest.raises(UnsupportedSettingError, match=r"\[mesh\]\.element.*legacy backend"):
+        translate_case(path)
+
+
+@pytest.mark.parametrize("profile", ["direct-debug", "gamg-p1-baseline"])
+def test_unsupported_solver_profiles_are_refused(tmp_path: Path, profile: str) -> None:
+    path = _edited(
+        tmp_path, "2d-homogeneous-ssr",
+        ('\nprofile = "pmg-deflated-baseline"', f'\nprofile = "{profile}"'),
+    )
+    with pytest.raises(UnsupportedSettingError, match="legacy backend"):
+        translate_case(path)
+
+
+def test_ignored_support_profile_is_an_error(tmp_path: Path) -> None:
+    path = _edited(
+        tmp_path, "3d-homogeneous-ssr-p2", ('\ndavis = "B"', '\ndavis = "B"\nprofile = "legacy_rollers"')
+    )
+    with pytest.raises(EngineBackendError, match=r"set \[mesh\]\.profile"):
+        translate_case(path)
+
+
+@pytest.mark.parametrize(("asset", "variant"), VARIANTS)
+def test_every_mesh_variant_has_an_asset_document(asset: str, variant: str) -> None:
+    document, mesh = translate_asset(asset, variant)
+    assert document.identity.name == f"asset.{asset}.{variant.removesuffix('.msh')}.g1"
+    assert mesh.is_file()
+    definition = load_problem_asset(asset)
+    names = {item.name.partition(":")[2] for item in document.supports if item.kind != "region"}
+    regions = {item.name.partition(":")[2] for item in document.supports if item.kind == "region"}
+    assert regions == set(definition.region_assignment())
+    targets = {item.target for item in getattr(definition.seepage_spec(), "head_bcs", ())}
+    mechanics = definition.mechanics_spec()
+    if mechanics is not None:
+        for name, profile in mechanics.profiles.items():
+            missing = {item.target for item in profile.dirichlet} - names
+            # The legacy solver cannot use this profile on these meshes either.
+            known = asset == "3d_hetero_slope" and "family_b" in variant and name == "legacy_c_rollers"
+            assert bool(missing) == known, (name, missing)
+    assert targets <= names
+
+
+def test_generated_assets_equal_the_catalog_assets(tmp_path: Path) -> None:
+    """Without a catalog the adapter generates the same content the catalog holds."""
+    compared = 0
+    for asset, variant in VARIANTS:
+        catalogued, _ = translate_asset(asset, variant)
+        if catalogued.created_by.tool != "slope-stability-catalog":
+            continue
+        generated, _ = translate_asset(asset, variant, catalog_directory=tmp_path)
+        left, right = (item.model_dump(mode="json") for item in (generated, catalogued))
+        extra = [item for item in right["supports"] if item not in left["supports"]]
+        assert [item["name"] for item in extra] in (
+            [], ["boundary:homogeneous_hydraulic_reference"],
+        )
+        right["supports"] = [item for item in right["supports"] if item not in extra]
+        for key in ("id", "created_by", "provenance", "extensions"):
+            left.pop(key), right.pop(key)
+        assert left == right
+        compared += 1
+    assert compared == len(_catalog_documents("assets"))
+
+
+def test_the_adapter_loads_neither_mpi4py_nor_petsc4py() -> None:
+    """Importing and translating must not start MPI in the calling process."""
+    code = (
+        "import sys\n"
+        "import petsc_ssr.engine\n"
+        "import petsc_ssr.engine.documents, petsc_ssr.engine.policies\n"
+        f"petsc_ssr.engine.translate_case({str(CASES['2d-luzec-ssr'])!r})\n"
+        "print([n for n in ('mpi4py', 'petsc4py', 'petsc_ssr.native._core') if n in sys.modules])\n"
+    )
+    completed = subprocess.run(
+        [sys.executable, "-c", code], check=False, capture_output=True, text=True, timeout=120
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert completed.stdout.strip() == "[]"
