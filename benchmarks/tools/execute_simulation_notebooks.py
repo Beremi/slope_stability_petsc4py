@@ -28,6 +28,10 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--run-mode", default="run", choices=("run", "auto", "reuse"))
     parser.add_argument("--execution-profile", default="smoke", choices=("smoke", "benchmark", "full"))
     parser.add_argument("--mpi-ranks", type=int, default=2)
+    parser.add_argument(
+        "--backend", default=None, choices=nb.BACKENDS, help="Solver backend; defaults to that of the notebook."
+    )
+    parser.add_argument("--layout", default=None, help="Engine only: RANKSxTHREADS, replaces --mpi-ranks.")
     parser.add_argument("--executed-dir", type=Path, default=ROOT / ".local" / "tmp" / "notebook_simulation_execution")
     parser.add_argument("--timeout", type=int, default=1200, help="Per-cell timeout in seconds.")
     return parser.parse_args()
@@ -58,7 +62,15 @@ def _rewrite_assignment(source: str, name: str, value: object) -> str:
     return pattern.sub(f"{name} = {_python_literal(value)}", source, count=1)
 
 
-def _prepare_notebook(notebook_path: Path, *, run_mode: str, execution_profile: str, mpi_ranks: int | None):
+def _prepare_notebook(
+    notebook_path: Path,
+    *,
+    run_mode: str,
+    execution_profile: str,
+    mpi_ranks: int | None,
+    solver_backend: str | None,
+    layout: str | None,
+):
     notebook = nbformat.read(notebook_path, as_version=4)
     for cell in notebook.cells:
         if cell.cell_type != "code":
@@ -67,6 +79,10 @@ def _prepare_notebook(notebook_path: Path, *, run_mode: str, execution_profile: 
         source = _rewrite_assignment(source, "RUN_MODE", run_mode)
         source = _rewrite_assignment(source, "EXECUTION_PROFILE", execution_profile)
         source = _rewrite_assignment(source, "MPI_RANKS", mpi_ranks)
+        if solver_backend is not None:
+            source = _rewrite_assignment(source, "BACKEND", solver_backend)
+        if layout is not None:
+            source = _rewrite_assignment(source, "LAYOUT", layout)
         cell["source"] = source
     return notebook
 
@@ -77,6 +93,8 @@ def _execute_notebook(
     run_mode: str,
     execution_profile: str,
     mpi_ranks: int | None,
+    solver_backend: str | None,
+    layout: str | None,
     executed_dir: Path,
     timeout: int,
 ) -> dict[str, object]:
@@ -86,6 +104,8 @@ def _execute_notebook(
         run_mode=run_mode,
         execution_profile=execution_profile,
         mpi_ranks=mpi_ranks,
+        solver_backend=solver_backend,
+        layout=layout,
     )
     client = NotebookClient(
         notebook,
@@ -121,6 +141,8 @@ def main() -> None:
             run_mode=args.run_mode,
             execution_profile=args.execution_profile,
             mpi_ranks=args.mpi_ranks,
+            solver_backend=args.backend,
+            layout=args.layout,
             executed_dir=args.executed_dir,
             timeout=args.timeout,
         )

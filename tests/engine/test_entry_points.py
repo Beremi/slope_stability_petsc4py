@@ -204,6 +204,67 @@ def test_suite_records_petsc_logs_the_engine_does_not_write(tmp_path) -> None:
 
 
 # --------------------------------------------------------------------------
+# Notebooks
+
+
+def test_notebook_run_uses_the_command_line_without_mpiexec(monkeypatch, tmp_path) -> None:
+    commands = []
+
+    def record(command, **_options):
+        commands.append(command)
+        raise OSError("not started")
+
+    monkeypatch.setattr(notebook_support.subprocess, "Popen", record)
+    for options in ({}, {"backend": "engine", "layout": "2x4", "engine_prefix": Path("/opt/engine")}):
+        with pytest.raises(OSError, match="not started"):
+            notebook_support.run_parallel_case(config_path=CASE_2D, out_dir=tmp_path, mpi_ranks=4, **options)
+    layouts = [command[command.index("--layout") + 1] for command in commands]
+    assert layouts == ["4x1", "2x4"]
+    assert all(command[0] == str(notebook_support.DEFAULT_PYTHON) for command in commands)
+    assert commands[1][commands[1].index("--engine-prefix") + 1] == "/opt/engine"
+    with pytest.raises(ValueError, match="backend='engine'"):
+        notebook_support.run_parallel_case(config_path=CASE_2D, out_dir=tmp_path, mpi_ranks=4, backend="legacy", layout="2x4")
+
+
+def test_notebooks_reuse_artifacts_of_either_backend_unless_one_is_named(stored_engine, tmp_path) -> None:
+    case_dir = tmp_path / "slope2d-p4-ssr"
+    case_dir.mkdir()
+    case = Path(shutil.copy(FIXTURE_CASE, case_dir / "case.toml"))
+    assert cli.main(["run", str(case), "--output", str(case_dir / "artifacts" / "simulation")]) == 0
+
+    def reuse(backend):
+        return notebook_support.ensure_notebook_artifacts(
+            case_toml=case, sections=notebook_support.load_case_sections(case), materials=None,
+            run_label="simulation", run_mode="reuse", execution_profile="benchmark", root=case_dir,
+            backend=backend,
+        )
+
+    assert reuse(None).reused_existing
+    assert reuse("engine").reused_existing
+    with pytest.raises(Exception, match="made by the engine backend"):
+        reuse("legacy")
+
+
+@pytest.mark.parametrize("case", sorted(path.parent.name for path in CASES.glob("*/simulation.ipynb")))
+def test_engine_accepts_the_smoke_settings_of_every_notebook(case, tmp_path) -> None:
+    from petsc_ssr.engine import translate_case
+    from petsc_ssr.engine.policies import EngineBackendError
+
+    source = CASES / case / "case.toml"
+    try:
+        translate_case(source)
+    except EngineBackendError:
+        pytest.skip("the engine refuses the case itself")
+    sections = notebook_support.load_case_sections(source)
+    smoke = notebook_support._profile_sections(source, sections, "smoke", backend="engine")
+    path = notebook_support.write_generated_case_toml(
+        case_toml=source, sections=smoke, materials=None, run_label="smoke", root=tmp_path
+    )
+    assert tomllib.loads(path.read_text(encoding="utf-8"))
+    translate_case(path)
+
+
+# --------------------------------------------------------------------------
 # petsc-ssr doctor
 
 

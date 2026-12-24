@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 import csv
@@ -34,6 +36,15 @@ SRC_DIR = ROOT / "src"
 for _path in (ROOT, SRC_DIR):
     if str(_path) not in sys.path:
         sys.path.insert(0, str(_path))
+
+from petsc_ssr.backends import (
+    BACKENDS,  # noqa: F401  used by the notebook tools
+    ENGINE,
+    LEGACY,
+    engine_run_command,
+    resolve_backend,
+    stop_child,
+)
 
 RUNTIME_SECTION_ORDER = (
     "case",
@@ -369,7 +380,16 @@ def ensure_notebook_artifacts(
     execution_profile: str = "smoke",
     mpi_ranks: int | None = None,
     root: Path | None = None,
+    backend: str | None = None,
+    engine_prefix: Path | None = None,
+    layout: str | None = None,
 ) -> NotebookExecution:
+    """Reuse or make the artifacts of a notebook.
+
+    ``backend`` is ``"engine"`` or ``"legacy"``; None takes the default backend for a
+    new run and accepts existing artifacts of either.  ``layout`` (``"4x2"``: ranks x
+    threads) replaces ``mpi_ranks`` for the engine.
+    """
     case_toml = Path(case_toml).resolve()
     artifact_root = Path(root).resolve() if root is not None else case_toml.parent
     metadata = load_case_metadata(case_toml)
@@ -378,13 +398,18 @@ def ensure_notebook_artifacts(
         raise ValueError(f"Unsupported run_mode {run_mode!r}")
 
     generated_config = _generated_case_toml_path(artifact_root, run_label)
-    profiled_sections = _profile_sections(case_toml, sections, execution_profile)
+    run_backend = resolve_backend(backend)
+    profiled_sections = _profile_sections(case_toml, sections, execution_profile, backend=run_backend)
     reuse_candidates = candidate_artifact_dirs(case_toml=case_toml, run_label=run_label, root=artifact_root)
     stale_candidates: list[str] = []
     if normalized_mode in {"auto", "reuse"}:
         for candidate in reuse_candidates:
             if artifact_dir_complete(candidate):
-                compatible, reason = _artifact_matches_case(candidate, case_toml, sections=profiled_sections)
+                made_by = artifact_backend(candidate)
+                expected = _profile_sections(case_toml, sections, execution_profile, backend=made_by)
+                compatible, reason = _artifact_matches_case(candidate, case_toml, sections=expected)
+                if compatible and backend is not None and made_by != run_backend:
+                    compatible, reason = False, f"made by the {made_by} backend"
                 if not compatible:
                     stale_candidates.append(f"{_display_path(candidate, artifact_root)} ({reason})")
                     continue
@@ -416,7 +441,10 @@ def ensure_notebook_artifacts(
         config_path=generated_config,
         out_dir=out_dir,
         mpi_ranks=ranks,
-        solver_args=_profile_solver_args(case_toml, execution_profile),
+        solver_args=_profile_solver_args(case_toml, execution_profile) if run_backend == LEGACY else None,
+        backend=run_backend,
+        engine_prefix=engine_prefix,
+        layout=layout,
     )
     return NotebookExecution(
         out_dir=out_dir,
@@ -460,6 +488,14 @@ def artifact_dir_complete(path: Path) -> bool:
         path / "exports" / "final_solution.vtu",
     ]
     return all(item.exists() for item in required)
+
+
+def artifact_backend(path: Path) -> str:
+    """Return the backend that made the artifacts; the legacy one does not record itself."""
+    manifest_path = Path(path) / "data" / "resolved_run_manifest.json"
+    if not manifest_path.exists():
+        return LEGACY
+    return str(json.loads(manifest_path.read_text(encoding="utf-8")).get("backend", LEGACY))
 
 
 def _artifact_matches_case(
@@ -547,11 +583,23 @@ def run_parallel_case(
     poll_seconds: float = 0.25,
     extra_env: dict[str, str] | None = None,
     solver_args: list[str] | None = None,
+    backend: str | None = None,
+    engine_prefix: Path | None = None,
+    layout: str | None = None,
 ) -> dict[str, Any]:
+    """Run a case with the engine or the legacy backend and follow its output.
+
+    The engine runs ``mpi_ranks`` ranks with one thread each, or ``layout`` (``"4x2"``:
+    ranks x threads).  Interrupting this function stops the engine's MPI job.
+    """
     out_dir = Path(out_dir).resolve()
     config_path = Path(config_path).resolve()
+    backend = resolve_backend(backend)
     env = _solver_environment(extra_env)
-    _ensure_native_extension_available(Path(python_executable), env)
+    if backend == LEGACY:
+        if layout is not None or engine_prefix is not None:
+            raise ValueError("layout and engine_prefix need backend='engine'")
+        _ensure_native_extension_available(Path(python_executable), env)
     preserved_config_text: str | None = None
     if clean_out_dir and out_dir.exists():
         try:
@@ -567,7 +615,15 @@ def run_parallel_case(
         config_path.parent.mkdir(parents=True, exist_ok=True)
         config_path.write_text(preserved_config_text, encoding="utf-8")
 
-    cmd = [
+    cmd = engine_run_command(
+        config_path,
+        out_dir,
+        layout=layout or f"{int(mpi_ranks)}x1",
+        engine_prefix=engine_prefix,
+        mpiexec=str(mpiexec),
+        program=(str(python_executable), "-m", "petsc_ssr.cli.main"),
+    ) + list(solver_args or [])
+    legacy_cmd = [
         str(mpiexec),
         *(["--oversubscribe"] if _should_use_mpi_oversubscribe(mpi_ranks) else []),
         "-n",
@@ -580,8 +636,10 @@ def run_parallel_case(
         str(out_dir),
         *(solver_args or []),
     ]
+    if backend == LEGACY:
+        cmd = legacy_cmd
 
-    print("Launching solver:", flush=True)
+    print(f"Launching solver ({backend} backend):", flush=True)
     print("  " + " ".join(cmd), flush=True)
     print(f"Output directory: {out_dir}", flush=True)
 
@@ -605,6 +663,27 @@ def run_parallel_case(
     stdout_thread = threading.Thread(target=_enqueue_stdout, daemon=True)
     stdout_thread.start()
 
+    with _stopping_on_interrupt(process, enabled=backend == ENGINE):
+        return _follow_run(process, stdout_queue, stdout_thread, out_dir, poll_seconds)
+
+
+@contextmanager
+def _stopping_on_interrupt(process: subprocess.Popen, *, enabled: bool) -> Iterator[None]:
+    """Stop the solver when its cell is interrupted instead of leaving it running."""
+    try:
+        yield
+    finally:
+        if enabled:
+            stop_child(process)
+
+
+def _follow_run(
+    process: subprocess.Popen,
+    stdout_queue: Queue[str | None],
+    stdout_thread: threading.Thread,
+    out_dir: Path,
+    poll_seconds: float,
+) -> dict[str, Any]:
     captured_stdout: list[str] = []
     progress_path = out_dir / "data" / "progress.jsonl"
     progress_position = 0
@@ -1034,6 +1113,8 @@ def plot_timing_breakdown(artifacts: RunArtifacts):
     ax.set_ylim(0.0, max(5.0, max_column * 1.15, max_column + 2.0))
     ax.set_ylabel("Share of continuation wall time [%]")
     ax.set_title("Timing breakdown by phase")
+    if artifact_backend(artifacts.out_dir) == ENGINE:
+        ax.set_xlabel("The engine reports the linear solves as a whole; what it does not split is under \"other\".", fontsize=8)
     ax.tick_params(axis="x", rotation=12)
     ax.grid(True, axis="y", alpha=0.25)
     ax.legend(handles, legend_labels, loc="upper left", bbox_to_anchor=(1.02, 1.0), borderaxespad=0.0, fontsize=8)
@@ -2851,7 +2932,7 @@ def _resolve_section_paths(case_toml: Path, data: dict[str, Any]) -> dict[str, A
     return resolved
 
 
-def _profile_sections(case_toml: Path, sections: dict[str, dict[str, Any]], execution_profile: str) -> dict[str, dict[str, Any]]:
+def _profile_sections(case_toml: Path, sections: dict[str, dict[str, Any]], execution_profile: str, *, backend: str = LEGACY) -> dict[str, dict[str, Any]]:
     profile = str(execution_profile).strip().lower()
     cloned = {name: dict(value) for name, value in sections.items()}
     if profile in {"benchmark", "full"}:
@@ -2880,7 +2961,8 @@ def _profile_sections(case_toml: Path, sections: dict[str, dict[str, Any]], exec
             mesh["element"] = "P1"
             cloned["mesh"] = mesh
             linear = dict(cloned.get("linear", {}))
-            linear["profile"] = "gamg-p1-baseline"
+            # The engine has no standalone algebraic multigrid; its P1 problems use PMG.
+            linear["profile"] = "gamg-p1-baseline" if backend == LEGACY else "pmg-deflated-baseline"
             cloned["linear"] = linear
             newton = dict(cloned.get("newton", {}))
             if benchmark_name in {"2d-kozinec-ll", "3d-heterogeneous-ll", "3d-homogeneous-ll"}:

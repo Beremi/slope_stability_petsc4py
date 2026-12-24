@@ -90,6 +90,7 @@ def _parse_args() -> argparse.Namespace:
         default=None,
         help="Optional MPI rank override. Defaults to the notebook profile setting.",
     )
+    parser.add_argument("--backend", default=None, choices=nb.BACKENDS, help="Solver backend.")
     parser.add_argument(
         "--summary-json",
         type=Path,
@@ -160,7 +161,7 @@ def _prune_artifact_dir(out_dir: Path) -> None:
             continue
 
 
-def _prepare_case(case_toml: Path, *, run_label: str, execution_profile: str, mpi_ranks: int | None) -> SnapshotSummary:
+def _prepare_case(case_toml: Path, *, run_label: str, execution_profile: str, mpi_ranks: int | None, backend: str | None) -> SnapshotSummary:
     sections = nb.load_case_sections(case_toml)
     execution = nb.ensure_notebook_artifacts(
         case_toml=case_toml,
@@ -170,6 +171,7 @@ def _prepare_case(case_toml: Path, *, run_label: str, execution_profile: str, mp
         run_mode="run",
         execution_profile=execution_profile,
         mpi_ranks=mpi_ranks,
+        backend=backend,
         root=case_toml.parent,
     )
     out_dir = execution.out_dir
@@ -224,6 +226,7 @@ def main() -> None:
             run_label=args.run_label,
             execution_profile=args.execution_profile,
             mpi_ranks=args.mpi_ranks,
+            backend=args.backend,
         )
         for case_toml in _selected_case_tomls(args.cases)
     ]

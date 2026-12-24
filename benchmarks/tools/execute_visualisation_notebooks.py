@@ -54,6 +54,10 @@ def _parse_args() -> argparse.Namespace:
         help="MPI ranks to use if --run-mode launches a solve.",
     )
     parser.add_argument(
+        "--backend", default=None, choices=nb.BACKENDS, help="Solver backend; defaults to that of the notebook."
+    )
+    parser.add_argument("--layout", default=None, help="Engine only: RANKSxTHREADS, replaces --mpi-ranks.")
+    parser.add_argument(
         "--surface-subdivision",
         type=int,
         default=None,
@@ -113,6 +117,8 @@ def _prepare_notebook(
     run_mode: str,
     execution_profile: str,
     mpi_ranks: int | None,
+    solver_backend: str | None,
+    layout: str | None,
     subdivision: int | None,
     decimate: float | None,
 ):
@@ -124,6 +130,10 @@ def _prepare_notebook(
         source = _rewrite_assignment(source, "RUN_MODE", run_mode)
         source = _rewrite_assignment(source, "EXECUTION_PROFILE", execution_profile)
         source = _rewrite_assignment(source, "MPI_RANKS", mpi_ranks)
+        if solver_backend is not None:
+            source = _rewrite_assignment(source, "BACKEND", solver_backend)
+        if layout is not None:
+            source = _rewrite_assignment(source, "LAYOUT", layout)
         if backend is not None:
             source = _rewrite_assignment(source, "JUPYTER_BACKEND_OVERRIDE", backend)
         if subdivision is not None:
@@ -141,6 +151,8 @@ def _execute_notebook(
     run_mode: str,
     execution_profile: str,
     mpi_ranks: int | None,
+    solver_backend: str | None,
+    layout: str | None,
     subdivision: int | None,
     decimate: float | None,
     executed_dir: Path,
@@ -156,6 +168,8 @@ def _execute_notebook(
         run_mode=run_mode,
         execution_profile=execution_profile,
         mpi_ranks=mpi_ranks,
+        solver_backend=solver_backend,
+        layout=layout,
         subdivision=subdivision,
         decimate=decimate,
     )
@@ -206,6 +220,8 @@ def main() -> None:
             run_mode=args.run_mode,
             execution_profile=args.execution_profile,
             mpi_ranks=args.mpi_ranks,
+            solver_backend=args.backend,
+            layout=args.layout,
             subdivision=args.surface_subdivision,
             decimate=args.surface_decimate_reduction,
             executed_dir=args.executed_dir,

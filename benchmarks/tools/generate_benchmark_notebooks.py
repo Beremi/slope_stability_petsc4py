@@ -120,6 +120,8 @@ def _simulation_controls_cell():
         RUN_MODE = "run"  # change to "auto" or "reuse" only if you want artifact reuse
         EXECUTION_PROFILE = "benchmark"  # "smoke" or "benchmark"
         MPI_RANKS = None  # None uses the selected profile default
+        BACKEND = None  # "engine", "legacy", or None for the default
+        LAYOUT = None  # engine only: "4x2" is 4 ranks x 2 threads and replaces MPI_RANKS
         PREVIEW_CONFIG = nb.write_generated_case_toml(
             case_toml=CASE_TOML,
             sections=sections,
@@ -143,6 +145,8 @@ def _execution_cell():
             run_mode=RUN_MODE,
             execution_profile=EXECUTION_PROFILE,
             mpi_ranks=MPI_RANKS,
+            backend=BACKEND,
+            layout=LAYOUT,
             root=CASE_DIR,
         )
         GENERATED_CONFIG = execution.generated_config
@@ -176,6 +180,8 @@ def _visualisation_controls_cell():
         RUN_MODE = "reuse"  # change to "auto" only if you want this notebook to fall back to a benchmark solve
         EXECUTION_PROFILE = "benchmark"  # use "smoke" only when intentionally post-processing smoke artifacts
         MPI_RANKS = None
+        BACKEND = None  # "engine", "legacy", or None for the default
+        LAYOUT = None  # engine only: "4x2" is 4 ranks x 2 threads and replaces MPI_RANKS
         JUPYTER_BACKEND_OVERRIDE = None  # set to "client", "trame", "server", "html", or "static"; None uses case.toml
         SURFACE_SUBDIVISION_OVERRIDE = None  # set to 0, 1, 2, 3, or 4 to trade preview fidelity for speed; None uses case.toml default
         SURFACE_DECIMATE_REDUCTION_OVERRIDE = None  # set e.g. 0.5, 0.75, or 0.9 for a lighter preview mesh

@@ -23,11 +23,15 @@ ROOT = Path(__file__).resolve().parents[2]
 CASES_ROOT = ROOT / "benchmarks" / "cases"
 
 
-def _patch_controls(nb: nbformat.NotebookNode, *, run_mode: str, profile: str, mpi_ranks: int | None) -> None:
+def _patch_controls(
+    nb: nbformat.NotebookNode, *, run_mode: str, profile: str, mpi_ranks: int | None, backend: str | None, layout: str | None
+) -> None:
     replacements = {
         "RUN_MODE": f'RUN_MODE = "{run_mode}"',
         "EXECUTION_PROFILE": f'EXECUTION_PROFILE = "{profile}"',
         "MPI_RANKS": f"MPI_RANKS = {mpi_ranks if mpi_ranks is not None else 'None'}",
+        "BACKEND": f"BACKEND = {backend!r}",
+        "LAYOUT": f"LAYOUT = {layout!r}",
     }
     for cell in nb.cells:
         if cell.cell_type != "code":
@@ -59,12 +63,14 @@ def _execute_notebook(
     run_mode: str,
     profile: str,
     mpi_ranks: int | None,
+    backend: str | None,
+    layout: str | None,
     kernel_name: str,
     timeout: int,
 ) -> dict[str, Any]:
     started = time.perf_counter()
     nb = nbformat.read(source, as_version=4)
-    _patch_controls(nb, run_mode=run_mode, profile=profile, mpi_ranks=mpi_ranks)
+    _patch_controls(nb, run_mode=run_mode, profile=profile, mpi_ranks=mpi_ranks, backend=backend, layout=layout)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     nbformat.write(nb, output_path)
 
@@ -145,6 +151,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output-dir", default=".local/notebook-execution", help="Directory for executed notebook copies and report.")
     parser.add_argument("--profile", default="smoke", choices=["smoke", "benchmark"], help="Execution profile patched into temporary notebooks.")
     parser.add_argument("--mpi-ranks", type=int, default=1, help="MPI ranks patched into simulation notebooks; use 0 for notebook default.")
+    parser.add_argument("--backend", choices=["engine", "legacy"], help="Solver backend of simulation notebooks.")
+    parser.add_argument("--layout", help="Engine only: RANKSxTHREADS, replaces --mpi-ranks.")
     parser.add_argument("--kernel", default="python3", help="Jupyter kernel name.")
     parser.add_argument("--timeout", type=int, default=1800, help="Per-notebook cell timeout in seconds.")
     parser.add_argument("--keep-going", action="store_true", help="Continue after notebook failures and report all failures.")
@@ -176,6 +184,8 @@ def main(argv: list[str] | None = None) -> int:
                     run_mode=run_mode,
                     profile=args.profile,
                     mpi_ranks=mpi_ranks,
+                    backend=args.backend,
+                    layout=args.layout,
                     kernel_name=args.kernel,
                     timeout=args.timeout,
                 )
