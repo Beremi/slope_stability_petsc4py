@@ -8,9 +8,11 @@ version = "0.1.0"
 description = "Self-contained PETSc-owned Python/C slope-stability SSR engine."
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["numpy>=1.24", "mpi4py>=4.0", "petsc4py>=3.24,<3.25"]
+dependencies = ["numpy>=1.24"]
 
 [project.optional-dependencies]
+# Runtime of the legacy Cython backend; the C engine backend needs neither.
+legacy = ["mpi4py>=4.0", "petsc4py>=3.24,<3.25"]
 mesh = ["meshio>=5.3"]
 hdf5 = ["h5py>=3.8"]
 reports = ["h5py>=3.8", "matplotlib>=3.7"]

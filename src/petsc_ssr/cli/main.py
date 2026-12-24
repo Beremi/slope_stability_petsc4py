@@ -5,8 +5,6 @@ import json
 import sys
 from pathlib import Path
 
-from mpi4py import MPI
-
 
 ENGINE_ROOT = Path(__file__).resolve().parents[3]
 CASE_ROOT = ENGINE_ROOT / "benchmarks" / "cases"
@@ -256,7 +254,7 @@ def _mesh_only(case_toml: Path, output: Path | None) -> int:
         _rank0_print(json.dumps({"ok": False, "error": str(exc)}, indent=2))
         return 2
     text = json.dumps(report, indent=2)
-    if output is not None and MPI.COMM_WORLD.Get_rank() == 0:
+    if output is not None and _rank() == 0:
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(text + "\n", encoding="utf-8")
     _rank0_print(text)
@@ -343,8 +341,17 @@ def _targets_validate(args: argparse.Namespace) -> int:
     return 0 if payload["errors"] == 0 else 2
 
 
+def _rank() -> int:
+    # mpi4py belongs to the optional legacy backend; importing it starts MPI.
+    try:
+        from mpi4py import MPI
+    except ImportError:
+        return 0
+    return int(MPI.COMM_WORLD.Get_rank())
+
+
 def _rank0_print(text: str) -> None:
-    if MPI.COMM_WORLD.Get_rank() == 0:
+    if _rank() == 0:
         print(text, flush=True)
 
 

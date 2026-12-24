@@ -44,7 +44,8 @@ def test_pyproject_keeps_runtime_dependency_footprint_minimal() -> None:
     runtime = set(pyproject["project"]["dependencies"])
     optional = pyproject["project"]["optional-dependencies"]
 
-    assert runtime == {"numpy>=1.24", "mpi4py>=4.0", "petsc4py>=3.24,<3.25"}
+    assert runtime == {"numpy>=1.24"}
+    assert set(optional["legacy"]) == {"mpi4py>=4.0", "petsc4py>=3.24,<3.25"}
     assert optional["mesh"] == ["meshio>=5.3"]
     assert optional["hdf5"] == ["h5py>=3.8"]
     assert "h5py>=3.8" in optional["reports"]
@@ -128,3 +129,26 @@ for loader in (load_export_h5py, load_mesh_h5py):
     env = dict(os.environ)
     env["PYTHONPATH"] = str(ROOT / "src")
     subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, text=True, capture_output=True, check=True)
+
+
+def test_cli_help_runs_without_mpi_or_petsc() -> None:
+    code = r'''
+import importlib.abc
+import sys
+
+class Blocker(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname.split(".", 1)[0] in {"mpi4py", "petsc4py"}:
+            raise ImportError(f"blocked legacy dependency {fullname}")
+        return None
+
+sys.meta_path.insert(0, Blocker())
+from petsc_ssr.cli.main import main
+
+assert main(["benchmark", "list"]) == 0
+main(["--help"])
+'''
+    env = dict(os.environ)
+    env["PYTHONPATH"] = str(ROOT / "src")
+    done = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, text=True, capture_output=True, check=True)
+    assert "usage: petsc-ssr" in done.stdout
