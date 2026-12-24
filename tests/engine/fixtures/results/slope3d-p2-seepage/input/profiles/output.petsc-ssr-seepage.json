@@ -1,0 +1,40 @@
+{
+  "kind": "slope_stability.profile",
+  "schema_version": {
+    "major": 1,
+    "minor": 0,
+    "patch": 0
+  },
+  "created_by": {
+    "tool": "petsc-ssr-engine-adapter",
+    "tool_version": "1",
+    "source_id": "sha256:feff015f4901f0b038fdfcd2a567b0bc99f010c33178fce2fd386fe972b01d72"
+  },
+  "provenance": {
+    "origin": "petsc-ssr:engine-adapter",
+    "license": "BSD-2-Clause"
+  },
+  "extensions": {},
+  "identity": {
+    "name": "output.petsc-ssr-seepage",
+    "title": "standard output of a seepage run"
+  },
+  "id": "sha256:2c6a66cb9b29be20b39c8693cabf3d828586d84ccd93c6051c0cf67e4d9330d5",
+  "family": "output",
+  "policy": {
+    "frequency": "accepted_state",
+    "history": true,
+    "quantities": [
+      "pore_pressure",
+      "pressure_gradient",
+      "saturation",
+      "global_flux_balance",
+      "nonlinear_history",
+      "conductivity",
+      "hydraulic_ramp",
+      "hydraulic_epsilon",
+      "pressure_flux",
+      "darcy_velocity"
+    ]
+  }
+}

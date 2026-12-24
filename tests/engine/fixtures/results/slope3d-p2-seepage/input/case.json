@@ -1,0 +1,112 @@
+{
+  "kind": "slope_stability.case",
+  "schema_version": {
+    "major": 1,
+    "minor": 0,
+    "patch": 0
+  },
+  "created_by": {
+    "tool": "petsc-ssr-engine-adapter",
+    "tool_version": "1",
+    "source_id": "sha256:050c13ac1a33cf3b2e539e9ab71e08dcc1acf2bfc9cf5f8a1f671ca3225f983c"
+  },
+  "provenance": {
+    "origin": "petsc-ssr:tests/engine/fixtures/cases/slope3d-p2-seepage.toml",
+    "license": "BSD-2-Clause"
+  },
+  "extensions": {},
+  "identity": {
+    "name": "case.petsc-ssr.slope3d-p2-seepage",
+    "title": "slope3d-p2-seepage P2"
+  },
+  "id": "sha256:f08bd928cbd80ca4df5e70ec2630c96b434278a0537caa5166dbd99857f69d3b",
+  "asset": {
+    "name": "asset.tiny_slope_3d.default.g1",
+    "variant": "default"
+  },
+  "discretization": {
+    "field_order": 2,
+    "coordinate_order": 1
+  },
+  "materials": [
+    {
+      "name": "hydraulic:soil",
+      "support": "region:soil",
+      "model": "steady_unconfined_darcy",
+      "parameters": {
+        "conductivity": {
+          "unit": "m/s",
+          "value": 1e-06
+        },
+        "water_unit_weight": {
+          "unit": "kN/m^3",
+          "value": 9.81
+        }
+      }
+    }
+  ],
+  "physics": {
+    "mechanics": false,
+    "seepage": true,
+    "coupling": "none"
+  },
+  "boundary_rules": [
+    {
+      "name": "head:00",
+      "field": "pore_pressure",
+      "condition": "essential",
+      "support": "nodeset:head_dry",
+      "components": [
+        "scalar"
+      ],
+      "value_model": "constant_scalar",
+      "parameters": {
+        "unit": "kPa",
+        "value": 0
+      }
+    },
+    {
+      "name": "head:01",
+      "field": "pore_pressure",
+      "condition": "essential",
+      "support": "nodeset:head_wet",
+      "components": [
+        "scalar"
+      ],
+      "value_model": "hydrostatic",
+      "parameters": {
+        "length_unit": "m",
+        "pressure_unit": "kPa",
+        "reference_level": 1.5,
+        "reference_pressure": 0,
+        "unit_weight": 9.81
+      }
+    }
+  ],
+  "analysis": {
+    "selector": "seepage.steady_unconfined"
+  },
+  "profiles": {
+    "continuation": "continuation.indirect-classic",
+    "nonlinear": "nonlinear.indirect-regularized-it50",
+    "linear": "linear.pmg-deflated",
+    "pmg": "pmg.pmg-deflated-baseline",
+    "deflation": "deflation.pmg-deflated-baseline",
+    "output": "output.petsc-ssr-seepage",
+    "validation": "validation.default",
+    "seepage": "seepage.darcy-tight"
+  },
+  "case_overrides": {},
+  "required_outputs": [
+    "pore_pressure",
+    "pressure_gradient",
+    "saturation",
+    "global_flux_balance",
+    "nonlinear_history",
+    "conductivity",
+    "hydraulic_ramp",
+    "hydraulic_epsilon",
+    "pressure_flux",
+    "darcy_velocity"
+  ]
+}

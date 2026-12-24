@@ -1,0 +1,47 @@
+{
+  "kind": "petsc_ssr_engine_run",
+  "schema_version": 1,
+  "case_config": "tests/engine/fixtures/cases/slope2d-p4-ssr.toml",
+  "catalog_case": null,
+  "engine": {
+    "prefix": "<engine>",
+    "build_id": "sha256:c5c40d97aee9f7a780c0d332e4d0c2557b1ec9806de81dc5e1856cf29a15788d",
+    "source": {
+      "dirty": false,
+      "generated_manifest_sha256": "a8fa5e78137f37a51c1cc819ef9b69a807a671f1ebf29c1fb733c2ca4b7516c5",
+      "patch_digest": "sha256:75a11da44c802486bc6f65640aa48a730f0f684c5c07a42ba3cd1735eb3fb070",
+      "revision": "07bdcf82b4c4d20de66af54102cf7720c32de898",
+      "submodules": []
+    }
+  },
+  "layout": {
+    "ranks": 1,
+    "threads": 1,
+    "binding": "core"
+  },
+  "problem_id": "sha256:f8c0631686e67e56daf38d46e338b55ab7ae37520c198970d5f3e90c9dac15b1",
+  "run_id": "sha256:29006121ef3dddc3fb067e85459d2da25c03666203b68e0c0ba7e56655cc8040",
+  "package": "package/sha256-f8c0631686e67e56daf38d46e338b55ab7ae37520c198970d5f3e90c9dac15b1",
+  "resolved_run": "resolved/sha256-29006121ef3dddc3fb067e85459d2da25c03666203b68e0c0ba7e56655cc8040/resolved-run.json",
+  "result": "result",
+  "journal": "live/journal.jsonl",
+  "command": [
+    "mpiexec",
+    "-n",
+    "1",
+    "--map-by",
+    "ppr:1:package:pe=1",
+    "--bind-to",
+    "core",
+    "<engine>/bin/slope-engine",
+    "run",
+    "<run>/package/sha256-f8c0631686e67e56daf38d46e338b55ab7ae37520c198970d5f3e90c9dac15b1",
+    "<run>/resolved/sha256-29006121ef3dddc3fb067e85459d2da25c03666203b68e0c0ba7e56655cc8040/resolved-run.json",
+    "<run>/result",
+    "--run-directory",
+    "<run>/live",
+    "--journal",
+    "<run>/live/journal.jsonl",
+    "--no-progress"
+  ]
+}

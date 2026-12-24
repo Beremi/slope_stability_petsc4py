@@ -1,0 +1,93 @@
+{
+  "kind": "slope_stability.asset",
+  "schema_version": {
+    "major": 1,
+    "minor": 0,
+    "patch": 0
+  },
+  "created_by": {
+    "tool": "petsc-ssr-engine-adapter",
+    "tool_version": "1",
+    "source_id": "sha256:631cffe78ed4c2f0733c9dace7dff7535d272975338fa9a9939fd895af76e061"
+  },
+  "provenance": {
+    "origin": "petsc-ssr:tests/engine/fixtures/meshes/tiny_slope_3d/default.msh",
+    "license": "BSD-2-Clause"
+  },
+  "extensions": {},
+  "identity": {
+    "name": "asset.tiny_slope_3d.default.g1",
+    "title": "tiny_slope_3d default G1"
+  },
+  "id": "sha256:916e7ebdf2ff49296d33a5314e8524d75865d0a8b8bb10afa9158addfd7e5b94",
+  "mesh_source": {
+    "importer": "gmsh.msh4",
+    "path": "meshes/7af5ffa5bb8b29edb821b46de1a4a4850687549dc9d51327136bf91d90b878f1.msh",
+    "sha256": "7af5ffa5bb8b29edb821b46de1a4a4850687549dc9d51327136bf91d90b878f1"
+  },
+  "dimension": 3,
+  "cell_type": "tetrahedron",
+  "coordinate_order": 1,
+  "variants": [
+    {
+      "name": "default"
+    }
+  ],
+  "supports": [
+    {
+      "name": "boundary:base",
+      "kind": "boundary",
+      "dimension": 2
+    },
+    {
+      "name": "boundary:surface",
+      "kind": "boundary",
+      "dimension": 2
+    },
+    {
+      "name": "boundary:x_min",
+      "kind": "boundary",
+      "dimension": 2
+    },
+    {
+      "name": "boundary:z_max",
+      "kind": "boundary",
+      "dimension": 2
+    },
+    {
+      "name": "boundary:z_min",
+      "kind": "boundary",
+      "dimension": 2
+    },
+    {
+      "name": "nodeset:base",
+      "kind": "node_set",
+      "dimension": 0
+    },
+    {
+      "name": "nodeset:head_dry",
+      "kind": "node_set",
+      "dimension": 0
+    },
+    {
+      "name": "nodeset:head_wet",
+      "kind": "node_set",
+      "dimension": 0
+    },
+    {
+      "name": "nodeset:x_lock",
+      "kind": "node_set",
+      "dimension": 0
+    },
+    {
+      "name": "nodeset:z_lock",
+      "kind": "node_set",
+      "dimension": 0
+    },
+    {
+      "name": "region:soil",
+      "kind": "region",
+      "dimension": 3
+    }
+  ]
+}

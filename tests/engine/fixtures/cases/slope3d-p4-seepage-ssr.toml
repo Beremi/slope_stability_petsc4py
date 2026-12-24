@@ -1,0 +1,29 @@
+[case]
+id = "slope3d-p4-seepage-ssr"
+title = "Tiny 3D slope with seepage, P4, two states"
+
+[mesh]
+asset = "tiny_slope_3d"
+variant = "default"
+element = "P4"
+
+[physics.mechanics]
+model = "mohr_coulomb_ssr"
+davis = "B"
+
+[physics.seepage]
+model = "darcy"
+
+[continuation]
+profile = "indirect-classic"
+lambda_init = 0.7
+step_max = 2
+
+[newton]
+profile = "indirect-regularized-it50"
+
+[linear]
+profile = "pmg-deflated-baseline"
+
+[seepage]
+profile = "darcy-tight"

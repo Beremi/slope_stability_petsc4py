@@ -1,0 +1,48 @@
+{
+  "kind": "slope_stability.profile",
+  "schema_version": {
+    "major": 1,
+    "minor": 0,
+    "patch": 0
+  },
+  "created_by": {
+    "tool": "petsc-ssr-engine-adapter",
+    "tool_version": "1",
+    "source_id": "sha256:43b1807d4e80d14584be0e826eb7c5630f9a7bbce516e2e807746d53fcc178bd"
+  },
+  "provenance": {
+    "origin": "petsc-ssr:engine-adapter",
+    "license": "BSD-2-Clause"
+  },
+  "extensions": {},
+  "identity": {
+    "name": "output.petsc-ssr-ssr-coupled",
+    "title": "standard output of a ssr-coupled run"
+  },
+  "id": "sha256:a9701bd712e38af9218a1d7efe077dc7f3fe7f6da5e9e1eb6e647c4814f53753",
+  "family": "output",
+  "policy": {
+    "frequency": "accepted_state",
+    "history": true,
+    "quantities": [
+      "pore_pressure",
+      "pressure_gradient",
+      "saturation",
+      "safety_factor",
+      "continuation",
+      "displacement",
+      "strain",
+      "stress",
+      "material_branch",
+      "plastic_indicator",
+      "yield_residual",
+      "conductivity",
+      "hydraulic_ramp",
+      "hydraulic_epsilon",
+      "pressure_flux",
+      "darcy_velocity",
+      "global_flux_balance",
+      "coupled_body_force"
+    ]
+  }
+}

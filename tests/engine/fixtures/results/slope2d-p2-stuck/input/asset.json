@@ -1,0 +1,68 @@
+{
+  "kind": "slope_stability.asset",
+  "schema_version": {
+    "major": 1,
+    "minor": 0,
+    "patch": 0
+  },
+  "created_by": {
+    "tool": "petsc-ssr-engine-adapter",
+    "tool_version": "1",
+    "source_id": "sha256:ddccf699dcbf2b32fdab3cffd929220096e35eedb3bc81e4c1d4b9b472bd793e"
+  },
+  "provenance": {
+    "origin": "petsc-ssr:tests/engine/fixtures/meshes/tiny_slope_2d/default.msh",
+    "license": "BSD-2-Clause"
+  },
+  "extensions": {},
+  "identity": {
+    "name": "asset.tiny_slope_2d.default.g1",
+    "title": "tiny_slope_2d default G1"
+  },
+  "id": "sha256:54b6d8dc064306006c4d06bc54afee0f636311a2d23256b3afedf8c0f7f8bb2b",
+  "mesh_source": {
+    "importer": "gmsh.msh4",
+    "path": "meshes/565b25e3d9905563b271d75eb86b3d470819a8ce16827bb319b600d693ba56a5.msh",
+    "sha256": "565b25e3d9905563b271d75eb86b3d470819a8ce16827bb319b600d693ba56a5"
+  },
+  "dimension": 2,
+  "cell_type": "triangle",
+  "coordinate_order": 1,
+  "variants": [
+    {
+      "name": "default"
+    }
+  ],
+  "supports": [
+    {
+      "name": "boundary:base",
+      "kind": "boundary",
+      "dimension": 1
+    },
+    {
+      "name": "boundary:left",
+      "kind": "boundary",
+      "dimension": 1
+    },
+    {
+      "name": "boundary:surface",
+      "kind": "boundary",
+      "dimension": 1
+    },
+    {
+      "name": "nodeset:base",
+      "kind": "node_set",
+      "dimension": 0
+    },
+    {
+      "name": "nodeset:left",
+      "kind": "node_set",
+      "dimension": 0
+    },
+    {
+      "name": "region:soil",
+      "kind": "region",
+      "dimension": 2
+    }
+  ]
+}

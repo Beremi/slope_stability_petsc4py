@@ -1,0 +1,122 @@
+[
+  {
+    "kind": "legacy_behaviour",
+    "setting": "continuation.d_t_min",
+    "requested": 0.001,
+    "engine_setting": "continuation.factor_increment_stop",
+    "engine": 0.001,
+    "reason": "the engine also ends an SSR run when the factor grows by less than this; the legacy solver uses it for limit load only"
+  },
+  {
+    "kind": "engine_policy",
+    "setting": "continuation.init_newton_stopping_criterion",
+    "requested": "relative_correction",
+    "engine_setting": "continuation.initial_nonlinear_stopping_criterion",
+    "engine": "relative_residual",
+    "reason": "the engine catalog brings the initial states to residual equilibrium"
+  },
+  {
+    "kind": "engine_policy",
+    "setting": "continuation.init_newton_stopping_tol",
+    "requested": 0.001,
+    "engine_setting": "continuation.initial_nonlinear_stopping_tolerance",
+    "engine": 0.0001,
+    "reason": "the engine catalog brings the initial states to residual equilibrium"
+  },
+  {
+    "kind": "engine_policy",
+    "setting": "newton.it_damp_max",
+    "requested": 10,
+    "engine_setting": "nonlinear.maximum_line_search_trials",
+    "engine": 24,
+    "reason": "the engine catalog allows more halvings of a Newton step"
+  },
+  {
+    "kind": "engine_policy",
+    "setting": "linear.rtol",
+    "requested": 0.1,
+    "engine_setting": "linear.relative_tolerance",
+    "engine": 0.01,
+    "reason": "the engine catalog solves the Newton systems to a tighter tolerance"
+  },
+  {
+    "kind": "engine_policy",
+    "setting": "linear.max_it",
+    "requested": 200,
+    "engine_setting": "linear.maximum_iterations",
+    "engine": 800,
+    "reason": "the engine catalog allows more iterations for its tighter tolerance"
+  },
+  {
+    "kind": "not_carried",
+    "setting": "linear.recycle_preconditioner",
+    "requested": true,
+    "engine_setting": "",
+    "engine": null,
+    "reason": "the engine decides itself when to rebuild the preconditioner"
+  },
+  {
+    "kind": "not_carried",
+    "setting": "pmg.rank_policy",
+    "requested": "adaptive",
+    "engine_setting": "",
+    "engine": null,
+    "reason": "the engine chooses its own rank layout for the coarse levels"
+  },
+  {
+    "kind": "not_carried",
+    "setting": "pmg.subcomm_type",
+    "requested": "interlaced",
+    "engine_setting": "",
+    "engine": null,
+    "reason": "the engine chooses its own rank layout for the coarse levels"
+  },
+  {
+    "kind": "not_carried",
+    "setting": "pmg.p2.active_rank_policy",
+    "requested": "cap",
+    "engine_setting": "",
+    "engine": null,
+    "reason": "the engine chooses its own rank layout for the coarse levels"
+  },
+  {
+    "kind": "not_carried",
+    "setting": "pmg.p1.active_rank_policy",
+    "requested": "fraction",
+    "engine_setting": "",
+    "engine": null,
+    "reason": "the engine chooses its own rank layout for the coarse levels"
+  },
+  {
+    "kind": "not_carried",
+    "setting": "pmg.fine_ksp_max_it",
+    "requested": 5,
+    "engine_setting": "",
+    "engine": null,
+    "reason": "the engine's V-cycle has no such setting; its smoothing steps are listed separately"
+  },
+  {
+    "kind": "not_carried",
+    "setting": "pmg.p2.ksp_max_it",
+    "requested": 10,
+    "engine_setting": "",
+    "engine": null,
+    "reason": "the engine's V-cycle has no such setting; its smoothing steps are listed separately"
+  },
+  {
+    "kind": "not_carried",
+    "setting": "petsc.options_file: -dm_plex_partition_balance",
+    "requested": "true",
+    "engine_setting": "",
+    "engine": null,
+    "reason": "the engine balances its partition itself"
+  },
+  {
+    "kind": "not_carried",
+    "setting": "petsc.options_file: -ksp_converged_reason",
+    "requested": null,
+    "engine_setting": "",
+    "engine": null,
+    "reason": "the engine journal records every linear solve"
+  }
+]

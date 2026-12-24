@@ -1,0 +1,74 @@
+[
+  {
+    "kind": "not_carried",
+    "setting": "linear.recycle_preconditioner",
+    "requested": true,
+    "engine_setting": "",
+    "engine": null,
+    "reason": "the engine decides itself when to rebuild the preconditioner"
+  },
+  {
+    "kind": "not_carried",
+    "setting": "pmg.rank_policy",
+    "requested": "adaptive",
+    "engine_setting": "",
+    "engine": null,
+    "reason": "the engine chooses its own rank layout for the coarse levels"
+  },
+  {
+    "kind": "not_carried",
+    "setting": "pmg.subcomm_type",
+    "requested": "interlaced",
+    "engine_setting": "",
+    "engine": null,
+    "reason": "the engine chooses its own rank layout for the coarse levels"
+  },
+  {
+    "kind": "not_carried",
+    "setting": "pmg.p2.active_rank_policy",
+    "requested": "cap",
+    "engine_setting": "",
+    "engine": null,
+    "reason": "the engine chooses its own rank layout for the coarse levels"
+  },
+  {
+    "kind": "not_carried",
+    "setting": "pmg.p1.active_rank_policy",
+    "requested": "fraction",
+    "engine_setting": "",
+    "engine": null,
+    "reason": "the engine chooses its own rank layout for the coarse levels"
+  },
+  {
+    "kind": "not_carried",
+    "setting": "pmg.fine_ksp_max_it",
+    "requested": 5,
+    "engine_setting": "",
+    "engine": null,
+    "reason": "the engine's V-cycle has no such setting; its smoothing steps are listed separately"
+  },
+  {
+    "kind": "not_carried",
+    "setting": "pmg.p2.ksp_max_it",
+    "requested": 10,
+    "engine_setting": "",
+    "engine": null,
+    "reason": "the engine's V-cycle has no such setting; its smoothing steps are listed separately"
+  },
+  {
+    "kind": "not_carried",
+    "setting": "petsc.options_file: -dm_plex_partition_balance",
+    "requested": "true",
+    "engine_setting": "",
+    "engine": null,
+    "reason": "the engine balances its partition itself"
+  },
+  {
+    "kind": "not_carried",
+    "setting": "petsc.options_file: -ksp_converged_reason",
+    "requested": null,
+    "engine_setting": "",
+    "engine": null,
+    "reason": "the engine journal records every linear solve"
+  }
+]

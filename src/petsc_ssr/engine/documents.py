@@ -84,6 +84,8 @@ class EngineInput:
     differences: tuple[Difference, ...]
     #: ``CASE-NNN`` of the catalog case that this input is identical to, or None.
     catalog_case: str | None
+    #: The translated case file.
+    source_path: Path
 
 
 @dataclass(frozen=True)
@@ -728,6 +730,7 @@ def translate_case(
         mesh_path=mesh_path,
         differences=tuple(differences),
         catalog_case=catalog_case,
+        source_path=path.resolve(),
     )
     validate_documents(asset=result.asset, case=result.case, profiles=result.profiles).require_valid()
     return result

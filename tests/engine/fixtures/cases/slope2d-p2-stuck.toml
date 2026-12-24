@@ -1,0 +1,23 @@
+[case]
+id = "slope2d-p2-stuck"
+title = "Tiny 2D slope that stays elastic, so that the engine stops with a failure"
+
+[mesh]
+asset = "tiny_slope_2d"
+variant = "default"
+element = "P2"
+
+[physics.mechanics]
+model = "mohr_coulomb_ssr"
+davis = "B"
+
+[continuation]
+profile = "indirect-classic"
+lambda_init = 0.1
+step_max = 3
+
+[newton]
+profile = "indirect-regularized-it50"
+
+[linear]
+profile = "pmg-deflated-baseline"

@@ -14,6 +14,7 @@ from __future__ import annotations
 import enum
 import json
 import os
+import shutil
 import subprocess
 import threading
 import warnings
@@ -48,6 +49,8 @@ from .policies import EngineBackendError
 
 PREFIX_VARIABLE = "PETSC_SSR_ENGINE_PREFIX"
 DEFAULT_PRESET = "release-hybrid-i32"
+#: Record of a prepared run, written to ``input/run.json`` of the run directory.
+RUN_RECORD_KIND = "petsc_ssr_engine_run"
 _SUBMODULE = Path("extern") / "slope_stability_petsc"
 # Variables that Open MPI, MPICH-like launchers and PMIx set in every MPI process.
 _MPI_VARIABLES = (
@@ -398,7 +401,8 @@ def prepare_run(
     """Compile and resolve a translated case for one layout of ranks and threads.
 
     ``directory`` must be new or empty.  It receives the input documents, the list of
-    differences, the compiled problem, the resolved run and later the result.
+    differences, a record of the run, the compiled problem, the resolved run and later the
+    result.
 
     Raises:
         NestedMpiError: The caller is a process of an MPI job.
@@ -462,6 +466,28 @@ def prepare_run(
         mpiexec=mpiexec,
         binding=binding,
     )
+    record = {
+        "kind": RUN_RECORD_KIND,
+        "schema_version": 1,
+        "case_config": str(case.source_path),
+        "catalog_case": case.catalog_case,
+        "engine": {
+            "prefix": str(engine.prefix),
+            "build_id": build.build_id,
+            "source": engine.source,
+        },
+        "layout": {"ranks": layout.ranks, "threads": layout.threads, "binding": binding},
+        "problem_id": problem.problem_id,
+        "run_id": resolved.run_id,
+        "package": str(package.relative_to(directory)),
+        "resolved_run": str(resolved_path.relative_to(directory)),
+        "result": str(result.relative_to(directory)),
+        "journal": str(journal.relative_to(directory)),
+        "command": [str(item) for item in command],
+    }
+    (directory / "input" / "run.json").write_text(
+        json.dumps(record, indent=2) + "\n", encoding="utf-8"
+    )
     return EngineRun(
         command=tuple(command),
         environment=launch_environment(
@@ -489,6 +515,8 @@ def _write_inputs(case: EngineInput, directory: Path) -> None:
         json.dumps([item.as_dict() for item in case.differences], indent=2) + "\n",
         encoding="utf-8",
     )
+    # The conversion of the result reads this copy: the original may change meanwhile.
+    shutil.copyfile(case.source_path, directory / "case.toml")
 
 
 __all__ = [
