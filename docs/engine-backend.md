@@ -6,8 +6,9 @@ executable, `slope-engine`, that reads and writes files. This page tells how to
 get, build and find it.
 
 **Status.** `petsc-ssr run` still uses the Cython extension
-`petsc_ssr.native._core`, called the *legacy backend* here. The code that sends
-a case of this repository to the C engine does not exist yet.
+`petsc_ssr.native._core`, called the *legacy backend* here. The Python package
+`petsc_ssr.engine` sends a case of this repository to the C engine; see
+[Run a case](#run-a-case). It has no command-line option yet.
 
 > **The pinned engine commit is provisional.** `6fecb4b` belongs to an
 > unpublished history and cannot be fetched from GitHub. The pin must move to a
@@ -77,9 +78,9 @@ of the submodule.
 
 ## Find
 
-The engine prefix will be looked up in this order:
+`find_engine` looks up the engine prefix in this order:
 
-1. the option `--engine-prefix`;
+1. the argument `prefix`, meant for a later option `--engine-prefix`;
 2. the variable `PETSC_SSR_ENGINE_PREFIX`;
 3. `.build/engine/install/<preset>`.
 
@@ -99,6 +100,28 @@ cd extern/slope_stability_petsc
     --destination $WORK/run
 ```
 
+## Run a case
+
+```python
+from petsc_ssr.engine import find_engine, prepare_run, translate_case
+
+case = translate_case("benchmarks/cases/2d-homogeneous-ssr/case.toml")
+for difference in case.differences:
+    print(difference)
+run = prepare_run(case, engine=find_engine(), layout="2x2", directory=".local/homogeneous")
+outcome = run.start(on_event=print)
+print(outcome.exit_code, outcome.status, outcome.result_directory)
+```
+
+- Start Python once, without `mpiexec`. The layout `2x2` means 2 MPI ranks with
+  2 threads each. Inside an MPI job the call stops with an error.
+- `on_event` receives the engine's journal while it runs. The file is
+  `run.journal_path`.
+- `exit_code` is the engine's own: 0 success, 2 invalid input, 3 missing
+  resources, 4 setup failure, 5 numerical failure, 6 cancelled, 70 internal error.
+- A warning appears when the installed engine was built from another commit than
+  the submodule's, or from modified sources.
+
 ## Legacy backend
 
 The Cython extension is optional. Its runtime packages are in the extra `legacy`:
@@ -116,12 +139,26 @@ always requires PETSc.
 
 ## Known differences between the backends
 
-- **Solver policy.** The C engine backend will use the solver settings of the
-  engine's own case catalog, not the solver profiles in `configs/`. Iteration
-  counts and times are therefore not comparable with legacy runs.
+`case.differences` lists them for one case.
+[tests/engine/case_differences.json](../tests/engine/case_differences.json) is the
+reviewed list for all benchmark cases; a test fails when the two disagree.
+
+- **Solver policy.** Where a profile in `configs/` has its maintained value, the
+  engine runs with the settings of its own case catalog. A value that you change
+  is passed on, or refused if the engine cannot follow it. Iteration counts and
+  times are not comparable with legacy runs.
+- **Kozinec.** The engine uses the unsaturated weight above the water level of
+  `meshes/2d_kozinec/definition.py`. The legacy solver ignores that level, so the
+  two backends solve different load cases.
+- **CASE-006.** The adapter takes the Luzec conductivities as m/s. The engine's
+  catalog reads the same numbers as m/day. This changes fluxes only.
+- **CASE-010.** The legacy solver applies seepage forces and a weight that depends
+  on saturation, and so does the adapter. The engine's catalog applies the weight only.
 - **CASE-015.** The case file `3d-homogeneous-seepage-ssr-concave` of this
   repository uses the mesh asset `3d_hetero_seepage_transition`; the engine's catalog
   defines CASE-015 on `3d_homo_slope`. The two results must not be compared until
   this is settled.
 - **Missing features.** A case that needs something the C engine does not have
-  will stop with an error that names the legacy backend.
+  stops with an error that names the setting and the legacy backend. Examples are
+  `[geometry].quadrature_rule`, the solver profiles `direct-debug` and
+  `gamg-p1-baseline`, free PETSc options, and P3 elements.
