@@ -463,6 +463,14 @@ class CanonicalProblemAsset(ProblemAssetAPI):
     def seepage_spec(self) -> SeepageSpec | None:
         return self._seepage
 
+    def material_models(self) -> dict[str, MaterialModelSpec]:
+        """Return the material models by name, in definition order."""
+        return dict(self._materials)
+
+    def region_assignment(self) -> dict[str, str]:
+        """Return the material name of every mesh region."""
+        return dict(self._region_assignment)
+
     def boundary_geometry_specs(self) -> dict[str, tuple[str, int]]:
         return dict(self._boundary_geometry_specs)
 

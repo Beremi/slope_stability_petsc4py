@@ -328,7 +328,7 @@ def _resolve_section_paths(config_path: Path, data: dict[str, Any]) -> dict[str,
     return resolved
 
 
-def _normalize_modern_case_schema(data: dict[str, Any]) -> dict[str, Any]:
+def _normalize_modern_case_schema(data: dict[str, Any], *, world_size: int | None = None) -> dict[str, Any]:
     """Convert the standalone engine case schema to the internal config model.
 
     The public schema intentionally describes cases, meshes, physics, and
@@ -448,7 +448,7 @@ def _normalize_modern_case_schema(data: dict[str, Any]) -> dict[str, Any]:
         newton_data = {}
 
     linear_profile = str(linear_raw.pop("profile", "pmg-deflated-baseline")).strip()
-    linear_data = load_solver_profile(linear_profile).data
+    linear_data = load_solver_profile(linear_profile, world_size=world_size).data
     linear_data.update(linear_raw)
 
     output_preset = normalize_output_preset(output_raw.get("preset", "standard"))
@@ -504,7 +504,12 @@ def _execution_defaults(*, modern_schema: bool) -> ExecutionConfig:
     )
 
 
-def load_run_case_config(path: str | Path) -> RunCaseConfig:
+def load_run_case_config(path: str | Path, *, world_size: int | None = None) -> RunCaseConfig:
+    """Load a case file.
+
+    ``world_size`` resolves the rank policies of the solver profile. Without it
+    the size comes from the MPI environment, which may import and start MPI.
+    """
     config_path = Path(path).resolve()
     raw_data = tomllib.loads(config_path.read_text(encoding="utf-8"))
     modern_schema = _uses_modern_case_schema(raw_data)
@@ -514,7 +519,7 @@ def load_run_case_config(path: str | Path) -> RunCaseConfig:
             "use [case], [mesh], [physics], [continuation], [newton], [linear], [seepage], and [output]. "
             "Set PETSC_SSR_ALLOW_LEGACY_CASE_SCHEMA=1 only for explicit migration/debug compatibility."
         )
-    data = _normalize_modern_case_schema(raw_data)
+    data = _normalize_modern_case_schema(raw_data, world_size=world_size)
 
     allowed_top_level = {
         "benchmark",
