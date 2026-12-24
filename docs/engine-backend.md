@@ -3,12 +3,12 @@
 The C engine [Beremi/slope_stability_petsc](https://github.com/Beremi/slope_stability_petsc)
 is a git submodule at `extern/slope_stability_petsc`. It builds a standalone
 executable, `slope-engine`, that reads and writes files. This page tells how to
-get, build and find it.
+get, build, find and use it.
 
-**Status.** `petsc-ssr run` still uses the Cython extension
-`petsc_ssr.native._core`, called the *legacy backend* here. The Python package
-`petsc_ssr.engine` sends a case of this repository to the C engine; see
-[Run a case](#run-a-case). It has no command-line option yet.
+`petsc-ssr run`, `petsc-ssr suite` and the notebooks use this engine unless told
+otherwise. The Cython extension `petsc_ssr.native._core` is called the *legacy
+backend* here; `--backend legacy` selects it. The default is the constant
+`DEFAULT_BACKEND` in `src/petsc_ssr/backends.py`.
 
 > **The pinned engine commit is provisional.** `07bdcf8` belongs to an
 > unpublished history and cannot be fetched from GitHub. The pin must move to a
@@ -80,12 +80,16 @@ of the submodule.
 
 `find_engine` looks up the engine prefix in this order:
 
-1. the argument `prefix`, meant for a later option `--engine-prefix`;
+1. the option `--engine-prefix`, or the argument `prefix`;
 2. the variable `PETSC_SSR_ENGINE_PREFIX`;
 3. `.build/engine/install/<preset>`.
 
 The executable carries no path to PETSc's libraries, so a launcher needs it.
 `make engine` writes the path to `.build/engine/install/<preset>.runtime-library-path`.
+
+`petsc-ssr doctor` shows in its `engine` block which engine it found, its source
+revision, whether that is the submodule's commit, and whether the build had
+uncommitted changes.
 
 Check the engine without this repository's code:
 
@@ -102,6 +106,57 @@ cd extern/slope_stability_petsc
 
 ## Run a case
 
+```bash
+petsc-ssr run benchmarks/cases/2d-homogeneous-ssr/case.toml \
+  --layout 4x2 --output .local/homogeneous
+```
+
+- Start it **without** `mpiexec`: the engine starts its own MPI job. The layout
+  `4x2` means 4 MPI ranks with 2 OpenMP threads each; the default is `1x1`.
+  Under `mpiexec` the command stops with exit code 2.
+- Before the run it prints where the engine departs from the case file and its
+  profiles. `--show-not-carried` also lists settings the engine has no use for.
+- The exit code is the engine's own: 0 success, 2 invalid input, 3 missing
+  resources, 4 setup failure, 5 numerical failure, 6 cancelled, 70 internal error.
+  Two are added: 2 also when this program refuses the case, and 1 when the result
+  of a successful run cannot be converted.
+- Ctrl-C, `SIGTERM` and `SIGHUP` stop the MPI job; the exit code is then 130, 143
+  or 129. After `SIGKILL` the job goes on, since a killed process cannot stop it.
+- `--linear-rtol`, `--ksp-max-it`, `--omega-max`, `--continuation-step-max`,
+  `--profile` and `--output-preset` work as before. `--petsc-opt`,
+  `--force-c-baseline`, `--write-coordinate-bc-table` and `--refine-levels` belong
+  to the legacy backend and are refused.
+
+`petsc-ssr suite run` takes the same `--backend` and `--engine-prefix`. It runs the
+suite's rank counts with one thread, or the layouts given by repeated
+`--layout RxT`. PETSc logs requested in `[collect]` are listed as `not_collected`.
+
+In a notebook, set `BACKEND` and `LAYOUT` in the control cell.
+`PETSC_SSR_ENGINE_PREFIX` selects an installation. A case's `run.sh` reads the
+variables `BACKEND`, `MPI_RANKS` and `OMP_THREADS`.
+
+### Results
+
+The output directory has the files that reports and notebooks already read:
+`data/petsc_run.npz`, `data/run_info.json`, `data/summary.json`,
+`data/continuation_curve.csv` and `exports/final_solution.vtu`. The engine's own
+files are in `engine/`. A new run in the same directory replaces both; a run that
+fails, is cancelled or does not converge leaves no artifacts.
+
+- **Node order.** Fields are in the node order of the case mesh. Vertices are found
+  by their coordinates, which both programs read from the same mesh file. Every
+  other node is found by its mesh entity and its position on that entity, from
+  which the engine derives the stable node ids it stores. A node without a partner
+  is an error.
+- **Missing quantities.** The engine does not report the time of assembly, line
+  search, and the parts of a linear solve. They are `null` or absent, never zero;
+  `missing` in `data/resolved_run_manifest.json` lists them. The timing plot shows
+  this time under "other".
+- **Provenance.** The same manifest records the backend, the engine's source
+  revision, the catalog case, the layout, and the path of the differences file.
+
+### From Python
+
 ```python
 from petsc_ssr.engine import find_engine, prepare_run, translate_case
 
@@ -113,12 +168,11 @@ outcome = run.start(on_event=print)
 print(outcome.exit_code, outcome.status, outcome.result_directory)
 ```
 
-- Start Python once, without `mpiexec`. The layout `2x2` means 2 MPI ranks with
-  2 threads each. Inside an MPI job the call stops with an error.
 - `on_event` receives the engine's journal while it runs. The file is
   `run.journal_path`.
-- `exit_code` is the engine's own: 0 success, 2 invalid input, 3 missing
-  resources, 4 setup failure, 5 numerical failure, 6 cancelled, 70 internal error.
+- `petsc_ssr.engine.results.convert_run` writes the artifacts of a finished run.
+- Only the main thread can handle signals. Wrap `run.start` in
+  `petsc_ssr.backends.exit_on_termination()` if `SIGTERM` must stop the job.
 - A warning appears when the installed engine was built from another commit than
   the submodule's, or from modified sources.
 
@@ -136,6 +190,12 @@ make extension
 `.build/src/petsc-3.24.5`, or an installed `petsc4py`) and skips it otherwise.
 `PETSC_SSR_BUILD_LEGACY=0` always skips it, `1` requires it. `make extension`
 always requires PETSc.
+
+It runs inside the MPI job:
+
+```bash
+mpiexec -n 4 petsc-ssr run benchmarks/cases/2d-homogeneous-ssr/case.toml --backend legacy
+```
 
 ## Known differences between the backends
 

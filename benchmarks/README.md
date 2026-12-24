@@ -13,6 +13,8 @@ MPI_RANKS=4 benchmarks/tools/run_standalone_case.sh benchmarks/cases/2d-homogene
   --continuation-step-max 3
 ```
 
+This uses the default backend; `BACKEND=legacy` or `BACKEND=engine` selects one.
+
 Regenerate case documentation and notebooks:
 
 ```bash

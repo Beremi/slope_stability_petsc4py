@@ -46,15 +46,24 @@ petsc-ssr case dry-run benchmarks/cases/3d-heterogeneous-ssr-p4/case.toml \
   --output .local/tmp/3d-heterogeneous-ssr-p4-dry-run
 ```
 
-Run the case through the maintained PETSc/C engine:
+Run the case with the standalone C/PETSc engine, here with 8 MPI ranks of one
+thread. The engine starts its own MPI job, so do not use `mpiexec`:
 
 ```bash
 petsc-ssr run benchmarks/cases/3d-heterogeneous-ssr-p4/case.toml \
-  --output .local/tmp/3d-heterogeneous-ssr-p4-run
+  --layout 8x1 --output .local/tmp/3d-heterogeneous-ssr-p4-run
 ```
 
-Normal runs use the resolved profiles. `--force-c-baseline` is a debug escape
-hatch, not a benchmark default.
+[C/PETSc Engine Backend](engine-backend.md) tells how to build the engine. The
+Cython extension runs inside `mpiexec` instead:
+
+```bash
+mpiexec -n 8 petsc-ssr run benchmarks/cases/3d-heterogeneous-ssr-p4/case.toml \
+  --backend legacy --output .local/tmp/3d-heterogeneous-ssr-p4-legacy
+```
+
+Normal legacy runs use the resolved profiles. `--force-c-baseline` is a debug
+escape hatch, not a benchmark default.
 
 For repeated work, use suites:
 
