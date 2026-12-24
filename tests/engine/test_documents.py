@@ -194,7 +194,7 @@ def test_the_adapter_loads_neither_mpi4py_nor_petsc4py() -> None:
     code = (
         "import sys\n"
         "import petsc_ssr.engine\n"
-        "import petsc_ssr.engine.documents, petsc_ssr.engine.policies\n"
+        "import petsc_ssr.engine.documents, petsc_ssr.engine.launch, petsc_ssr.engine.policies\n"
         f"petsc_ssr.engine.translate_case({str(CASES['2d-luzec-ssr'])!r})\n"
         "print([n for n in ('mpi4py', 'petsc4py', 'petsc_ssr.native._core') if n in sys.modules])\n"
     )

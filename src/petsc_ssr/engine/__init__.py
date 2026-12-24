@@ -1,8 +1,8 @@
 """Adapter between this repository's cases and the standalone C/PETSc engine.
 
 ``documents`` translates a benchmark case into the engine's input documents,
-``policies`` translates solver and continuation profiles for them. Together they
-decide what the engine runs.  The names below load on first use.  Nothing in this
+``policies`` translates solver and continuation profiles, and ``launch`` runs
+the installed engine.  The names below load on first use.  Nothing in this
 package may import ``petsc4py`` or ``mpi4py``: the engine starts its own MPI job.
 """
 
@@ -18,9 +18,13 @@ _EXPORTS = {
     "EngineInput": "documents",
     "translate_case": "documents",
     "translate_asset": "documents",
+    "EngineInstallation": "launch",
+    "EngineRun": "launch",
+    "find_engine": "launch",
+    "prepare_run": "launch",
 }
 
-__all__ = [*_EXPORTS]
+__all__ = list(_EXPORTS)
 
 
 def __getattr__(name: str) -> Any:
