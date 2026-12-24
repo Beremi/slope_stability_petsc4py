@@ -44,5 +44,7 @@ Public model documentation lives in:
 - `docs/suite-runs.md`
 - `docs/local-32-testing.md`
 - `docs/hpc.md`
+- `docs/engine-backend.md`
+- `docs/engine-parity.md`
 - `docs/profiling.md`
 - `docs/architecture.md`

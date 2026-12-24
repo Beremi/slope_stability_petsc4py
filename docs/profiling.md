@@ -1,5 +1,8 @@
 # Profiling
 
+This page is about the legacy backend. The C engine writes no PETSc log; its
+timings are described in [C/PETSc Engine Backend](engine-backend.md#results).
+
 PETSc logging is the authoritative low-level performance source. Performance
 suites should collect `-log_view` and `-options_left`, and reports should treat
 timings as measured data rather than claims.

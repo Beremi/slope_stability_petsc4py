@@ -11,6 +11,35 @@ The case runner accepts a compact `case.toml` and writes case artifacts such as
 optional `data/seepage_boundary_labels.csv`, and
 `exports/final_solution.vtu` where applicable.
 
+`petsc-ssr run` solves a case with the C engine; `--backend legacy` selects the
+Cython extension. Both write the artifacts above. Some measurements exist only
+for the legacy backend: the time of assembly, line search, PMG and deflation
+parts, and PETSc logs. They are `null` or absent in engine results. See
+[C/PETSc Engine Backend](engine-backend.md#changes-for-existing-users) and, for the
+numerical differences, [Engine parity](engine-parity.md).
+
+## Stored notebook outputs
+
+The outputs stored in the notebooks (`simulation.ipynb` of 2 cases and
+`visualisation.ipynb` of 9) are results of the **legacy** backend at revision
+`c67128a`. The notebooks themselves now use the engine by default, so a new run
+gives slightly different numbers.
+
+The outputs will be replaced when the engine commit is final. This command solves
+every case at full length and writes the outputs into the notebooks:
+
+```bash
+export PYVISTA_OFF_SCREEN=true
+for simulation in benchmarks/cases/*/simulation.ipynb; do
+  .venv/bin/jupyter-execute --inplace --timeout=-1 \
+    "$simulation" "${simulation%simulation.ipynb}visualisation.ipynb"
+done
+```
+
+It needs the extra `notebooks`. Ranks come from the `mpi_ranks` entry of each
+`notebook.toml`; set `LAYOUT` in the control cell for threads. To check the
+notebooks without changing them, use `benchmarks/tools/execute_benchmark_notebooks.py`.
+
 ## Case TOML
 
 Case TOMLs describe the mathematical case:
@@ -131,7 +160,7 @@ PYTHONPATH=$PWD/src .venv/bin/python -m petsc_ssr.cli.main targets compare \
 ```
 
 `suite run` writes `logs/stdout.txt` for each run and, when `options_left`
-collection is enabled, derives `logs/options_left.txt` from that captured PETSc
+collection is enabled for a legacy run, derives `logs/options_left.txt` from that captured PETSc
 finalization output. It also writes `command.json` at the run root with the
 suite/run ids, concrete resource, launcher tokens, environment pins, sweep axes,
 resolved profile, command, and artifact paths used for that run.

@@ -15,5 +15,8 @@ PYTHONPATH=$PWD/src .venv/bin/python -m petsc_ssr.cli.main mesh-only \
   benchmarks/cases/3d-heterogeneous-ssr-p4/case.toml
 ```
 
-Long performance checks compare 32-rank and 64-rank L1 runs against the targets
+The two `make` commands need the legacy backend. [Engine parity](engine-parity.md)
+has the checks of the C engine.
+
+Long performance checks of the legacy backend compare 32-rank and 64-rank L1 runs against the targets
 in `benchmarks/targets/`.

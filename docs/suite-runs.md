@@ -47,7 +47,9 @@ PYTHONPATH=$PWD/src .venv/bin/python -m petsc_ssr.cli.main suite expand \
 through the same expansion path as manifest generation, and reports the planned
 run count without writing files.
 
-Run or dry-run a suite:
+Run or dry-run a suite. It uses the C engine; `--backend legacy` selects the Cython
+extension, which alone can collect PETSc logs and be compared with the committed
+targets:
 
 ```bash
 PYTHONPATH=$PWD/src .venv/bin/python -m petsc_ssr.cli.main suite run \

@@ -1,7 +1,7 @@
 # Karolina Runner
 
 This harness runs the self-contained PETSc SSR engine on Karolina. It defaults
-to the maintained baseline profile and writes all artifacts into the chosen
+to the maintained baseline profile, uses the legacy backend under `srun`, and writes all artifacts into the chosen
 `RUN_ROOT`.
 
 Default login reminder:

@@ -31,14 +31,21 @@ git clone --recurse-submodules https://github.com/Beremi/slope_stability_petsc4p
 git submodule update --init extern/slope_stability_petsc
 ```
 
-While the pin is provisional, both commands need the URL of a repository that
-has the commit. Give it for one command, never in `.gitmodules`:
+While the pin is provisional, take the commit from a repository that has it. Give
+its location for one command, never in `.gitmodules`:
 
 ```bash
+git submodule init extern/slope_stability_petsc
 git -c protocol.file.allow=always \
     -c submodule.extern/slope_stability_petsc.url=/path/to/engine-repository \
-    submodule update --init extern/slope_stability_petsc
+    submodule update extern/slope_stability_petsc
 ```
+
+`git submodule status` must print the commit without a leading `-`. The minus means
+that the submodule's URL is not registered in the git configuration; the files can
+still be complete. It appears when both steps are joined as
+`git -c submodule.….url=… submodule update --init`, because git then takes the URL of
+the command line for the registered one. `git submodule init` repairs it.
 
 ## Python environment
 
@@ -122,6 +129,8 @@ petsc-ssr run benchmarks/cases/2d-homogeneous-ssr/case.toml \
   of a successful run cannot be converted.
 - Ctrl-C, `SIGTERM` and `SIGHUP` stop the MPI job; the exit code is then 130, 143
   or 129. After `SIGKILL` the job goes on, since a killed process cannot stop it.
+- Two runs at the same time are bound to the same cores and become very slow.
+  [HPC](hpc.md#choose-the-backend) shows how to separate them.
 - `--linear-rtol`, `--ksp-max-it`, `--omega-max`, `--continuation-step-max`,
   `--profile` and `--output-preset` work as before. `--petsc-opt`,
   `--force-c-baseline`, `--write-coordinate-bc-table` and `--refine-levels` belong
@@ -197,6 +206,47 @@ It runs inside the MPI job:
 mpiexec -n 4 petsc-ssr run benchmarks/cases/2d-homogeneous-ssr/case.toml --backend legacy
 ```
 
+## Changes for existing users
+
+`petsc-ssr run`, `petsc-ssr suite`, `run.sh` and the notebooks used the Cython
+extension before. To keep that, add `--backend legacy`, or set `BACKEND=legacy` for
+`run.sh` and `BACKEND = "legacy"` in a notebook.
+
+| Before | Now, with the engine |
+| --- | --- |
+| `mpiexec -n 8 petsc-ssr run case.toml` | `petsc-ssr run case.toml --layout 8x1`; under `mpiexec` or `srun` exit code 2 |
+| Python 3.10 | Python 3.12 and the package `slope-stability` from the submodule |
+| `pip install .` installed `mpi4py` and `petsc4py` | they are in the extra `legacy` |
+| `make` | builds the legacy extension as before; `make engine` builds the engine |
+| `data/summary.json` with the complete time split | total, continuation, step and linear-solve time; the rest is `null` |
+| `logs/petsc_log.txt`, `options_view.txt`, `options_left.txt` | not written; `targets compare` cannot pass |
+| `python -m petsc_ssr.runners.run_case_from_config` | unchanged, always the legacy backend |
+
+**Refused**, with an error that names the setting:
+
+- the options `--petsc-opt`, `--force-c-baseline`, `--write-coordinate-bc-table`,
+  `--refine-levels`, and the variable `PETSC_OPTIONS`;
+- the solver profiles `direct-debug` and `gamg-p1-baseline`; all other committed
+  profiles are accepted;
+- `[petsc].extra` and unknown entries of a PETSc options file;
+- `[mesh].element = "P3"` and `[geometry].quadrature_rule`;
+- direct SSR continuation, a changed `lambda_ell`, and `step_max` above 128;
+- mesh assets with curved boundaries, tractions, prescribed fluxes, or nonzero
+  prescribed displacements;
+- suites with `refine_levels` or a launcher other than `mpiexec`.
+
+**Different numbers.** Limit-load factors and the results of the Franz dam, Luzec,
+Sloan 2013 and COMSOL seepage cases change, because the legacy backend solves these
+wrongly; see [below](#known-differences-between-the-backends). In the other cases
+factors differ by up to 0.6 %, and iteration counts and times much
+more: the engine has its own solver settings, quadrature and stopping rules. A run
+can also end at another state than before. [Engine parity](engine-parity.md) lists
+the measured differences. Compare factors at equal work, not the last states.
+
+**Units.** The engine receives internal units only (kPa, kN/m³, m, m/s, degree, 1).
+The adapter converts, so nothing changes in case files; the unit names in
+`meshes/*/definition.py` now matter. A wrong name gives a wrong conversion.
+
 ## Known differences between the backends
 
 `case.differences` lists them for one case.
@@ -213,10 +263,18 @@ reviewed list for all benchmark cases; a test fails when the two disagree.
 - **Units.** The engine receives kPa, kN/m³, m, m/s, degree and 1 only. The asset
   definitions already use these units, with one exception: the Luzec conductivities
   are in m/day. `conductivity_unit` in `meshes/2d_luzec/definition.py` says so and
-  the adapter converts them. The legacy solver uses the numbers as they are, which
-  changes fluxes but neither pressure nor factor.
-- **CASE-010.** The legacy solver applies seepage forces and a weight that depends
-  on saturation, and so does the adapter. The engine's catalog applies the weight only.
+  the adapter converts them. The legacy solver ignores conductivities
+  altogether; see below.
+- **CASE-010.** The case file asks for seepage forces and a weight that depends on
+  saturation, and the adapter does so. The engine's catalog applies the weight only.
+- **Errors of the legacy backend**, found by the comparison in
+  [Engine parity](engine-parity.md). They are not corrected here:
+  - limit-load cases (`*-ll`) are solved as direct strength reduction;
+  - the seepage solver ignores the conductivities, which matters where materials
+    differ (Franz dam, Luzec);
+  - the seepage iteration of `2d-sloan2013-seepage` does not converge;
+  - meshes in which a point group and a volume have the same tag get additional
+    supports inside that volume (`3d_hetero_seepage_transition`).
 - **CASE-015.** The case file `3d-homogeneous-seepage-ssr-concave` of this
   repository uses the mesh asset `3d_hetero_seepage_transition`; the engine's catalog
   defines CASE-015 on `3d_homo_slope`. The two results must not be compared until

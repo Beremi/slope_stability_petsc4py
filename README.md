@@ -1,19 +1,29 @@
 # PETSc SSR Engine
 
-`petsc-ssr` is a self-contained PETSc/DMPlex slope-stability
-engine. Python owns compact case TOMLs, benchmark metadata, launch commands, and
-notebook/reporting helpers. C/PETSc owns distributed meshes, matrices, vectors,
-assembly, PMG, deflation, Krylov solves, Newton iterations, continuation, and
-profiling.
+`petsc-ssr` solves slope-stability problems with C/PETSc. Python owns compact
+case TOMLs, benchmark metadata, launch commands, and notebook/reporting helpers.
+The C code owns distributed meshes, assembly, PMG, deflation, Krylov solves,
+Newton iterations and continuation.
 
-The maintained benchmark path is the full-C PETSc implementation reached through
-`petsc-ssr run`.
+Two solvers run the same case files:
+
+| `--backend` | Solver | Started as |
+| --- | --- | --- |
+| `engine` (default) | standalone executable from the submodule `extern/slope_stability_petsc` | `petsc-ssr run case.toml --layout 4x2`, without `mpiexec` |
+| `legacy` | Cython extension `petsc_ssr.native._core` of this repository | `mpiexec -n 8 petsc-ssr run case.toml --backend legacy` |
+
+If you used this repository before the engine became the default, read
+[Changes for existing users](docs/engine-backend.md#changes-for-existing-users).
+[Engine parity](docs/engine-parity.md) gives the measured differences between
+the two solvers.
 
 ## Layout
 
 - `src/petsc_ssr/`: importable Python package, CLI, case schema, and helpers.
 - `src/petsc_ssr/runtime/`: lightweight run-environment and artifact readers.
-- `src/petsc_ssr/native/`: Cython extension and subsystem-organized C runtime.
+- `src/petsc_ssr/engine/`: adapter to the C engine: case translation, launch, results.
+- `src/petsc_ssr/native/`: legacy backend: Cython extension and its C runtime.
+- `extern/slope_stability_petsc/`: the C engine, a git submodule.
 - `meshes/`: canonical mesh assets and mesh definition modules.
 - `benchmarks/cases/`: runnable case TOML folders and generated notebooks.
 - `benchmarks/suites/`: local/HPC sweep definitions.
@@ -33,29 +43,43 @@ See [docs/layout.md](docs/layout.md) and
 
 ## Build
 
-Minimal HPC/runtime install keeps plotting, notebooks, mesh conversion/HDF5 mesh
-readers, and seepage-only Python solvers out of the base environment:
+The engine backend needs Python 3.12 or newer, PETSc 3.24 with parallel HDF5,
+Open MPI, CMake and Ninja. [C/PETSc Engine Backend](docs/engine-backend.md) has the
+details and the state of the pinned engine commit.
 
 ```bash
-pip install .
-pip install .[mesh]
-pip install .[reports]
-pip install .[seepage]
-pip install .[notebooks]
-pip install .[dev]
+git submodule update --init extern/slope_stability_petsc
+python3.12 -m venv .venv
+.venv/bin/pip install -e ".[dev]" ./extern/slope_stability_petsc/python
+export PKG_CONFIG_PATH=/path/to/petsc/lib/pkgconfig
+make engine
+.venv/bin/petsc-ssr doctor
 ```
+
+Plotting, notebooks, mesh readers and Python seepage solvers are extras: `mesh`,
+`hdf5`, `reports`, `seepage`, `notebooks`.
+
+The legacy backend is optional; it accepts Python 3.10 and needs `mpi4py` and
+`petsc4py`:
 
 ```bash
-PETSC_DIR=$PWD/.build/src/petsc-3.24.5 \
-PETSC_ARCH=linux-c-opt \
-make
+export PETSC_DIR=$PWD/.build/src/petsc-3.24.5 PETSC_ARCH=linux-c-opt
+.venv/bin/pip install -e ".[legacy]"
+make extension
 ```
 
-The build creates `petsc_ssr.native._core` in-place under `src/`.
+`make` without a target still builds the legacy extension, in place under `src/`.
 
 ## Run
 
-Tiny smoke solve:
+One case with 4 MPI ranks of 2 OpenMP threads. The engine starts its own MPI job:
+
+```bash
+.venv/bin/petsc-ssr run benchmarks/cases/2d-homogeneous-ssr/case.toml \
+  --layout 4x2 --output .local/homogeneous
+```
+
+Tiny smoke solve of the legacy extension:
 
 ```bash
 PETSC_DIR=$PWD/.build/src/petsc-3.24.5 \
@@ -63,18 +87,18 @@ PETSC_ARCH=linux-c-opt \
 make smoke
 ```
 
-Local L1 benchmark:
+Local L1 benchmark of the legacy backend, for which the targets were recorded:
 
 ```bash
 RANKS=32 ./tools/run_local_l1_benchmark.sh
 ```
 
-Case TOML runner:
+Three steps of a large case (a smoke run, not a result):
 
 ```bash
 PYTHONPATH=$PWD/src .venv/bin/python -m petsc_ssr.cli.main run \
   benchmarks/cases/3d-heterogeneous-ssr-p4/case.toml \
-  --output .local/tmp/3d-heterogeneous-ssr-p4 \
+  --layout 8x2 --output .local/tmp/3d-heterogeneous-ssr-p4 \
   --continuation-step-max 3
 ```
 
@@ -146,8 +170,7 @@ cd cluster/karolina
 NODE_COUNTS="1 2" TIME_LIMIT=00:30:00 ./submit_scaling.sh
 ```
 
-Use Karolina for these jobs. The scripts default to the maintained full-C
-baseline profile.
+Use Karolina for these jobs. The scripts run the legacy backend under `srun`.
 
 ## Validation
 
@@ -155,12 +178,15 @@ The normal cleanup gate is:
 
 ```bash
 python -m compileall -q src tools benchmarks/tools
-python -m pytest tests/config tests/benchmark -q
+python -m pytest -q
 PYTHONPATH=$PWD/src python -m petsc_ssr.cli.main benchmark init --check
 bash -n tools/*.sh benchmarks/tools/*.sh cluster/karolina/*.sh cluster/karolina/*.sbatch
 PETSC_DIR=$PWD/.build/src/petsc-3.24.5 PETSC_ARCH=linux-c-opt make
 PETSC_DIR=$PWD/.build/src/petsc-3.24.5 PETSC_ARCH=linux-c-opt make smoke
 ```
 
-Performance targets for the maintained L1 baseline are stored in
+`pytest` needs neither solver. Tests that need one skip and name what is missing;
+[Engine parity](docs/engine-parity.md#run-the-comparison) tells how to run them.
+
+Performance targets for the legacy L1 baseline are stored in
 `benchmarks/targets/`.
