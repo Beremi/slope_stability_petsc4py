@@ -458,18 +458,8 @@ def _map_pressure_to_case_order(pressure: np.ndarray, dof_coords: np.ndarray, co
 
 def _build_case_hydro_arrays(translation: HydroCaseTranslation, pressure: np.ndarray, dof_coords_csv: Path) -> dict[str, np.ndarray]:
     ensure_engine_imports()
-    from petsc_ssr.problem_asset_runtime import (
-        build_mesh_for_resolved_asset,
-        build_seepage_boundary_for_resolved_asset,
-        load_seepage_problem_spec,
-    )
-    from petsc_ssr.seepage.flow import (
-        _finalize_seepage_outputs,
-        assemble_auxiliary_matrices,
-        heter_conduct,
-        penalty_parameters_2d,
-        penalty_parameters_3d,
-    )
+    from petsc_ssr.postprocess.hydro_fields import build_seepage_case_arrays
+    from petsc_ssr.problem_asset_runtime import build_mesh_for_resolved_asset
 
     resolved = translation.resolved
     if resolved is None:
@@ -477,36 +467,20 @@ def _build_case_hydro_arrays(translation: HydroCaseTranslation, pressure: np.nda
     built = build_mesh_for_resolved_asset(resolved, elem_type=translation.elem_type)
     coord = np.asarray(built.coord, dtype=np.float64)
     elem = np.asarray(built.elem, dtype=np.int64)
-    surf = np.asarray(built.surf, dtype=np.int64)
-    boundary_labels = np.asarray(getattr(built, "boundary_labels", np.empty(0, dtype=np.int64)), dtype=np.int64)
-    seepage_spec = load_seepage_problem_spec(resolved)
-    grho = float(seepage_spec.seepage.water_unit_weight)
-    q_w, pw_d = build_seepage_boundary_for_resolved_asset(resolved, coord, surf, boundary_labels, grho=grho)
     dof_coords = _read_dof_coords_csv(dof_coords_csv)
     pw, map_error = _map_pressure_to_case_order(pressure, dof_coords, coord)
-    assembly = assemble_auxiliary_matrices(coord, elem, translation.elem_type)
-    eps = penalty_parameters_2d(coord, elem) if int(resolved.dimension) == 2 else penalty_parameters_3d(coord, elem)
-    _, grad_p, mater_sat = _finalize_seepage_outputs(assembly, pw, eps)
-    material_id = np.asarray(getattr(built, "material_id", np.zeros(elem.shape[1], dtype=np.int64)), dtype=np.int64)
-    conductivity = np.asarray(seepage_spec.conductivity, dtype=np.float64).ravel()
-    required = int(material_id.max()) + 1 if material_id.size else 1
-    if conductivity.size == 1 and required > 1:
-        conductivity = np.repeat(conductivity, required)
-    conduct0 = heter_conduct(material_id, int(assembly.n_q), conductivity)
-    return {
-        "coord": coord,
-        "elem": elem,
-        "surf": surf,
-        "material_identifier": material_id,
-        "q_w": np.asarray(q_w, dtype=bool),
-        "pw_d": np.asarray(pw_d, dtype=np.float64),
-        "conduct0": np.asarray(conduct0, dtype=np.float64),
-        "pw": np.asarray(pw, dtype=np.float64),
-        "pressure": np.asarray(pw, dtype=np.float64),
-        "grad_p": np.asarray(grad_p, dtype=np.float64),
-        "mater_sat": np.asarray(mater_sat, dtype=bool),
-        "dof_map_max_error": np.asarray([map_error], dtype=np.float64),
-    }
+    arrays = build_seepage_case_arrays(
+        resolved,
+        elem_type=translation.elem_type,
+        coord=coord,
+        elem=elem,
+        surf=np.asarray(built.surf, dtype=np.int64),
+        material_id=np.asarray(getattr(built, "material_id", np.zeros(elem.shape[1], dtype=np.int64)), dtype=np.int64),
+        boundary_labels=np.asarray(getattr(built, "boundary_labels", np.empty(0, dtype=np.int64)), dtype=np.int64),
+        pressure=pw,
+    )
+    arrays["dof_map_max_error"] = np.asarray([map_error], dtype=np.float64)
+    return arrays
 
 
 def run_hydro_case(translation: HydroCaseTranslation, output_dir: str | Path) -> EngineRunResult:
