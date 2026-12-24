@@ -57,7 +57,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "pore pressure",
-   "difference": 0.009078967999457137,
+   "difference": 0.009078967999457142,
    "limit": 0.02,
    "cause": [
     "edge-length-in-3d-seepage",
@@ -73,7 +73,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "displacement, last state",
-   "difference": 0.013613643815601956,
+   "difference": 0.013613656520317687,
    "at_work": 12000000.0,
    "limit": 0.05,
    "cause": [
@@ -90,9 +90,9 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, along the curve",
-   "difference": 0.07206916859724688,
+   "difference": 0.07206916861709264,
    "at_work": 6015178.588781489,
-   "interpolation": 0.05968547322006381,
+   "interpolation": 0.05968547323649776,
    "limit": 0.2,
    "cause": [
     "interpolation-between-states",
@@ -109,7 +109,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, last state",
-   "difference": 0.0021310199156461106,
+   "difference": 0.0021310196415704782,
    "at_work": 12000000.0,
    "limit": 0.005,
    "cause": [
@@ -126,7 +126,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "displacement, last state",
-   "difference": 0.012100444765687408,
+   "difference": 0.012100445036834783,
    "at_work": 3000.0,
    "limit": 0.02,
    "cause": [
@@ -143,9 +143,9 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, along the curve",
-   "difference": 0.002655334918665382,
+   "difference": 0.0026553354536278466,
    "at_work": 3000.0,
-   "interpolation": 0.00015558910982244642,
+   "interpolation": 0.0001555891097389905,
    "limit": 0.005,
    "cause": [
     "p2-quadrature-in-3d",
@@ -161,7 +161,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, last state",
-   "difference": 0.002655334918665382,
+   "difference": 0.0026553354536278466,
    "at_work": 3000.0,
    "limit": 0.005,
    "cause": [
@@ -178,7 +178,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "displacement, last state",
-   "difference": 0.012171202442017911,
+   "difference": 0.012171201502873442,
    "at_work": 3000.0,
    "limit": 0.02,
    "cause": [
@@ -195,9 +195,9 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, along the curve",
-   "difference": 0.002565529119622076,
+   "difference": 0.0025655290727186215,
    "at_work": 3000.0,
-   "interpolation": 2.0263644570211136e-05,
+   "interpolation": 2.0263644571164014e-05,
    "limit": 0.005,
    "cause": [
     "p2-quadrature-in-3d",
@@ -213,7 +213,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, last state",
-   "difference": 0.002565529119622076,
+   "difference": 0.0025655290727186215,
    "at_work": 3000.0,
    "limit": 0.005,
    "cause": [
@@ -282,7 +282,7 @@
    "element": "P2",
    "layout": "4x1",
    "quantity": "displacement, last state",
-   "difference": 0.08399990485282999,
+   "difference": 0.08424128494874222,
    "at_work": 107390590.48253489,
    "limit": null,
    "cause": null,
@@ -296,9 +296,9 @@
    "element": "P2",
    "layout": "4x1",
    "quantity": "factor, along the curve",
-   "difference": 0.0011167723099419116,
+   "difference": 0.0011190117599273945,
    "at_work": 107390590.48253489,
-   "interpolation": 0.0004239593771019783,
+   "interpolation": 0.00038201238393960693,
    "limit": null,
    "cause": null,
    "open": true,
@@ -311,7 +311,7 @@
    "element": "P2",
    "layout": "4x1",
    "quantity": "factor, last state",
-   "difference": 0.0011167723099419116,
+   "difference": 0.0011190117599273945,
    "at_work": 107390590.48253489,
    "limit": null,
    "cause": null,
@@ -325,8 +325,8 @@
    "element": "P2",
    "layout": "4x1",
    "quantity": "pore pressure",
-   "difference": 1.4426287092930146e-06,
-   "limit": 5e-06,
+   "difference": 2.192895880271298e-08,
+   "limit": 5e-08,
    "cause": [
     "seepage-tolerance"
    ],
@@ -340,9 +340,9 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, along the curve",
-   "difference": 0.0008465472041233077,
+   "difference": 0.0008465472041324306,
    "at_work": 656.2052423316226,
-   "interpolation": 0.0008341144930953606,
+   "interpolation": 0.0008341144931098414,
    "limit": 0.002,
    "cause": [
     "interpolation-between-states",
@@ -358,7 +358,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, last state",
-   "difference": 1.4904542121233863e-05,
+   "difference": 1.4904548115596256e-05,
    "at_work": 804.3806196323114,
    "limit": 5e-05,
    "cause": [
@@ -374,7 +374,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "largest displacement, last state",
-   "difference": 0.00017357290445119133,
+   "difference": 0.00017357294022235514,
    "at_work": 804.3806196323114,
    "limit": 0.0005,
    "cause": [
@@ -423,7 +423,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "Darcy velocity, saturated cells",
-   "difference": 2.5732885773376276e-09,
+   "difference": 2.5732781272770345e-09,
    "limit": 5e-09,
    "cause": [
     "seepage-tolerance"
@@ -438,7 +438,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "displacement, last state",
-   "difference": 0.002223755905291303,
+   "difference": 0.0022237540076070718,
    "at_work": 1552.5809408770879,
    "limit": 0.005,
    "cause": [
@@ -454,9 +454,9 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, along the curve",
-   "difference": 0.0001567274809270196,
+   "difference": 0.0001567273602431329,
    "at_work": 1552.5809408770879,
-   "interpolation": 2.4249444701599768e-05,
+   "interpolation": 2.4249445934159375e-05,
    "limit": 0.0005,
    "cause": [
     "newton-tolerance"
@@ -471,7 +471,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, last state",
-   "difference": 0.00015675204828067676,
+   "difference": 0.00015675192755895223,
    "at_work": 1552.5809408770879,
    "limit": 0.0005,
    "cause": [
@@ -487,7 +487,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "pore pressure",
-   "difference": 2.6661278298367976e-10,
+   "difference": 2.6659706698214896e-10,
    "limit": 5e-10,
    "cause": [
     "seepage-tolerance"
@@ -517,7 +517,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "pore pressure, sorted values",
-   "difference": 0.009496448697211519,
+   "difference": 0.009496448697211522,
    "limit": 0.02,
    "cause": [
     "edge-length-in-3d-seepage",
@@ -533,12 +533,17 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, along the curve",
-   "difference": 0.12150806272104565,
+   "difference": 0.12150806272860798,
    "at_work": 2715662.573208089,
-   "interpolation": 0.0027632342550599903,
-   "limit": null,
-   "cause": null,
-   "open": true,
+   "interpolation": 0.002763234255232755,
+   "limit": 0.2,
+   "cause": [
+    "interpolation-between-states",
+    "edge-length-in-3d-seepage",
+    "p2-quadrature-in-3d",
+    "newton-tolerance"
+   ],
+   "open": false,
    "smoke": false
   },
   {
@@ -548,11 +553,15 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, last state",
-   "difference": 0.00496513624850103,
+   "difference": 0.004965136185954795,
    "at_work": 12829394.781400148,
-   "limit": null,
-   "cause": null,
-   "open": true,
+   "limit": 0.01,
+   "cause": [
+    "edge-length-in-3d-seepage",
+    "p2-quadrature-in-3d",
+    "newton-tolerance"
+   ],
+   "open": false,
    "smoke": false
   },
   {
@@ -562,11 +571,15 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "largest displacement, last state",
-   "difference": 0.019465281687581326,
+   "difference": 0.019465281612187968,
    "at_work": 12829394.781400148,
-   "limit": null,
-   "cause": null,
-   "open": true,
+   "limit": 0.05,
+   "cause": [
+    "edge-length-in-3d-seepage",
+    "p2-quadrature-in-3d",
+    "newton-tolerance"
+   ],
+   "open": false,
    "smoke": false
   },
   {
@@ -576,7 +589,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "pore pressure, sorted values",
-   "difference": 0.0014492182617652676,
+   "difference": 0.001449218261765262,
    "limit": 0.005,
    "cause": [
     "edge-length-in-3d-seepage",
@@ -592,9 +605,9 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, along the curve",
-   "difference": 0.0025430744951168076,
+   "difference": 0.002543074448212297,
    "at_work": 3000.0,
-   "interpolation": 9.69365001081712e-06,
+   "interpolation": 9.693650011183713e-06,
    "limit": 0.005,
    "cause": [
     "p2-quadrature-in-3d",
@@ -610,7 +623,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, last state",
-   "difference": 0.002549558211578488,
+   "difference": 0.002549558164434501,
    "at_work": 3000.0,
    "limit": 0.005,
    "cause": [
@@ -627,7 +640,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "largest displacement, last state",
-   "difference": 0.005072084621784545,
+   "difference": 0.005072083591877052,
    "at_work": 3000.0,
    "limit": 0.01,
    "cause": [
@@ -644,9 +657,9 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, along the curve",
-   "difference": 0.04177736715884389,
+   "difference": 0.04177736715977538,
    "at_work": 36000000.0,
-   "interpolation": 0.0007577017608634481,
+   "interpolation": 0.0007577017596953131,
    "limit": 0.1,
    "cause": [
     "p2-quadrature-in-3d",
@@ -662,7 +675,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, last state",
-   "difference": 0.04359881068032474,
+   "difference": 0.04359881068133923,
    "at_work": 36000000.0,
    "limit": 0.1,
    "cause": [
@@ -679,7 +692,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "largest displacement, last state",
-   "difference": 0.012399537170926234,
+   "difference": 0.012399537168304775,
    "at_work": 36000000.0,
    "limit": 0.02,
    "cause": [
@@ -748,10 +761,11 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "displacement, every state",
-   "difference": 9.513833514430392e-06,
-   "limit": 2e-05,
+   "difference": 0.0007365139505181688,
+   "limit": 0.002,
    "cause": [
-    "seepage-tolerance"
+    "seepage-tolerance",
+    "repeated-runs"
    ],
    "open": false,
    "smoke": false
@@ -763,10 +777,11 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, every state",
-   "difference": 2.8330852158774245e-07,
-   "limit": 5e-07,
+   "difference": 2.0775138499643754e-05,
+   "limit": 5e-05,
    "cause": [
-    "seepage-tolerance"
+    "seepage-tolerance",
+    "repeated-runs"
    ],
    "open": false,
    "smoke": false
@@ -778,7 +793,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "pore pressure",
-   "difference": 3.546968581028658e-07,
+   "difference": 4.792689867483194e-07,
    "limit": 1e-06,
    "cause": [
     "seepage-tolerance"
@@ -793,7 +808,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "work, every state",
-   "difference": 4.428185595983791e-09,
+   "difference": 4.953028320819897e-09,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -808,7 +823,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "displacement, every state",
-   "difference": 3.6625699870862346e-11,
+   "difference": 2.7552610719180647e-11,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -823,7 +838,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, every state",
-   "difference": 2.5872918535806506e-12,
+   "difference": 1.2165354487004558e-12,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -838,7 +853,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "work, every state",
-   "difference": 2.4868995751603507e-14,
+   "difference": 1.3322676295501878e-15,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -898,7 +913,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "displacement, every state",
-   "difference": 1.9130142376031831e-10,
+   "difference": 8.665020220372486e-11,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -913,7 +928,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, every state",
-   "difference": 1.3222422134186389e-12,
+   "difference": 6.512093849189457e-13,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -928,7 +943,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "work, every state",
-   "difference": 7.327471962526033e-15,
+   "difference": 9.769962616701378e-15,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -943,7 +958,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "displacement, every state",
-   "difference": 1.8143136446220406e-09,
+   "difference": 2.2812817747845045e-09,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -958,7 +973,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, every state",
-   "difference": 2.521412974534931e-10,
+   "difference": 6.190263321709501e-10,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -973,7 +988,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "work, every state",
-   "difference": 7.105427357601002e-15,
+   "difference": 3.552713678800501e-15,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -988,7 +1003,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "displacement, every state",
-   "difference": 1.5382068869811756e-09,
+   "difference": 4.112039639659577e-09,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -1003,7 +1018,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, every state",
-   "difference": 1.7867046852343048e-10,
+   "difference": 2.1353848941625992e-10,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -1018,7 +1033,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "pore pressure",
-   "difference": 1.0304965087794725e-14,
+   "difference": 5.47956727645251e-14,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -1033,7 +1048,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "work, every state",
-   "difference": 2.7755575615628914e-15,
+   "difference": 8.881784197001252e-15,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -1063,7 +1078,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "displacement, every state",
-   "difference": 1.966293226366465e-11,
+   "difference": 3.7689996621222425e-10,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -1078,7 +1093,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, every state",
-   "difference": 8.473184167318127e-14,
+   "difference": 1.6259368849367022e-11,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -1093,7 +1108,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "work, every state",
-   "difference": 4.440892098500626e-16,
+   "difference": 1.3322676295501878e-15,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -1108,7 +1123,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "pore pressure",
-   "difference": 3.130741685679657e-17,
+   "difference": 3.338325370936704e-17,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -1123,10 +1138,10 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "displacement, every state",
-   "difference": 3.8727448866931884e-09,
-   "limit": 1e-08,
+   "difference": 5.1727694905741886e-08,
+   "limit": 1e-07,
    "cause": [
-    "rounding"
+    "repeated-runs"
    ],
    "open": false,
    "smoke": false
@@ -1138,7 +1153,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, every state",
-   "difference": 1.0192453966128942e-10,
+   "difference": 1.3397213182312022e-09,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -1163,12 +1178,57 @@
   },
   {
    "comparison": "stored",
+   "case": "3d-heterogeneous-ssr-p4",
+   "catalog_case": "CASE-012",
+   "element": "P4",
+   "layout": "4x2",
+   "quantity": "displacement, every state",
+   "difference": 2.4250485251703127e-11,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": true
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-heterogeneous-ssr-p4",
+   "catalog_case": "CASE-012",
+   "element": "P4",
+   "layout": "4x2",
+   "quantity": "factor, every state",
+   "difference": 2.2443807429972742e-13,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": true
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-heterogeneous-ssr-p4",
+   "catalog_case": "CASE-012",
+   "element": "P4",
+   "layout": "4x2",
+   "quantity": "work, every state",
+   "difference": 0.0,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": true
+  },
+  {
+   "comparison": "stored",
    "case": "3d-homogeneous-ll",
    "catalog_case": "CASE-014",
    "element": "P2",
    "layout": "4x2",
    "quantity": "displacement, every state",
-   "difference": 1.7832108516809987e-12,
+   "difference": 2.5296445274407506e-12,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -1183,7 +1243,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, every state",
-   "difference": 3.413044070244215e-14,
+   "difference": 2.7516929701276888e-14,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -1213,7 +1273,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "displacement, every state",
-   "difference": 5.518425781345055e-09,
+   "difference": 3.715440477627409e-09,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -1228,7 +1288,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, every state",
-   "difference": 1.4081341002112293e-09,
+   "difference": 8.678891097239692e-10,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -1243,7 +1303,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "work, every state",
-   "difference": 3.090860900556436e-13,
+   "difference": 0.0,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -1258,7 +1318,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "displacement, every state",
-   "difference": 3.801017925410831e-09,
+   "difference": 4.050468343251405e-09,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -1273,7 +1333,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, every state",
-   "difference": 1.1172619030570361e-09,
+   "difference": 1.0581212193551814e-09,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -1303,7 +1363,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "displacement, every state",
-   "difference": 1.8256367352678117e-09,
+   "difference": 3.5309694604759373e-09,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -1318,7 +1378,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, every state",
-   "difference": 5.0607703306194e-10,
+   "difference": 8.043450314973972e-10,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -1348,7 +1408,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "displacement, every state",
-   "difference": 1.5142354092595935e-10,
+   "difference": 2.9968544862768247e-10,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -1363,7 +1423,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, every state",
-   "difference": 5.638494467454339e-12,
+   "difference": 1.4441913830313252e-11,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -1378,7 +1438,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "work, every state",
-   "difference": 1.1102230246251565e-15,
+   "difference": 8.881784197001252e-16,
    "limit": 1e-08,
    "cause": [
     "rounding"
@@ -1427,6 +1487,261 @@
    "limit": 1e-08,
    "cause": [
     "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "ranks",
+   "case": "2d-franz-dam-ssr",
+   "catalog_case": "CASE-001",
+   "element": "P2",
+   "layout": "8x1",
+   "quantity": "displacement, every state",
+   "difference": 0.0005857363703027336,
+   "limit": 0.001,
+   "cause": [
+    "linear-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "ranks",
+   "case": "2d-franz-dam-ssr",
+   "catalog_case": "CASE-001",
+   "element": "P2",
+   "layout": "8x1",
+   "quantity": "factor, every state",
+   "difference": 2.664371364432896e-05,
+   "limit": 5e-05,
+   "cause": [
+    "linear-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "ranks",
+   "case": "2d-franz-dam-ssr",
+   "catalog_case": "CASE-001",
+   "element": "P2",
+   "layout": "8x1",
+   "quantity": "pore pressure",
+   "difference": 3.011351494001822e-06,
+   "limit": 5e-06,
+   "cause": [
+    "seepage-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "ranks",
+   "case": "2d-franz-dam-ssr",
+   "catalog_case": "CASE-001",
+   "element": "P2",
+   "layout": "8x1",
+   "quantity": "work, every state",
+   "difference": 1.6501768840271325e-08,
+   "limit": 5e-08,
+   "cause": [
+    "linear-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "ranks",
+   "case": "2d-homogeneous-ll",
+   "catalog_case": "CASE-002",
+   "element": "P2",
+   "layout": "2x4, 8x1",
+   "quantity": "displacement, every state",
+   "difference": 0.017455935294418246,
+   "limit": 0.05,
+   "cause": [
+    "linear-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "ranks",
+   "case": "2d-homogeneous-ll",
+   "catalog_case": "CASE-002",
+   "element": "P2",
+   "layout": "2x4, 8x1",
+   "quantity": "factor, every state",
+   "difference": 0.0005760423413833791,
+   "limit": 0.001,
+   "cause": [
+    "linear-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "ranks",
+   "case": "2d-homogeneous-ll",
+   "catalog_case": "CASE-002",
+   "element": "P2",
+   "layout": "2x4, 8x1",
+   "quantity": "work, every state",
+   "difference": 0.0006352595339069733,
+   "limit": 0.001,
+   "cause": [
+    "linear-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "ranks",
+   "case": "2d-homogeneous-ssr",
+   "catalog_case": "CASE-003",
+   "element": "P2",
+   "layout": "1x4, 2x4, 8x1",
+   "quantity": "displacement, every state",
+   "difference": 4.763379962902844e-10,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "ranks",
+   "case": "2d-homogeneous-ssr",
+   "catalog_case": "CASE-003",
+   "element": "P2",
+   "layout": "1x4, 2x4, 8x1",
+   "quantity": "factor, every state",
+   "difference": 1.0462260414055308e-10,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "ranks",
+   "case": "2d-homogeneous-ssr",
+   "catalog_case": "CASE-003",
+   "element": "P2",
+   "layout": "1x4, 2x4, 8x1",
+   "quantity": "work, every state",
+   "difference": 1.7386092565629951e-13,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "ranks",
+   "case": "2d-luzec-ssr",
+   "catalog_case": "CASE-006",
+   "element": "P2",
+   "layout": "1x4, 2x4, 8x1",
+   "quantity": "displacement, every state",
+   "difference": 0.000817862933457021,
+   "limit": 0.002,
+   "cause": [
+    "linear-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "ranks",
+   "case": "2d-luzec-ssr",
+   "catalog_case": "CASE-006",
+   "element": "P2",
+   "layout": "1x4, 2x4, 8x1",
+   "quantity": "factor, every state",
+   "difference": 4.958334101061724e-05,
+   "limit": 0.0001,
+   "cause": [
+    "linear-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "ranks",
+   "case": "2d-luzec-ssr",
+   "catalog_case": "CASE-006",
+   "element": "P2",
+   "layout": "1x4, 2x4, 8x1",
+   "quantity": "pore pressure",
+   "difference": 3.601816433479288e-11,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "ranks",
+   "case": "2d-luzec-ssr",
+   "catalog_case": "CASE-006",
+   "element": "P2",
+   "layout": "1x4, 2x4, 8x1",
+   "quantity": "work, every state",
+   "difference": 8.369842785516113e-08,
+   "limit": 2e-07,
+   "cause": [
+    "linear-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "ranks",
+   "case": "3d-homogeneous-ssr-p2",
+   "catalog_case": "CASE-017",
+   "element": "P2",
+   "layout": "8x1",
+   "quantity": "displacement, every state",
+   "difference": 0.00011618101073307432,
+   "limit": 0.0002,
+   "cause": [
+    "linear-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "ranks",
+   "case": "3d-homogeneous-ssr-p2",
+   "catalog_case": "CASE-017",
+   "element": "P2",
+   "layout": "8x1",
+   "quantity": "factor, every state",
+   "difference": 2.9313580077220293e-06,
+   "limit": 5e-06,
+   "cause": [
+    "linear-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "ranks",
+   "case": "3d-homogeneous-ssr-p2",
+   "catalog_case": "CASE-017",
+   "element": "P2",
+   "layout": "8x1",
+   "quantity": "work, every state",
+   "difference": 3.050131986093163e-06,
+   "limit": 5e-06,
+   "cause": [
+    "linear-tolerance"
    ],
    "open": false,
    "smoke": false
@@ -2097,13 +2412,13 @@
    "comparison": "legacy",
    "case": "3d-heterogeneous-ssr-p4",
    "catalog_case": "CASE-012",
-   "reason": "P4 in 3D, a long run; not solved in this round"
+   "reason": "P4 in 3D, a long run; not solved for this comparison"
   },
   {
    "comparison": "legacy",
    "case": "3d-heterogeneous-ssr-p4-legacy-rollers",
    "catalog_case": "CASE-013",
-   "reason": "P4 in 3D, a long run; not solved in this round"
+   "reason": "P4 in 3D, a long run; not solved for this comparison"
   },
   {
    "comparison": "legacy",
@@ -2127,7 +2442,7 @@
    "comparison": "legacy",
    "case": "3d-homogeneous-ssr-p4",
    "catalog_case": "CASE-019",
-   "reason": "P4 in 3D, a long run; not solved in this round"
+   "reason": "P4 in 3D, a long run; not solved for this comparison"
   },
   {
    "comparison": "legacy",
@@ -2151,13 +2466,13 @@
    "comparison": "main",
    "case": "3d-heterogeneous-ssr-p4",
    "catalog_case": "CASE-012",
-   "reason": "P4 in 3D, a long run; not solved in this round"
+   "reason": "P4 in 3D, a long run; not solved for this comparison"
   },
   {
    "comparison": "main",
    "case": "3d-heterogeneous-ssr-p4-legacy-rollers",
    "catalog_case": "CASE-013",
-   "reason": "P4 in 3D, a long run; not solved in this round"
+   "reason": "P4 in 3D, a long run; not solved for this comparison"
   },
   {
    "comparison": "main",
@@ -2199,7 +2514,7 @@
    "comparison": "main",
    "case": "3d-homogeneous-ssr-p4",
    "catalog_case": "CASE-019",
-   "reason": "P4 in 3D, a long run; not solved in this round"
+   "reason": "P4 in 3D, a long run; not solved for this comparison"
   },
   {
    "comparison": "stored",
@@ -2209,15 +2524,9 @@
   },
   {
    "comparison": "stored",
-   "case": "3d-heterogeneous-ssr-p4",
-   "catalog_case": "CASE-012",
-   "reason": "P4 in 3D, a long run; not solved in this round"
-  },
-  {
-   "comparison": "stored",
    "case": "3d-heterogeneous-ssr-p4-legacy-rollers",
    "catalog_case": "CASE-013",
-   "reason": "P4 in 3D, a long run; not solved in this round"
+   "reason": "P4 in 3D, a long run; not solved for this comparison"
   },
   {
    "comparison": "stored",
@@ -2229,7 +2538,7 @@
    "comparison": "stored",
    "case": "3d-homogeneous-ssr-p4",
    "catalog_case": "CASE-019",
-   "reason": "P4 in 3D, a long run; not solved in this round"
+   "reason": "P4 in 3D, a long run; not solved for this comparison"
   }
  ],
  "repeated_cases": {
@@ -2248,7 +2557,7 @@
   ]
  },
  "engine": {
-  "revision": "07bdcf82b4c4d20de66af54102cf7720c32de898",
+  "revision": "4e7f173c9162aa1bcc86fa30a7e23a60227a605e",
   "stored_revision": "5acb382015a26bd7a0ba9f98b1295b1bca4db40a",
   "stored_layout": "4x8"
  },

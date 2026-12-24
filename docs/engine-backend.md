@@ -166,10 +166,11 @@ fails, is cancelled or does not converge leaves no artifacts.
   `missing` in `data/resolved_run_manifest.json` lists them. The timing plot shows
   this time under "other". A residual or correction that the engine did not obtain
   is missing in the same way.
-- **Pure seepage.** The result lists the iterations of the last nonlinear solve only.
-  Where the engine solves a sequence of problems (`2d-sloan2013-seepage`: 27 of 127
-  iterations), the counts in `summary.json` are therefore too small. The journal in
-  `engine/live/` has all of them, and the times are complete.
+- **Pure seepage.** If the solve from the saturated start fails, the engine starts
+  again from another state, and the result lists the iterations of the second solve
+  only. In `2d-sloan2013-seepage` these are 27 of 127, so the counts in
+  `summary.json` are too small there. The journal in `engine/live/` has all of
+  them, and the times are complete.
 - **Provenance.** The same manifest records the backend, the engine's source
   revision, the catalog case, the layout, and the path of the differences file.
 

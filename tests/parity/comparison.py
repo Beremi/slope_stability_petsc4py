@@ -121,7 +121,8 @@ def engine_curve(result: Path) -> Curve:
 def compare_engine_fields(first: Path, second: Path, quantity: str) -> float:
     """Return the largest relative L2 difference over all states of two engine results.
 
-    Values are paired by the engine's stable node ids; the layouts may differ.
+    Values are paired by the engine's stable node ids; the layouts may differ.  If the
+    first run has fewer states, only these are compared.
     """
     import h5py
 
@@ -130,7 +131,7 @@ def compare_engine_fields(first: Path, second: Path, quantity: str) -> float:
         order_a, order_b = (np.argsort(field["stable_ids"][:]) for field in (a, b))
         if not np.array_equal(a["stable_ids"][:][order_a], b["stable_ids"][:][order_b]):
             raise ValueError("the results are on different meshes")
-        if a["values"].shape != b["values"].shape:
+        if a["values"].shape[1:] != b["values"].shape[1:] or len(a["values"]) > len(b["values"]):
             raise ValueError("the results have different states")
         worst = 0.0
         for state in range(a["values"].shape[0]):

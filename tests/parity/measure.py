@@ -10,12 +10,16 @@
     engine/<case>          the engine with the same ``--omega-max`` as the legacy run
     engine-main/<case>     the engine with a work reached by the stored run of ``main``
     engine-catalog/<case>  the engine with the unchanged case file
+    engine-ranks/<RxT>/<case>  the same with another number of MPI ranks
+    engine-smoke/<case>    the engine with a step limit, a smoke run
     main/<case>.npz        ``data/petsc_run.npz`` as committed on the branch ``main``
 
 It compares ``engine`` (or ``engine-catalog``, if there is no ``engine`` run) with
 ``legacy``, ``engine-main`` (or one of the others) with ``main``, and
-``engine-catalog`` with the engine results of November 2026 below ``--stored``.  Differences go to ``record.json``.  Limits and causes are written there
-by hand; a new row has neither and fails the tests until someone has explained it.
+``engine-catalog`` with the engine results of November 2026 below ``--stored`` and
+with ``engine-ranks``.  Differences go to ``record.json``.  Limits and causes are
+written there by hand; a new row has neither and fails the tests until someone has
+explained it.
 
 ``table`` renders the record into ``docs/engine-parity.md``.
 """
@@ -212,7 +216,7 @@ def compare_velocity(engine: Path, stored: Path, water_unit_weight: float) -> fl
 
     package = engine / "engine" / _json(engine / "engine" / "input" / "run.json")["package"]
     order = int(config.problem.elem_type[1:])
-    ids = map_mesh(mesh.coord, mesh.elem, order, read_package_mesh(package / "problem.h5"))
+    ids = map_mesh(mesh.coord, mesh.elem, read_package_mesh(package, order))
     with h5py.File(engine / "engine" / "result" / "result.h5") as handle:
         group = handle["quadrature/darcy_velocity"]
         # Points of one rule may be numbered differently; compare cell averages.
@@ -224,8 +228,11 @@ def compare_velocity(engine: Path, stored: Path, water_unit_weight: float) -> fl
     return relative_l2(ours[saturated], theirs[saturated])
 
 
-def compare_with_stored(result: Path, stored: Path) -> dict[str, dict[str, Any]]:
-    """Compare two engine results of one catalog case state by state."""
+def compare_with_stored(result: Path, stored: Path, *, smoke: bool = False) -> dict[str, dict[str, Any]]:
+    """Compare two engine results of one catalog case state by state.
+
+    A smoke run ends early; it is compared with the first states of the other one.
+    """
     import h5py
 
     found: dict[str, dict[str, Any]] = {}
@@ -233,13 +240,23 @@ def compare_with_stored(result: Path, stored: Path) -> dict[str, dict[str, Any]]
         fields = set(handle["fields"])
         states = len(handle["states/index/rows"])
     if states > 1:
-        work, factor = compare_states(engine_curve(result), engine_curve(stored))
+        reference = engine_curve(stored)
+        if smoke:
+            reference = Curve.of(reference.work[:states], reference.factor[:states])
+        work, factor = compare_states(engine_curve(result), reference)
         found[STATES_WORK] = {"difference": work}
         found[STATES_FACTOR] = {"difference": factor}
     for name, quantity in ((STATES_DISPLACEMENT, "displacement"), (PRESSURE, "pore_pressure")):
         if quantity in fields:
             found[name] = {"difference": compare_engine_fields(result, stored, quantity)}
     return found
+
+
+def compare_rank_counts(run: Path, others: list[Path]) -> dict[str, dict[str, Any]]:
+    """Return for each quantity the largest difference between ``run`` and the others."""
+    result = Path("engine") / "result" / "result.h5"
+    each = [compare_with_stored(other / result, run / result) for other in others]
+    return {name: max((found[name] for found in each), key=lambda item: item["difference"]) for name in each[0]}
 
 
 def _stored_result(root: Path, catalog_case: str) -> Path | None:
@@ -266,7 +283,7 @@ def measure(runs: Path, stored: Path | None, record: dict[str, Any]) -> None:
     excluded = {(item["comparison"], item["case"]) for item in record["exclusions"]}
     rows: dict[tuple[str, str, str], dict[str, Any]] = {}
 
-    def put(comparison: str, directory: Path, values: dict[str, dict[str, Any]]) -> None:
+    def put(comparison: str, directory: Path, values: dict[str, dict[str, Any]], layouts: str | None = None) -> None:
         manifest = _json(directory / "data" / "resolved_run_manifest.json")
         layout = _json(directory / "engine" / "input" / "run.json")["layout"]
         for quantity, value in values.items():
@@ -277,13 +294,13 @@ def measure(runs: Path, stored: Path | None, record: dict[str, Any]) -> None:
                 "case": directory.name,
                 "catalog_case": manifest["catalog_case"] or CATALOG_CASES[directory.name],
                 "element": _json(directory / "data" / "run_info.json")["params"]["elem_type"],
-                "layout": f"{layout['ranks']}x{layout['threads']}",
+                "layout": layouts or f"{layout['ranks']}x{layout['threads']}",
                 "quantity": quantity,
                 **value,
                 "limit": kept.get("limit"),
                 "cause": kept.get("cause"),
                 "open": kept.get("open", False),
-                "smoke": kept.get("smoke", False),
+                "smoke": directory.parent.name == "engine-smoke",
             }
 
     for case, stored_name in CATALOG_CASES.items():
@@ -301,16 +318,20 @@ def measure(runs: Path, stored: Path | None, record: dict[str, Any]) -> None:
             if case == "2d-luzec-ssr":
                 values[FLUX] = {"difference": compare_velocity(run, reference, 9.81)}
             put("main", run, values)
-        run = _run(runs, ("engine-catalog",), case)
+        run = _run(runs, ("engine-catalog", "engine-smoke"), case)
         reference = _stored_result(stored, stored_name) if stored is not None else None
         if ("stored", case) not in excluded and run is not None and reference is not None:
-            values = compare_with_stored(run / "engine" / "result" / "result.h5", reference)
+            smoke = run.parent.name == "engine-smoke"
+            values = compare_with_stored(run / "engine" / "result" / "result.h5", reference, smoke=smoke)
             put("stored", run, values)
-            if STATES_FACTOR in values:
+            if STATES_FACTOR in values and not smoke:
                 curves["stored"] = _curve(engine_curve(reference))
+        others = [path for path in sorted((runs / "engine-ranks").glob(f"*/{case}")) if _finished(path)]
+        if run is not None and others:
+            put("ranks", run, compare_rank_counts(run, others), ", ".join(path.parent.name for path in others))
         if curves:
             record["curves"][case] = curves
-    order = {"legacy": 0, "main": 1, "stored": 2}
+    order = {"legacy": 0, "main": 1, "stored": 2, "ranks": 3}
     cases = list(CATALOG_CASES)
     record["rows"] = [rows[key] for key in sorted(rows, key=lambda key: (order[key[0]], cases.index(key[1]), key[2]))]
 
@@ -365,6 +386,7 @@ def with_tables(text: str, record: dict[str, Any]) -> str:
         "legacy": render(record, "legacy"),
         "main": render(record, "main"),
         "stored": render(record, "stored"),
+        "ranks": render(record, "ranks"),
         "exclusions": render_exclusions(record),
     }
     for name, table in tables.items():

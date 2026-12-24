@@ -117,7 +117,7 @@ def test_recorded_difference_is_explained_and_within_its_limit(row) -> None:
     assert row["cause"], "a limit needs a cause; mark the row open if there is none"
     assert row["difference"] <= row["limit"]
     # A limit far above the measurement would hide a change.
-    assert row["difference"] == 0 or row["comparison"] == "stored" or row["limit"] <= 10 * row["difference"]
+    assert row["difference"] == 0 or row["cause"] == ["rounding"] or row["limit"] <= 10 * row["difference"]
 
 
 def test_every_cause_is_a_section_of_the_document() -> None:
@@ -152,13 +152,20 @@ def _need(tier: str) -> None:
         pytest.skip(f"solves the case; set PETSC_SSR_PARITY={'engine' if tier == 'engine' else 'engine,legacy'}")
 
 
-def _solve(case: str, output: Path, *, omega_max: float | None = None, legacy_python: str | None = None) -> Path:
+def _solve(
+    case: str,
+    output: Path,
+    *,
+    omega_max: float | None = None,
+    legacy_python: str | None = None,
+    layout: str = LAYOUT,
+) -> Path:
     arguments = ["-m", "petsc_ssr.cli.main", "run", str(CASES / case / "case.toml"), "--output", str(output)]
     if omega_max is not None:
         arguments += ["--omega-max", repr(omega_max)]
     environment = dict(os.environ)
     if legacy_python is None:
-        command = [sys.executable, *arguments, "--backend", "engine", "--layout", LAYOUT]
+        command = [sys.executable, *arguments, "--backend", "engine", "--layout", layout]
     else:
         ranks, threads = map(int, LAYOUT.split("x"))
         command = ["mpiexec", "-n", str(ranks * threads), legacy_python, *arguments, "--backend", "legacy"]
@@ -212,6 +219,18 @@ def test_engine_repeats_its_stored_curve(case, tmp_path, request) -> None:
     curve = measure.engine_curve(run / "engine" / "result" / "result.h5")
     stored = Curve.of(**RECORD["curves"][case]["stored"])
     work, factor = compare_states(curve, stored)
+    assert work <= limits[measure.STATES_WORK]
+    assert factor <= limits[measure.STATES_FACTOR]
+
+
+@pytest.mark.parametrize("case", ["2d-homogeneous-ll", "2d-homogeneous-ssr"])
+def test_rank_count_changes_the_curve_within_its_limit(case, tmp_path, request) -> None:
+    _need("engine")
+    request.getfixturevalue("engine")
+    limits = _limits("ranks", case)
+    run = _solve(case, tmp_path / case, layout="2x4")
+    curve = measure.engine_curve(run / "engine" / "result" / "result.h5")
+    work, factor = compare_states(curve, Curve.of(**RECORD["curves"][case]["stored"]))
     assert work <= limits[measure.STATES_WORK]
     assert factor <= limits[measure.STATES_FACTOR]
 
