@@ -274,7 +274,8 @@ def test_a_failed_run_leaves_no_artifacts(tmp_path) -> None:
     _put_finished_run(tmp_path)
     with pytest.raises(ResultConversionError):
         convert_run(FIXTURES / "results" / "slope2d-p2-stuck", tmp_path)
-    assert [path for path in tmp_path.rglob("*") if path.is_file()] == []
+    # Notebooks write the case there before the run; it is not a result.
+    assert [path.name for path in tmp_path.rglob("*") if path.is_file()] == ["generated_case.toml"]
 
 
 @pytest.mark.parametrize(

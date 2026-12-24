@@ -95,10 +95,12 @@ _CURVE_COLUMNS = (
 )  # fmt: skip
 
 _RUN_INFO = Path("data") / "run_info.json"
+_CASE_COPY = Path("generated_case.toml")
+_COMMAND = Path("command.json")
 #: Files of a converted run, in the order in which they appear.
 ARTIFACT_FILES = (
-    Path("generated_case.toml"),
-    Path("command.json"),
+    _CASE_COPY,
+    _COMMAND,
     Path("data") / "environment.json",
     Path("data") / "native_problem_manifest.json",
     Path("data") / "resolved_run_manifest.json",
@@ -116,11 +118,24 @@ class ResultConversionError(EngineBackendError):
 
 
 def remove_artifacts(output_directory: str | Path) -> None:
-    """Delete the files of an earlier converted or legacy run, ``run_info.json`` first."""
+    """Delete the files of an earlier converted or legacy run, ``run_info.json`` first.
+
+    Two files that are written before the run stay: ``generated_case.toml``, where the
+    notebooks put the case, and the ``command.json`` of ``petsc-ssr suite run``.
+    """
     output = Path(output_directory)
     for name in reversed(ARTIFACT_FILES):
-        (output / name).unlink(missing_ok=True)
+        if name != _CASE_COPY and not (name == _COMMAND and _is_suite_command(output)):
+            (output / name).unlink(missing_ok=True)
     shutil.rmtree(output / _STAGING, ignore_errors=True)
+
+
+def _is_suite_command(output: Path) -> bool:
+    try:
+        command = json.loads((output / _COMMAND).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return isinstance(command, dict) and command.get("kind") == "petsc_ssr_suite_command"
 
 
 def convert_run(run_directory: str | Path, output_directory: str | Path) -> Path:
@@ -145,6 +160,8 @@ def convert_run(run_directory: str | Path, output_directory: str | Path) -> Path
             (staging / name).parent.mkdir(parents=True, exist_ok=True)
         try:
             _Conversion(source, output).write(staging)
+            if _is_suite_command(output):
+                (staging / _COMMAND).unlink()
             for name in ARTIFACT_FILES:
                 if (staging / name).exists():
                     (output / name).parent.mkdir(parents=True, exist_ok=True)
@@ -415,7 +432,7 @@ class _Conversion:
                 json.dumps(document, indent=2, allow_nan=False) + "\n", encoding="utf-8"
             )
         shutil.copyfile(
-            self.source.directory / "input" / "case.toml", target / "generated_case.toml"
+            self.source.directory / "input" / "case.toml", target / _CASE_COPY
         )
 
     # Fields
@@ -531,6 +548,8 @@ class _Conversion:
             "u_max_last": float(steps.displacement[-1]),
             "final_rel": float(steps.convergence[-1]) if residual_known else None,
             "final_rel_correction": _finite(steps.correction[-1]),
+            "linear_algorithm": self.source.resolved["linear"]["ksp_type"],
+            "pc_variant": "pmg" if self.source.resolved["pmg"]["enabled"] else None,
             "deflation": bool(self.source.resolved["deflation"]["enabled"]),
             "deflation_max_vectors": self.source.resolved["deflation"].get("maximum_dimension"),
             "deflation_basis_cols": int(deflation["control"][-1]) if len(deflation) else None,

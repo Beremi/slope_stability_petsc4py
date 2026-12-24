@@ -14,7 +14,6 @@ from __future__ import annotations
 import enum
 import json
 import os
-import shutil
 import subprocess
 import threading
 import warnings
@@ -516,7 +515,7 @@ def _write_inputs(case: EngineInput, directory: Path) -> None:
         encoding="utf-8",
     )
     # The conversion of the result reads this copy: the original may change meanwhile.
-    shutil.copyfile(case.source_path, directory / "case.toml")
+    (directory / "case.toml").write_text(case.source_text, encoding="utf-8")
 
 
 __all__ = [

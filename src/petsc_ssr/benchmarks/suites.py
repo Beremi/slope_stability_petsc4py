@@ -6,12 +6,15 @@ import json
 import os
 import shlex
 import subprocess
+import sys
 import tomllib
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
 from itertools import product
 from pathlib import Path
 from typing import Any
 
+from petsc_ssr.backends import ENGINE, LEGACY, engine_run_command, resolve_backend, run_child
 from petsc_ssr.benchmarks.compare import compare_targets as _compare_targets
 from petsc_ssr.benchmarks.logs import materialize_suite_log_artifacts
 from petsc_ssr.benchmarks.report import write_report as _write_report
@@ -68,6 +71,10 @@ class SuiteRun:
     sweep: dict[str, Any]
     resolved_profile: dict[str, Any]
     artifacts: dict[str, str]
+    backend: str = LEGACY
+    threads: int = 1
+    #: Entries of [collect] that the engine backend cannot collect.
+    not_collected: tuple[str, ...] = ()
 
 
 def load_suite(path: str | Path) -> SuiteSpec:
@@ -77,13 +84,33 @@ def load_suite(path: str | Path) -> SuiteSpec:
     return _load_modern_suite(suite_path, payload)
 
 
-def expand_suite(spec: SuiteSpec, *, run_root: str | Path | None = None) -> list[SuiteRun]:
+def expand_suite(
+    spec: SuiteSpec,
+    *,
+    run_root: str | Path | None = None,
+    backend: str | None = None,
+    engine_prefix: str | Path | None = None,
+    layouts: Sequence[str] | None = None,
+) -> list[SuiteRun]:
+    """List the runs of a suite.
+
+    ``layouts`` (``RxT``) replaces the suite's rank counts and needs the engine
+    backend; without it every rank has one thread.
+    """
+    backend = resolve_backend(backend)
+    if backend != ENGINE and (layouts or engine_prefix is not None):
+        raise ValueError("Layouts and an engine prefix need the engine backend.")
+    if layouts:
+        shapes = [_parse_layout(layout) for layout in layouts]
+        _validate_resource_limits(spec.resources, tuple(ranks for ranks, _ in shapes))
+    else:
+        shapes = [(int(ranks), 1) for ranks in spec.ranks]
     root = Path(run_root) if run_root is not None else ENGINE_ROOT / ".local" / "runs" / spec.id
     runs: list[SuiteRun] = []
-    for case, profile, ranks, refine_levels, linear_rtol, continuation_step_max, repeat in product(
+    for case, profile, (ranks, threads), refine_levels, linear_rtol, continuation_step_max, repeat in product(
         spec.cases,
         spec.profiles,
-        spec.ranks,
+        shapes,
         spec.refine_levels,
         spec.linear_rtols,
         spec.continuation_step_max,
@@ -98,8 +125,9 @@ def expand_suite(spec: SuiteSpec, *, run_root: str | Path | None = None) -> list
             continuation_step_max=continuation_step_max,
         )
         axis_suffix = "".join(f"__{label}" for label in axis_labels)
-        run_id = f"{case}__{profile}__r{ranks}{axis_suffix}__rep{repeat}"
-        output_dir = root / case / profile / f"r{ranks}"
+        shape = f"r{ranks}" if threads == 1 else f"r{ranks}x{threads}"
+        run_id = f"{case}__{profile}__{shape}{axis_suffix}__rep{repeat}"
+        output_dir = root / case / profile / shape
         for label in axis_labels:
             output_dir = output_dir / label
         output_dir = output_dir / f"repeat-{repeat}"
@@ -111,27 +139,47 @@ def expand_suite(spec: SuiteSpec, *, run_root: str | Path | None = None) -> list
         output_preset = _output_preset_override(spec.overrides)
         resource_name, resource = _select_resource(spec.resources, int(ranks))
         launcher = _launcher_tokens(resource)
-        command = tuple(
-            [
+        overrides = _override_args(
+            spec.overrides,
+            refine_levels=refine_levels,
+            linear_rtol=linear_rtol,
+            continuation_step_max=continuation_step_max,
+        )
+        not_collected: tuple[str, ...] = ()
+        if backend == ENGINE:
+            _require_engine_overrides(spec, refine_levels)
+            not_collected = tuple(
+                name for name in _PETSC_COLLECTION if bool(spec.collect.get(name, False))
+            )
+            command = (
+                *engine_run_command(
+                    case_toml,
+                    output_dir,
+                    layout=f"{ranks}x{threads}",
+                    engine_prefix=engine_prefix,
+                    mpiexec=_engine_launcher(launcher),
+                ),
+                "--profile",
+                profile,
+                *overrides,
+            )
+        else:
+            command = (
                 *launcher,
                 "-n",
                 str(ranks),
                 "petsc-ssr",
                 "run",
                 str(case_toml),
+                "--backend",
+                LEGACY,
                 "--profile",
                 profile,
                 "--output",
                 str(output_dir),
-                *_override_args(
-                    spec.overrides,
-                    refine_levels=refine_levels,
-                    linear_rtol=linear_rtol,
-                    continuation_step_max=continuation_step_max,
-                ),
+                *overrides,
                 *_collect_args(spec.collect, output_dir),
-            ]
-        )
+            )
         runs.append(
             SuiteRun(
                 suite_id=spec.id,
@@ -150,11 +198,48 @@ def expand_suite(spec: SuiteSpec, *, run_root: str | Path | None = None) -> list
                 output_dir=output_dir,
                 command=command,
                 sweep=sweep,
-                resolved_profile=_resolved_profile_manifest(profile, int(ranks), case_toml),
+                resolved_profile=(
+                    # The rest of the profile describes the legacy solver.
+                    {"name": profile, "backend": ENGINE}
+                    if backend == ENGINE
+                    else _resolved_profile_manifest(profile, int(ranks), case_toml)
+                ),
                 artifacts=run_artifact_manifest(output_dir),
+                backend=backend,
+                threads=threads,
+                not_collected=not_collected,
             )
         )
     return runs
+
+
+#: [collect] entries that the legacy backend passes to PETSc as options.
+_PETSC_COLLECTION = ("petsc_log_view", "log_view", "options_view", "petsc_options_view", "options_left")
+
+
+def _parse_layout(layout: str) -> tuple[int, int]:
+    parts = str(layout).lower().split("x")
+    if len(parts) != 2 or not all(part.isdecimal() and int(part) > 0 for part in parts):
+        raise ValueError(f"A layout is written RANKSxTHREADS, for example 4x2; got {layout!r}.")
+    return int(parts[0]), int(parts[1])
+
+
+def _require_engine_overrides(spec: SuiteSpec, refine_levels: int | None) -> None:
+    levels = refine_levels if refine_levels is not None else _table(spec.overrides, "mesh").get("refine_levels")
+    if levels:
+        raise ValueError(
+            f"Suite {spec.id!r} refines the mesh uniformly (refine_levels = {levels}), which the engine backend "
+            "cannot do; use --backend legacy."
+        )
+
+
+def _engine_launcher(launcher: tuple[str, ...]) -> str:
+    if len(launcher) != 1 or Path(launcher[0]).name not in {"mpiexec", "mpirun"}:
+        raise ValueError(
+            f"The engine backend starts Open MPI's mpiexec itself and cannot use the launcher "
+            f"{shlex.join(launcher)!r}; use --backend legacy."
+        )
+    return launcher[0]
 
 
 def manifest_payload(spec: SuiteSpec, runs: list[SuiteRun]) -> dict[str, Any]:
@@ -197,9 +282,20 @@ def write_manifest(spec: SuiteSpec, runs: list[SuiteRun], path: str | Path) -> P
     return out
 
 
-def run_suite(spec: SuiteSpec, *, run_root: str | Path | None = None, dry_run: bool = False, max_runs: int | None = None) -> Path:
+def run_suite(
+    spec: SuiteSpec,
+    *,
+    run_root: str | Path | None = None,
+    dry_run: bool = False,
+    max_runs: int | None = None,
+    backend: str | None = None,
+    engine_prefix: str | Path | None = None,
+    layouts: Sequence[str] | None = None,
+) -> Path:
     root = Path(run_root) if run_root is not None else ENGINE_ROOT / ".local" / "runs" / spec.id
-    runs = expand_suite(spec, run_root=root)
+    runs = expand_suite(
+        spec, run_root=root, backend=backend, engine_prefix=engine_prefix, layouts=layouts
+    )
     manifest = write_manifest(spec, runs, root / "manifest.json")
     if dry_run:
         return manifest
@@ -215,18 +311,23 @@ def run_suite(spec: SuiteSpec, *, run_root: str | Path | None = None, dry_run: b
             encoding="utf-8",
         )
         with (logs_dir / "stdout.txt").open("w", encoding="utf-8") as stdout:
-            completed = subprocess.run(
-                list(run.command),
-                cwd=ENGINE_ROOT,
-                check=False,
-                stdout=stdout,
-                stderr=subprocess.STDOUT,
-                text=True,
-                env=run_env,
-            )
+            if run.backend == ENGINE:
+                # This Python, also when its environment is not on PATH.
+                command = (sys.executable, "-m", "petsc_ssr.cli.main", *run.command[1:])
+                returncode = run_child(command, cwd=ENGINE_ROOT, environment=run_env, stdout=stdout)
+            else:
+                returncode = subprocess.run(
+                    list(run.command),
+                    cwd=ENGINE_ROOT,
+                    check=False,
+                    stdout=stdout,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    env=run_env,
+                ).returncode
         materialize_suite_log_artifacts(run.output_dir, command=run.command)
-        if completed.returncode != 0:
-            raise subprocess.CalledProcessError(completed.returncode, list(run.command))
+        if returncode != 0:
+            raise subprocess.CalledProcessError(returncode, list(run.command))
     return manifest
 
 
@@ -294,7 +395,10 @@ def _suite_command_payload(run: SuiteRun, *, environment: dict[str, str]) -> dic
         "run_id": run.run_id,
         "case": run.case,
         "profile": run.profile,
+        "backend": run.backend,
         "ranks": int(run.ranks),
+        "threads": int(run.threads),
+        "not_collected": list(run.not_collected),
         "repeat": int(run.repeat),
         "resource": run.resource,
         "launcher": list(run.launcher),

@@ -378,14 +378,14 @@ def test_cli_run_only_uses_force_c_baseline_when_explicit(monkeypatch: pytest.Mo
     monkeypatch.setattr(run_case_from_config, "main", fake_runner)
     case_toml = tmp_path / "case.toml"
 
-    assert cli_main.main(["run", str(case_toml)]) == 0
+    assert cli_main.main(["run", str(case_toml), "--backend", "legacy"]) == 0
     assert "--force-c-baseline" not in forwarded[-1]
     assert "--write-coordinate-bc-table" not in forwarded[-1]
 
-    assert cli_main.main(["run", str(case_toml), "--force-c-baseline"]) == 0
+    assert cli_main.main(["run", str(case_toml), "--backend", "legacy", "--force-c-baseline"]) == 0
     assert "--force-c-baseline" in forwarded[-1]
 
-    assert cli_main.main(["run", str(case_toml), "--write-coordinate-bc-table"]) == 0
+    assert cli_main.main(["run", str(case_toml), "--backend", "legacy", "--write-coordinate-bc-table"]) == 0
     assert "--write-coordinate-bc-table" in forwarded[-1]
 
 

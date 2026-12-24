@@ -5,9 +5,30 @@ import json
 import sys
 from pathlib import Path
 
-
 ENGINE_ROOT = Path(__file__).resolve().parents[3]
 CASE_ROOT = ENGINE_ROOT / "benchmarks" / "cases"
+
+
+def _add_backend_options(parser: argparse.ArgumentParser) -> None:
+    from petsc_ssr.backends import BACKENDS, DEFAULT_BACKEND
+
+    parser.add_argument(
+        "--backend",
+        choices=BACKENDS,
+        default=None,
+        help=f"Solver: the standalone engine or the Cython extension of this repository (default: {DEFAULT_BACKEND}).",
+    )
+    parser.add_argument("--engine-prefix", type=Path, default=None, help="Installed engine to use instead of the one from `make engine`.")
+
+
+def _add_suite_layout(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--layout",
+        action="append",
+        default=None,
+        metavar="RxT",
+        help="Engine backend: run these layouts instead of the suite's rank counts with one thread; repeatable.",
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -43,6 +64,15 @@ def main(argv: list[str] | None = None) -> int:
         "--write-coordinate-bc-table",
         action="store_true",
         help="Debug compatibility: write/pass mechanics_bc_nodes.csv coordinate constraints.",
+    )
+
+    _add_backend_options(run)
+    run.add_argument("--layout", default=None, metavar="RxT", help="Engine backend: MPI ranks x OpenMP threads, e.g. 4x2 (default: 1x1).")
+    run.add_argument("--mpiexec", default=None, help="Engine backend: Open MPI launcher (default: mpiexec).")
+    run.add_argument(
+        "--show-not-carried",
+        action="store_true",
+        help="Engine backend: also list the settings that have no engine equivalent.",
     )
 
     case = sub.add_parser("case", help="Inspect case TOML files.")
@@ -118,11 +148,17 @@ def main(argv: list[str] | None = None) -> int:
     suite_sub = suite.add_subparsers(dest="suite_command")
     suite_validate = suite_sub.add_parser("validate", help="Validate a suite TOML without writing a manifest.")
     suite_validate.add_argument("suite_toml", type=Path)
+    _add_backend_options(suite_validate)
+    _add_suite_layout(suite_validate)
     suite_expand = suite_sub.add_parser("expand", help="Expand a suite TOML to a resolved manifest.")
     suite_expand.add_argument("suite_toml", type=Path)
+    _add_backend_options(suite_expand)
+    _add_suite_layout(suite_expand)
     suite_expand.add_argument("--output", type=Path, default=None)
     suite_run = suite_sub.add_parser("run", help="Run a suite or write its manifest with --dry-run.")
     suite_run.add_argument("suite_toml", type=Path)
+    _add_backend_options(suite_run)
+    _add_suite_layout(suite_run)
     suite_run.add_argument("--output", "--run-root", dest="run_root", type=Path, default=None)
     suite_run.add_argument("--dry-run", action="store_true")
     suite_run.add_argument("--max-runs", type=int, default=None)
@@ -319,9 +355,12 @@ def _suite_command(args: argparse.Namespace) -> int:
 
 
 def _suite_validate(args: argparse.Namespace) -> int:
-    from petsc_ssr.cli.commands.suite import validate_suite_payload
+    from petsc_ssr.cli.commands.suite import (
+        suite_backend_options,
+        validate_suite_payload,
+    )
 
-    _rank0_print(json.dumps(validate_suite_payload(args.suite_toml), indent=2))
+    _rank0_print(json.dumps(validate_suite_payload(args.suite_toml, **suite_backend_options(args)), indent=2))
     return 0
 
 

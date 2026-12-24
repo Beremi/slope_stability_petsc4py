@@ -76,6 +76,30 @@ def case_override(path: Path, *, profile: str | None = None, output_preset: str 
     return out
 
 
+def changed_case_text(
+    path: Path,
+    *,
+    profile: str | None = None,
+    output_preset: str | None = None,
+    omega_max: float | None = None,
+    step_max: int | None = None,
+) -> str | None:
+    """Return the case text with command-line settings applied, or None without any."""
+    sections = {
+        "linear": {"profile": profile},
+        "output": {"preset": output_preset},
+        "continuation": {"omega_max": omega_max, "step_max": step_max},
+    }
+    data = tomllib.loads(path.read_text(encoding="utf-8"))
+    changed = False
+    for section, values in sections.items():
+        for name, value in values.items():
+            if value is not None:
+                data.setdefault(section, {})[name] = value
+                changed = True
+    return _dumps_simple_toml(data) if changed else None
+
+
 def dry_run_case(args: argparse.Namespace) -> int:
     from petsc_ssr.runners import run_case_from_config
 

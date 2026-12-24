@@ -84,8 +84,9 @@ class EngineInput:
     differences: tuple[Difference, ...]
     #: ``CASE-NNN`` of the catalog case that this input is identical to, or None.
     catalog_case: str | None
-    #: The translated case file.
+    #: The translated case file, and its text when it was read.
     source_path: Path
+    source_text: str
 
 
 @dataclass(frozen=True)
@@ -651,13 +652,18 @@ def _catalog_differences(
 
 
 def translate_case(
-    path: str | Path, *, catalog_directory: str | Path | None = None
+    path: str | Path,
+    *,
+    catalog_directory: str | Path | None = None,
+    settings: Mapping[str, float | int] | None = None,
 ) -> EngineInput:
     """Translate one ``case.toml`` into validated engine documents.
 
     Args:
         path: The benchmark case file.
         catalog_directory: Engine case catalog; defaults to the submodule's.
+        settings: Engine settings, by path, that the caller asks for in addition to the
+            case file, such as ``linear.relative_tolerance``.
 
     Raises:
         UnsupportedSettingError: The case uses a setting that the engine lacks.
@@ -666,7 +672,8 @@ def translate_case(
     path = Path(path)
     directory = Path(catalog_directory or default_catalog_directory()).resolve()
     catalog = _load_catalog(directory)
-    raw = tomllib.loads(path.read_text(encoding="utf-8"))
+    text = path.read_text(encoding="utf-8")
+    raw = tomllib.loads(text)
     _check_support_profile(raw)
     # The rank count only matters for the legacy solver's coarse-level layout.
     config = load_run_case_config(path, world_size=1)
@@ -682,6 +689,8 @@ def translate_case(
         profiles_directory=profiles_directory,
         catalog_case=None if entry is None else entry.document,
     )
+    if settings:
+        policies = policies.with_settings(settings)
     differences = [*policies.differences, *differences]
     preset = config.export.preset
     if preset != "standard":
@@ -731,6 +740,7 @@ def translate_case(
         differences=tuple(differences),
         catalog_case=catalog_case,
         source_path=path.resolve(),
+        source_text=text,
     )
     validate_documents(asset=result.asset, case=result.case, profiles=result.profiles).require_valid()
     return result

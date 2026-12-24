@@ -12,6 +12,12 @@ from petsc_ssr.benchmarks.compare import collect_run_rows
 from petsc_ssr.benchmarks.suites import compare_targets, expand_suite, load_suite, run_suite, write_manifest, write_report
 
 
+@pytest.fixture(autouse=True)
+def legacy_backend(monkeypatch) -> None:
+    """These tests describe the legacy backend, whichever backend is the default."""
+    monkeypatch.setattr("petsc_ssr.backends.DEFAULT_BACKEND", "legacy")
+
+
 ROOT = Path(__file__).resolve().parents[2]
 
 

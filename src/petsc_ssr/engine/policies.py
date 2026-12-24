@@ -93,8 +93,10 @@ class Difference:
         return dataclasses.asdict(self)
 
     def __str__(self) -> str:
+        # An addition of the engine has no setting in the case file.
+        requested = f"{self.setting} = {json.dumps(self.requested)}; " if self.setting else ""
         return (
-            f"[{self.kind}] {self.setting} = {json.dumps(self.requested)}; "
+            f"[{self.kind}] {requested}"
             f"engine {self.engine_setting} = {json.dumps(self.engine)}: {self.reason}"
         )
 
@@ -107,6 +109,16 @@ class PolicyTranslation:
     overrides: dict[str, Any]
     seepage_policy: dict[str, Any] | None
     differences: tuple[Difference, ...]
+
+    def with_settings(self, settings: Mapping[str, Any]) -> PolicyTranslation:
+        """Replace engine settings by values that the caller asked for explicitly."""
+        return dataclasses.replace(
+            self,
+            overrides={**self.overrides, **settings},
+            differences=tuple(
+                item for item in self.differences if item.engine_setting not in settings
+            ),
+        )
 
 
 # --------------------------------------------------------------------------

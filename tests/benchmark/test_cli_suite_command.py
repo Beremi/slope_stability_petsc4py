@@ -3,8 +3,16 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from petsc_ssr.cli import main as cli_main
 from petsc_ssr.cli.commands.suite import compare_suite_targets, expand_suite_manifest, validate_suite_payload, write_suite_report
+
+
+@pytest.fixture(autouse=True)
+def legacy_backend(monkeypatch) -> None:
+    """These tests describe the legacy backend, whichever backend is the default."""
+    monkeypatch.setattr("petsc_ssr.backends.DEFAULT_BACKEND", "legacy")
 
 
 ROOT = Path(__file__).resolve().parents[2]
