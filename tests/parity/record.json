@@ -1,0 +1,2262 @@
+{
+ "rows": [
+  {
+   "comparison": "legacy",
+   "case": "2d-homogeneous-ssr",
+   "catalog_case": "CASE-003",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "displacement, last state",
+   "difference": 0.00011674927271634616,
+   "at_work": 600.0,
+   "limit": 0.0002,
+   "cause": [
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "legacy",
+   "case": "2d-homogeneous-ssr",
+   "catalog_case": "CASE-003",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, along the curve",
+   "difference": 0.004381920114072771,
+   "at_work": 425.3978591376793,
+   "interpolation": 0.0012919164979297547,
+   "limit": 0.01,
+   "cause": [
+    "interpolation-between-states",
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "legacy",
+   "case": "2d-homogeneous-ssr",
+   "catalog_case": "CASE-003",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, last state",
+   "difference": 4.944375279797184e-06,
+   "at_work": 600.0,
+   "limit": 1e-05,
+   "cause": [
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "legacy",
+   "case": "3d-heterogeneous-seepage",
+   "catalog_case": "CASE-009",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "pore pressure",
+   "difference": 0.009078967999457137,
+   "limit": 0.02,
+   "cause": [
+    "edge-length-in-3d-seepage",
+    "p2-quadrature-in-3d"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "legacy",
+   "case": "3d-heterogeneous-ssr-p2",
+   "catalog_case": "CASE-011",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "displacement, last state",
+   "difference": 0.013613643815601956,
+   "at_work": 12000000.0,
+   "limit": 0.05,
+   "cause": [
+    "p2-quadrature-in-3d",
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "legacy",
+   "case": "3d-heterogeneous-ssr-p2",
+   "catalog_case": "CASE-011",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, along the curve",
+   "difference": 0.07206916859724688,
+   "at_work": 6015178.588781489,
+   "interpolation": 0.05968547322006381,
+   "limit": 0.2,
+   "cause": [
+    "interpolation-between-states",
+    "p2-quadrature-in-3d",
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "legacy",
+   "case": "3d-heterogeneous-ssr-p2",
+   "catalog_case": "CASE-011",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, last state",
+   "difference": 0.0021310199156461106,
+   "at_work": 12000000.0,
+   "limit": 0.005,
+   "cause": [
+    "p2-quadrature-in-3d",
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "legacy",
+   "case": "3d-homogeneous-ssr-p2",
+   "catalog_case": "CASE-017",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "displacement, last state",
+   "difference": 0.012100444765687408,
+   "at_work": 3000.0,
+   "limit": 0.02,
+   "cause": [
+    "p2-quadrature-in-3d",
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "legacy",
+   "case": "3d-homogeneous-ssr-p2",
+   "catalog_case": "CASE-017",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, along the curve",
+   "difference": 0.002655334918665382,
+   "at_work": 3000.0,
+   "interpolation": 0.00015558910982244642,
+   "limit": 0.005,
+   "cause": [
+    "p2-quadrature-in-3d",
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "legacy",
+   "case": "3d-homogeneous-ssr-p2",
+   "catalog_case": "CASE-017",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, last state",
+   "difference": 0.002655334918665382,
+   "at_work": 3000.0,
+   "limit": 0.005,
+   "cause": [
+    "p2-quadrature-in-3d",
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "legacy",
+   "case": "3d-homogeneous-ssr-p2-legacy-rollers",
+   "catalog_case": "CASE-018",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "displacement, last state",
+   "difference": 0.012171202442017911,
+   "at_work": 3000.0,
+   "limit": 0.02,
+   "cause": [
+    "p2-quadrature-in-3d",
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "legacy",
+   "case": "3d-homogeneous-ssr-p2-legacy-rollers",
+   "catalog_case": "CASE-018",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, along the curve",
+   "difference": 0.002565529119622076,
+   "at_work": 3000.0,
+   "interpolation": 2.0263644570211136e-05,
+   "limit": 0.005,
+   "cause": [
+    "p2-quadrature-in-3d",
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "legacy",
+   "case": "3d-homogeneous-ssr-p2-legacy-rollers",
+   "catalog_case": "CASE-018",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, last state",
+   "difference": 0.002565529119622076,
+   "at_work": 3000.0,
+   "limit": 0.005,
+   "cause": [
+    "p2-quadrature-in-3d",
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "legacy",
+   "case": "3d-siopt-ssr",
+   "catalog_case": "CASE-021",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "displacement, last state",
+   "difference": 0.026216529161607015,
+   "at_work": 36000000.0,
+   "limit": 0.05,
+   "cause": [
+    "p2-quadrature-in-3d",
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "legacy",
+   "case": "3d-siopt-ssr",
+   "catalog_case": "CASE-021",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, along the curve",
+   "difference": 0.005699578449289193,
+   "at_work": 36000000.0,
+   "interpolation": 0.000171029405009905,
+   "limit": 0.01,
+   "cause": [
+    "p2-quadrature-in-3d",
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "legacy",
+   "case": "3d-siopt-ssr",
+   "catalog_case": "CASE-021",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, last state",
+   "difference": 0.005699578449289193,
+   "at_work": 36000000.0,
+   "limit": 0.01,
+   "cause": [
+    "p2-quadrature-in-3d",
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "main",
+   "case": "2d-franz-dam-ssr",
+   "catalog_case": "CASE-001",
+   "element": "P2",
+   "layout": "4x1",
+   "quantity": "displacement, last state",
+   "difference": 0.08399990485282999,
+   "at_work": 107390590.48253489,
+   "limit": null,
+   "cause": null,
+   "open": true,
+   "smoke": false
+  },
+  {
+   "comparison": "main",
+   "case": "2d-franz-dam-ssr",
+   "catalog_case": "CASE-001",
+   "element": "P2",
+   "layout": "4x1",
+   "quantity": "factor, along the curve",
+   "difference": 0.0011167723099419116,
+   "at_work": 107390590.48253489,
+   "interpolation": 0.0004239593771019783,
+   "limit": null,
+   "cause": null,
+   "open": true,
+   "smoke": false
+  },
+  {
+   "comparison": "main",
+   "case": "2d-franz-dam-ssr",
+   "catalog_case": "CASE-001",
+   "element": "P2",
+   "layout": "4x1",
+   "quantity": "factor, last state",
+   "difference": 0.0011167723099419116,
+   "at_work": 107390590.48253489,
+   "limit": null,
+   "cause": null,
+   "open": true,
+   "smoke": false
+  },
+  {
+   "comparison": "main",
+   "case": "2d-franz-dam-ssr",
+   "catalog_case": "CASE-001",
+   "element": "P2",
+   "layout": "4x1",
+   "quantity": "pore pressure",
+   "difference": 1.4426287092930146e-06,
+   "limit": 5e-06,
+   "cause": [
+    "seepage-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "main",
+   "case": "2d-homogeneous-ll",
+   "catalog_case": "CASE-002",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, along the curve",
+   "difference": 0.0008465472041233077,
+   "at_work": 656.2052423316226,
+   "interpolation": 0.0008341144930953606,
+   "limit": 0.002,
+   "cause": [
+    "interpolation-between-states",
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "main",
+   "case": "2d-homogeneous-ll",
+   "catalog_case": "CASE-002",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, last state",
+   "difference": 1.4904542121233863e-05,
+   "at_work": 804.3806196323114,
+   "limit": 5e-05,
+   "cause": [
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "main",
+   "case": "2d-homogeneous-ll",
+   "catalog_case": "CASE-002",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "largest displacement, last state",
+   "difference": 0.00017357290445119133,
+   "at_work": 804.3806196323114,
+   "limit": 0.0005,
+   "cause": [
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "main",
+   "case": "2d-homogeneous-ssr",
+   "catalog_case": "CASE-003",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, along the curve",
+   "difference": 2.3836527703657217e-05,
+   "at_work": 440.99028854915065,
+   "interpolation": 4.825805255200213e-06,
+   "limit": 5e-05,
+   "cause": [
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "main",
+   "case": "2d-homogeneous-ssr",
+   "catalog_case": "CASE-003",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, last state",
+   "difference": 1.402276567202563e-06,
+   "at_work": 671.1266607433813,
+   "limit": 5e-06,
+   "cause": [
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "main",
+   "case": "2d-luzec-ssr",
+   "catalog_case": "CASE-006",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "Darcy velocity, saturated cells",
+   "difference": 2.5732885773376276e-09,
+   "limit": 5e-09,
+   "cause": [
+    "seepage-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "main",
+   "case": "2d-luzec-ssr",
+   "catalog_case": "CASE-006",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "displacement, last state",
+   "difference": 0.002223755905291303,
+   "at_work": 1552.5809408770879,
+   "limit": 0.005,
+   "cause": [
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "main",
+   "case": "2d-luzec-ssr",
+   "catalog_case": "CASE-006",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, along the curve",
+   "difference": 0.0001567274809270196,
+   "at_work": 1552.5809408770879,
+   "interpolation": 2.4249444701599768e-05,
+   "limit": 0.0005,
+   "cause": [
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "main",
+   "case": "2d-luzec-ssr",
+   "catalog_case": "CASE-006",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, last state",
+   "difference": 0.00015675204828067676,
+   "at_work": 1552.5809408770879,
+   "limit": 0.0005,
+   "cause": [
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "main",
+   "case": "2d-luzec-ssr",
+   "catalog_case": "CASE-006",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "pore pressure",
+   "difference": 2.6661278298367976e-10,
+   "limit": 5e-10,
+   "cause": [
+    "seepage-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "main",
+   "case": "2d-sloan2013-seepage",
+   "catalog_case": "CASE-007",
+   "element": "P1",
+   "layout": "4x2",
+   "quantity": "pore pressure, sorted values",
+   "difference": 2.5740922114548835e-15,
+   "limit": 5e-15,
+   "cause": [
+    "seepage-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "main",
+   "case": "3d-heterogeneous-seepage",
+   "catalog_case": "CASE-009",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "pore pressure, sorted values",
+   "difference": 0.009496448697211519,
+   "limit": 0.02,
+   "cause": [
+    "edge-length-in-3d-seepage",
+    "p2-quadrature-in-3d"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "main",
+   "case": "3d-heterogeneous-seepage-ssr-comsol",
+   "catalog_case": "CASE-010",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, along the curve",
+   "difference": 0.12150806272104565,
+   "at_work": 2715662.573208089,
+   "interpolation": 0.0027632342550599903,
+   "limit": null,
+   "cause": null,
+   "open": true,
+   "smoke": false
+  },
+  {
+   "comparison": "main",
+   "case": "3d-heterogeneous-seepage-ssr-comsol",
+   "catalog_case": "CASE-010",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, last state",
+   "difference": 0.00496513624850103,
+   "at_work": 12829394.781400148,
+   "limit": null,
+   "cause": null,
+   "open": true,
+   "smoke": false
+  },
+  {
+   "comparison": "main",
+   "case": "3d-heterogeneous-seepage-ssr-comsol",
+   "catalog_case": "CASE-010",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "largest displacement, last state",
+   "difference": 0.019465281687581326,
+   "at_work": 12829394.781400148,
+   "limit": null,
+   "cause": null,
+   "open": true,
+   "smoke": false
+  },
+  {
+   "comparison": "main",
+   "case": "3d-heterogeneous-seepage-ssr-comsol",
+   "catalog_case": "CASE-010",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "pore pressure, sorted values",
+   "difference": 0.0014492182617652676,
+   "limit": 0.005,
+   "cause": [
+    "edge-length-in-3d-seepage",
+    "p2-quadrature-in-3d"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "main",
+   "case": "3d-homogeneous-ssr-p2-legacy-rollers",
+   "catalog_case": "CASE-018",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, along the curve",
+   "difference": 0.0025430744951168076,
+   "at_work": 3000.0,
+   "interpolation": 9.69365001081712e-06,
+   "limit": 0.005,
+   "cause": [
+    "p2-quadrature-in-3d",
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "main",
+   "case": "3d-homogeneous-ssr-p2-legacy-rollers",
+   "catalog_case": "CASE-018",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, last state",
+   "difference": 0.002549558211578488,
+   "at_work": 3000.0,
+   "limit": 0.005,
+   "cause": [
+    "p2-quadrature-in-3d",
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "main",
+   "case": "3d-homogeneous-ssr-p2-legacy-rollers",
+   "catalog_case": "CASE-018",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "largest displacement, last state",
+   "difference": 0.005072084621784545,
+   "at_work": 3000.0,
+   "limit": 0.01,
+   "cause": [
+    "p2-quadrature-in-3d",
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "main",
+   "case": "3d-siopt-ll",
+   "catalog_case": "CASE-020",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, along the curve",
+   "difference": 0.04177736715884389,
+   "at_work": 36000000.0,
+   "interpolation": 0.0007577017608634481,
+   "limit": 0.1,
+   "cause": [
+    "p2-quadrature-in-3d",
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "main",
+   "case": "3d-siopt-ll",
+   "catalog_case": "CASE-020",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, last state",
+   "difference": 0.04359881068032474,
+   "at_work": 36000000.0,
+   "limit": 0.1,
+   "cause": [
+    "p2-quadrature-in-3d",
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "main",
+   "case": "3d-siopt-ll",
+   "catalog_case": "CASE-020",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "largest displacement, last state",
+   "difference": 0.012399537170926234,
+   "at_work": 36000000.0,
+   "limit": 0.02,
+   "cause": [
+    "p2-quadrature-in-3d",
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "main",
+   "case": "3d-siopt-ssr",
+   "catalog_case": "CASE-021",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, along the curve",
+   "difference": 0.005699254730213798,
+   "at_work": 36000000.0,
+   "interpolation": 0.00013372976597627196,
+   "limit": 0.01,
+   "cause": [
+    "p2-quadrature-in-3d",
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "main",
+   "case": "3d-siopt-ssr",
+   "catalog_case": "CASE-021",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, last state",
+   "difference": 0.005731922416157302,
+   "at_work": 36000000.0,
+   "limit": 0.01,
+   "cause": [
+    "p2-quadrature-in-3d",
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "main",
+   "case": "3d-siopt-ssr",
+   "catalog_case": "CASE-021",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "largest displacement, last state",
+   "difference": 0.00018660021390748405,
+   "at_work": 36000000.0,
+   "limit": 0.0005,
+   "cause": [
+    "p2-quadrature-in-3d",
+    "newton-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "2d-franz-dam-ssr",
+   "catalog_case": "CASE-001",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "displacement, every state",
+   "difference": 9.513833514430392e-06,
+   "limit": 2e-05,
+   "cause": [
+    "seepage-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "2d-franz-dam-ssr",
+   "catalog_case": "CASE-001",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, every state",
+   "difference": 2.8330852158774245e-07,
+   "limit": 5e-07,
+   "cause": [
+    "seepage-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "2d-franz-dam-ssr",
+   "catalog_case": "CASE-001",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "pore pressure",
+   "difference": 3.546968581028658e-07,
+   "limit": 1e-06,
+   "cause": [
+    "seepage-tolerance"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "2d-franz-dam-ssr",
+   "catalog_case": "CASE-001",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "work, every state",
+   "difference": 4.428185595983791e-09,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "2d-homogeneous-ll",
+   "catalog_case": "CASE-002",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "displacement, every state",
+   "difference": 3.6625699870862346e-11,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "2d-homogeneous-ll",
+   "catalog_case": "CASE-002",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, every state",
+   "difference": 2.5872918535806506e-12,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "2d-homogeneous-ll",
+   "catalog_case": "CASE-002",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "work, every state",
+   "difference": 2.4868995751603507e-14,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "2d-homogeneous-ssr",
+   "catalog_case": "CASE-003",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "displacement, every state",
+   "difference": 6.188553788159213e-10,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "2d-homogeneous-ssr",
+   "catalog_case": "CASE-003",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, every state",
+   "difference": 3.20527521536477e-11,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "2d-homogeneous-ssr",
+   "catalog_case": "CASE-003",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "work, every state",
+   "difference": 8.693046282814976e-14,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "2d-kozinec-ll",
+   "catalog_case": "CASE-004",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "displacement, every state",
+   "difference": 1.9130142376031831e-10,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "2d-kozinec-ll",
+   "catalog_case": "CASE-004",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, every state",
+   "difference": 1.3222422134186389e-12,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "2d-kozinec-ll",
+   "catalog_case": "CASE-004",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "work, every state",
+   "difference": 7.327471962526033e-15,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "2d-kozinec-ssr",
+   "catalog_case": "CASE-005",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "displacement, every state",
+   "difference": 1.8143136446220406e-09,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "2d-kozinec-ssr",
+   "catalog_case": "CASE-005",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, every state",
+   "difference": 2.521412974534931e-10,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "2d-kozinec-ssr",
+   "catalog_case": "CASE-005",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "work, every state",
+   "difference": 7.105427357601002e-15,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "2d-luzec-ssr",
+   "catalog_case": "CASE-006",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "displacement, every state",
+   "difference": 1.5382068869811756e-09,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "2d-luzec-ssr",
+   "catalog_case": "CASE-006",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, every state",
+   "difference": 1.7867046852343048e-10,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "2d-luzec-ssr",
+   "catalog_case": "CASE-006",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "pore pressure",
+   "difference": 1.0304965087794725e-14,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "2d-luzec-ssr",
+   "catalog_case": "CASE-006",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "work, every state",
+   "difference": 2.7755575615628914e-15,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "2d-sloan2013-seepage",
+   "catalog_case": "CASE-007",
+   "element": "P1",
+   "layout": "4x2",
+   "quantity": "pore pressure",
+   "difference": 0.0,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-heterogeneous-ll",
+   "catalog_case": "CASE-008",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "displacement, every state",
+   "difference": 1.966293226366465e-11,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-heterogeneous-ll",
+   "catalog_case": "CASE-008",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, every state",
+   "difference": 8.473184167318127e-14,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-heterogeneous-ll",
+   "catalog_case": "CASE-008",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "work, every state",
+   "difference": 4.440892098500626e-16,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-heterogeneous-seepage",
+   "catalog_case": "CASE-009",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "pore pressure",
+   "difference": 3.130741685679657e-17,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-heterogeneous-ssr-p2",
+   "catalog_case": "CASE-011",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "displacement, every state",
+   "difference": 3.8727448866931884e-09,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-heterogeneous-ssr-p2",
+   "catalog_case": "CASE-011",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, every state",
+   "difference": 1.0192453966128942e-10,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-heterogeneous-ssr-p2",
+   "catalog_case": "CASE-011",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "work, every state",
+   "difference": 4.440892098500626e-16,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-homogeneous-ll",
+   "catalog_case": "CASE-014",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "displacement, every state",
+   "difference": 1.7832108516809987e-12,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-homogeneous-ll",
+   "catalog_case": "CASE-014",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, every state",
+   "difference": 3.413044070244215e-14,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-homogeneous-ll",
+   "catalog_case": "CASE-014",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "work, every state",
+   "difference": 6.661338147750939e-16,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-homogeneous-ssr-default",
+   "catalog_case": "CASE-016",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "displacement, every state",
+   "difference": 5.518425781345055e-09,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-homogeneous-ssr-default",
+   "catalog_case": "CASE-016",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, every state",
+   "difference": 1.4081341002112293e-09,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-homogeneous-ssr-default",
+   "catalog_case": "CASE-016",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "work, every state",
+   "difference": 3.090860900556436e-13,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-homogeneous-ssr-p2",
+   "catalog_case": "CASE-017",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "displacement, every state",
+   "difference": 3.801017925410831e-09,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-homogeneous-ssr-p2",
+   "catalog_case": "CASE-017",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, every state",
+   "difference": 1.1172619030570361e-09,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-homogeneous-ssr-p2",
+   "catalog_case": "CASE-017",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "work, every state",
+   "difference": 0.0,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-homogeneous-ssr-p2-legacy-rollers",
+   "catalog_case": "CASE-018",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "displacement, every state",
+   "difference": 1.8256367352678117e-09,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-homogeneous-ssr-p2-legacy-rollers",
+   "catalog_case": "CASE-018",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, every state",
+   "difference": 5.0607703306194e-10,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-homogeneous-ssr-p2-legacy-rollers",
+   "catalog_case": "CASE-018",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "work, every state",
+   "difference": 4.0523140398818214e-14,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-siopt-ll",
+   "catalog_case": "CASE-020",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "displacement, every state",
+   "difference": 1.5142354092595935e-10,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-siopt-ll",
+   "catalog_case": "CASE-020",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, every state",
+   "difference": 5.638494467454339e-12,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-siopt-ll",
+   "catalog_case": "CASE-020",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "work, every state",
+   "difference": 1.1102230246251565e-15,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-siopt-ssr",
+   "catalog_case": "CASE-021",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "displacement, every state",
+   "difference": 9.93217743733457e-06,
+   "limit": 2e-05,
+   "cause": [
+    "one-more-newton-iteration"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-siopt-ssr",
+   "catalog_case": "CASE-021",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "factor, every state",
+   "difference": 1.6467619413446066e-06,
+   "limit": 5e-06,
+   "cause": [
+    "one-more-newton-iteration"
+   ],
+   "open": false,
+   "smoke": false
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-siopt-ssr",
+   "catalog_case": "CASE-021",
+   "element": "P2",
+   "layout": "4x2",
+   "quantity": "work, every state",
+   "difference": 0.0,
+   "limit": 1e-08,
+   "cause": [
+    "rounding"
+   ],
+   "open": false,
+   "smoke": false
+  }
+ ],
+ "curves": {
+  "2d-franz-dam-ssr": {
+   "stored": {
+    "work": [
+     107333178.61462322,
+     107343616.9362778,
+     107354055.2579324,
+     107374931.90124157,
+     107377541.48165521,
+     107382760.6424825,
+     107393198.96413709
+    ],
+    "factor": [
+     0.7,
+     0.7999999999999999,
+     0.8734068640139726,
+     0.9678413152270232,
+     0.9693921930180848,
+     0.970606181118094,
+     0.971513145605936
+    ]
+   }
+  },
+  "2d-homogeneous-ll": {
+   "stored": {
+    "work": [
+     0.0,
+     84.90434600928427,
+     169.80869201856854,
+     254.7130380278528,
+     339.61738403713707,
+     424.52173004642134,
+     509.4260760557056,
+     594.3304220649899,
+     636.782595069632,
+     658.008681571953,
+     679.2347680742741,
+     700.4608545765952,
+     721.6869410789163,
+     764.1391140835585,
+     806.5912870882007
+    ],
+    "factor": [
+     0.0,
+     0.1999959454059496,
+     0.39984903159461677,
+     0.5993912337163358,
+     0.7986793546198361,
+     0.9977699884887752,
+     1.1967030812048325,
+     1.395464372586326,
+     1.4931707225753985,
+     1.520537238416418,
+     1.5266587642689473,
+     1.5293195786057976,
+     1.5310018900311833,
+     1.5325526428546135,
+     1.5333681628166838
+    ]
+   }
+  },
+  "2d-homogeneous-ssr": {
+   "omega_max": 600.0,
+   "stored": {
+    "work": [
+     425.1708429770831,
+     425.41056599634857,
+     425.650289015614,
+     426.12973505414493,
+     426.60918109267584,
+     427.56807316973766,
+     429.4858573238613,
+     433.32142563210857,
+     440.9925622486031,
+     456.3348354815922,
+     487.0193819475704,
+     548.3884748795268,
+     671.1266607434396
+    ],
+    "factor": [
+     0.9,
+     1.0,
+     1.0718307963612748,
+     1.1685341260823263,
+     1.1884353154904757,
+     1.194043354964346,
+     1.1985061748648875,
+     1.2020132922625848,
+     1.2048848376986867,
+     1.2068621352891484,
+     1.2082402696946202,
+     1.2092917002318564,
+     1.209862539430291
+    ]
+   }
+  },
+  "2d-kozinec-ll": {
+   "stored": {
+    "work": [
+     0.0,
+     4833.127813103961,
+     9666.255626207922,
+     14499.383439311881,
+     19332.511252415843,
+     24165.639065519805,
+     28998.766878623766,
+     33831.89469172773,
+     38665.022504831686,
+     43498.150317935644,
+     48331.2781310396,
+     53164.40594414356,
+     57997.53375724752,
+     62830.661570351476,
+     67663.78938345544,
+     72496.9171965594,
+     77330.04500966336,
+     82163.17282276732,
+     86996.30063587127,
+     91829.42844897523,
+     96662.55626207919,
+     101495.68407518315,
+     106328.8118882871,
+     111161.93970139106,
+     115995.06751449502,
+     120828.19532759898,
+     125661.32314070294,
+     130494.4509538069,
+     135327.57876691085,
+     140160.7065800148,
+     144993.83439311877,
+     149826.96220622273,
+     154660.0900193267,
+     159493.21783243064,
+     164326.3456455346,
+     169159.47345863856,
+     173992.60127174252,
+     176409.1651782945,
+     178825.72908484648
+    ],
+    "factor": [
+     0.0,
+     0.0333665271750769,
+     0.06674249866825566,
+     0.10011158272821923,
+     0.13347303651191147,
+     0.16682767032231166,
+     0.20017935571824802,
+     0.23352891426495004,
+     0.2668745523184589,
+     0.30020252211136655,
+     0.33355347671277297,
+     0.3668884538990488,
+     0.4002216326930153,
+     0.4335535068390503,
+     0.4668843011279465,
+     0.5002142016251493,
+     0.5335434247723021,
+     0.5668719526522913,
+     0.6001997719348884,
+     0.6335267944361159,
+     0.6668519696082268,
+     0.700175702747654,
+     0.7335001280847213,
+     0.7668244224438031,
+     0.8001485035003463,
+     0.8334723329274644,
+     0.8667959032874207,
+     0.900119259664276,
+     0.9334422298372465,
+     0.9667649439009032,
+     1.0000873167841398,
+     1.0334093611861042,
+     1.0667309812538297,
+     1.1000518005004432,
+     1.1332973602238163,
+     1.166272095031145,
+     1.196254204095487,
+     1.198100067885438,
+     1.198518947033649
+    ]
+   }
+  },
+  "2d-kozinec-ssr": {
+   "stored": {
+    "work": [
+     144891.95020437337,
+     144910.38785531675,
+     144928.82550626012,
+     144965.70080814688,
+     145002.57611003364,
+     145076.32671380715,
+     145223.82792135418
+    ],
+    "factor": [
+     0.7,
+     0.7999999999999999,
+     0.8731144353138953,
+     0.9692749994536598,
+     1.0276687157973503,
+     1.0306134430669198,
+     1.0307012000674776
+    ]
+   }
+  },
+  "2d-luzec-ssr": {
+   "stored": {
+    "work": [
+     1535.0485654336817,
+     1535.0510294693308,
+     1535.0566925864277,
+     1535.0674377149876,
+     1535.0843214711706,
+     1535.1012052273536,
+     1535.1349727397196,
+     1535.1687402520856,
+     1535.2362752768177,
+     1535.3038103015497,
+     1535.4388803510137,
+     1535.5739504004778,
+     1535.8440904994059,
+     1536.384370697262,
+     1537.4649310929744,
+     1539.6260518843992,
+     1543.9482934672487,
+     1552.5927766329478
+    ],
+    "factor": [
+     0.7,
+     0.7999999999999999,
+     0.8999999999999999,
+     0.9999999999999999,
+     1.0999999999999999,
+     1.1729257751455204,
+     1.265910235101838,
+     1.3168937957544342,
+     1.3860677940766442,
+     1.436113892949803,
+     1.5070759449425526,
+     1.554169733544585,
+     1.5779329647194706,
+     1.5818094327881649,
+     1.5837823565594429,
+     1.5852157933045534,
+     1.5862710692590947,
+     1.587100880561343
+    ]
+   }
+  },
+  "3d-heterogeneous-ll": {
+   "stored": {
+    "work": [
+     0.0,
+     3005854.601580281,
+     6011709.203160562,
+     9017563.804740842,
+     12023418.406321123,
+     15029273.007901404,
+     18035127.609481685,
+     21040982.211061966,
+     24046836.812642246,
+     27052691.414222527,
+     30058546.015802808,
+     33064400.61738309,
+     36070255.21896337,
+     39076109.82054365,
+     42081964.422123924,
+     45087819.0237042,
+     48093673.62528448,
+     51099528.226864755,
+     54105382.82844503,
+     57111237.43002531,
+     60117092.03160559,
+     63122946.63318586,
+     66128801.23476614,
+     69134655.83634642,
+     72140510.4379267,
+     75146365.03950697,
+     76649292.34029712,
+     77400755.99069218,
+     78152219.64108725,
+     78903683.29148231
+    ],
+    "factor": [
+     0.0,
+     0.4998676222469653,
+     0.9997346443814542,
+     1.499591273544312,
+     1.9994244034791702,
+     2.4992389319668193,
+     2.9990399793147735,
+     3.498830275456071,
+     3.998611543660588,
+     4.498384860536242,
+     4.998150583065447,
+     5.497904469817063,
+     5.997647524377673,
+     6.4973766971250155,
+     6.997089300966205,
+     7.496781714094677,
+     7.9964484289785505,
+     8.496083854592301,
+     8.99568587215621,
+     9.495241225402458,
+     9.994394191338712,
+     10.492351485582253,
+     10.98755413894356,
+     11.480130625449496,
+     11.908896703463867,
+     12.25832642169086,
+     12.36444682163661,
+     12.407799548439653,
+     12.43192151809155,
+     12.381489653790817
+    ]
+   }
+  },
+  "3d-heterogeneous-seepage": {
+   "omega_max": null
+  },
+  "3d-heterogeneous-ssr-p2": {
+   "omega_max": null,
+   "stored": {
+    "work": [
+     6013368.234268739,
+     6013432.3037092425,
+     6019444.63956113,
+     6025456.975413017,
+     6037481.6471167905,
+     6049506.318820564,
+     6073555.662228111,
+     6121654.349043206,
+     6217851.722673397,
+     6314049.096303587,
+     6506443.843563967,
+     6698838.590824348,
+     7083628.085345108,
+     7468417.579865868,
+     8237996.5689073885,
+     9007575.55794891,
+     10546733.53603195,
+     12000000.0
+    ],
+    "factor": [
+     1.0,
+     1.1,
+     1.4178268659130204,
+     1.4879879260693216,
+     1.5627131396756149,
+     1.5912071482163945,
+     1.6060056140446943,
+     1.617435825277273,
+     1.6282763287169943,
+     1.6345195395370034,
+     1.6421960205162467,
+     1.6468581174040449,
+     1.6526489947211016,
+     1.6563674060899074,
+     1.6610697397262657,
+     1.6640609716719705,
+     1.667826948729079,
+     1.670072713623673
+    ]
+   }
+  },
+  "3d-homogeneous-ll": {
+   "stored": {
+    "work": [
+     0.0,
+     424.383699121977,
+     848.767398243954,
+     1273.151097365931,
+     1697.534796487908,
+     2121.9184956098848,
+     2546.3021947318616,
+     2970.6858938538385,
+     3395.0695929758153,
+     3819.453292097792,
+     4668.220690341746,
+     4900.0
+    ],
+    "factor": [
+     0.0,
+     0.19993220369709566,
+     0.39972143530950077,
+     0.5992140963149379,
+     0.7984760823063013,
+     0.9975497616073112,
+     1.1964764139138284,
+     1.395256307247896,
+     1.5928681091790746,
+     1.7575633865367002,
+     1.871827063546422,
+     1.8801659018350267
+    ]
+   }
+  },
+  "3d-homogeneous-ssr-default": {
+   "stored": {
+    "work": [
+     2125.94527838859,
+     2127.1565820610085,
+     2128.367885733427,
+     2130.7904930782643,
+     2133.2131004231014,
+     2138.0583151127757,
+     2147.7487444921244,
+     2167.1296032508217,
+     2186.510462009519,
+     2225.2721795269135,
+     2264.033897044308,
+     2341.5573320790973,
+     2419.0807671138864,
+     2574.1276371834647,
+     2729.174507253043,
+     3039.2682473921996,
+     3349.361987531356,
+     3969.5494678096693,
+     4589.7369480879825,
+     5830.111908644609,
+     7070.486869201235,
+     9551.236790314488,
+     12031.98671142774
+    ],
+    "factor": [
+     0.9,
+     1.0,
+     1.0702940546614608,
+     1.1635241407672088,
+     1.188171212124914,
+     1.1975146379061172,
+     1.2058141480568645,
+     1.2138567157565308,
+     1.2185779818808276,
+     1.2244895034656562,
+     1.2282194424184754,
+     1.23291786693812,
+     1.23596227927406,
+     1.2397998008569313,
+     1.2421917933204185,
+     1.2451180263047164,
+     1.246950905546523,
+     1.249165174026728,
+     1.2506360183014718,
+     1.2524608873487026,
+     1.2536079925253207,
+     1.2550825842217588,
+     1.2560278641802125
+    ]
+   }
+  },
+  "3d-homogeneous-ssr-p2": {
+   "omega_max": null,
+   "stored": {
+    "work": [
+     2125.94527838859,
+     2127.1565820610085,
+     2128.367885733427,
+     2130.7904930782643,
+     2133.2131004231014,
+     2138.0583151127757,
+     2147.7487444921244,
+     2167.1296032508217,
+     2186.510462009519,
+     2225.2721795269135,
+     2264.033897044308,
+     2341.5573320790973,
+     2419.0807671138864,
+     2574.1276371834647,
+     2729.174507253043,
+     3000.0
+    ],
+    "factor": [
+     0.9,
+     1.0,
+     1.0702940546589244,
+     1.16352414076976,
+     1.188171212115628,
+     1.1975146379240604,
+     1.2058141480525526,
+     1.2138567157437268,
+     1.2185779818389328,
+     1.2244895038707762,
+     1.2282194427235886,
+     1.2329178653886377,
+     1.235962277801055,
+     1.2397998011005191,
+     1.24219179334944,
+     1.2448320922643454
+    ]
+   }
+  },
+  "3d-homogeneous-ssr-p2-legacy-rollers": {
+   "omega_max": null,
+   "stored": {
+    "work": [
+     2201.8814614140824,
+     2204.5330876469393,
+     2207.184713879796,
+     2212.48796634551,
+     2217.7912188112236,
+     2228.397723742651,
+     2249.610733605506,
+     2292.036753331216,
+     2376.888792782636,
+     2546.5928716854755,
+     2886.001029491155,
+     3000.0
+    ],
+    "factor": [
+     0.9,
+     1.0,
+     1.0528583572312904,
+     1.1259788497808123,
+     1.1782676517556494,
+     1.199999102930572,
+     1.2113764700518952,
+     1.2210266057510755,
+     1.2296998750031713,
+     1.2369127599266765,
+     1.2428459950826218,
+     1.244026144680049
+    ]
+   }
+  },
+  "3d-siopt-ll": {
+   "stored": {
+    "work": [
+     0.0,
+     1258422.4213403827,
+     2516844.8426807653,
+     3775267.264021148,
+     5033689.685361531,
+     6292112.106701913,
+     7550534.528042296,
+     8808956.949382678,
+     10067379.370723061,
+     11325801.792063445,
+     13842646.63474421,
+     16359491.477424975,
+     18876336.32010574,
+     21393181.162786506,
+     23910026.005467273,
+     28943715.690828804,
+     33977405.376190335,
+     36000000.0
+    ],
+    "factor": [
+     0.0,
+     0.19992602935232506,
+     0.39790391095772,
+     0.5944992723213732,
+     0.7907471409892373,
+     0.9867414100297996,
+     1.1824290040143044,
+     1.37776462109353,
+     1.5719444407552665,
+     1.7446223593010182,
+     1.953952410047662,
+     2.0460020158119545,
+     2.0935439396807984,
+     2.12163273526145,
+     2.1445437772607017,
+     2.174891277794246,
+     2.194783997603352,
+     2.198749780272724
+    ]
+   }
+  },
+  "3d-siopt-ssr": {
+   "omega_max": null,
+   "stored": {
+    "work": [
+     6320849.952684239,
+     6377313.393290872,
+     6433776.833897505,
+     6546703.715110771,
+     6659630.596324038,
+     6885484.358750571,
+     7337191.883603636,
+     7788899.408456702,
+     8692314.458162833,
+     9595729.507868964,
+     11402559.607281227,
+     13209389.70669349,
+     16823049.905518014,
+     20436710.10434254,
+     27664030.50199159,
+     34891350.899640635,
+     36000000.0
+    ],
+    "factor": [
+     0.9,
+     1.0,
+     1.0658795361268911,
+     1.1425888634426378,
+     1.1545175272255808,
+     1.1642125535584988,
+     1.1733823698688242,
+     1.1785384820870008,
+     1.1846410967191223,
+     1.188289301658,
+     1.192672741714648,
+     1.1954026605833061,
+     1.1988357652257748,
+     1.2010266674006815,
+     1.2038801294138606,
+     1.205737940752305,
+     1.205957206576719
+    ]
+   }
+  }
+ },
+ "exclusions": [
+  {
+   "comparison": "legacy",
+   "case": "2d-franz-dam-ssr",
+   "catalog_case": "CASE-001",
+   "reason": "the legacy seepage solver ignores the conductivities (k = 1 everywhere), so the pore pressure differs by 6 %"
+  },
+  {
+   "comparison": "legacy",
+   "case": "2d-homogeneous-ll",
+   "catalog_case": "CASE-002",
+   "reason": "the legacy backend solves these limit-load cases as direct strength reduction, a different problem"
+  },
+  {
+   "comparison": "legacy",
+   "case": "2d-kozinec-ll",
+   "catalog_case": "CASE-004",
+   "reason": "the legacy backend solves these limit-load cases as direct strength reduction, a different problem; also, the engine uses the unsaturated weight above the water level of the asset; the other solver ignores the level"
+  },
+  {
+   "comparison": "legacy",
+   "case": "2d-kozinec-ssr",
+   "catalog_case": "CASE-005",
+   "reason": "the engine uses the unsaturated weight above the water level of the asset; the other solver ignores the level"
+  },
+  {
+   "comparison": "legacy",
+   "case": "2d-luzec-ssr",
+   "catalog_case": "CASE-006",
+   "reason": "the legacy seepage solver ignores the conductivities (k = 1 everywhere), so the pore pressure differs by 6 %"
+  },
+  {
+   "comparison": "legacy",
+   "case": "2d-sloan2013-seepage",
+   "catalog_case": "CASE-007",
+   "reason": "the legacy seepage iteration does not converge (relative correction 4e-3 after 100 steps)"
+  },
+  {
+   "comparison": "legacy",
+   "case": "3d-heterogeneous-ll",
+   "catalog_case": "CASE-008",
+   "reason": "the legacy backend solves these limit-load cases as direct strength reduction, a different problem"
+  },
+  {
+   "comparison": "legacy",
+   "case": "3d-heterogeneous-seepage-ssr-comsol",
+   "catalog_case": "CASE-010",
+   "reason": "the legacy backend also holds nodes inside two material regions; see [CASE-010](#case-010)"
+  },
+  {
+   "comparison": "legacy",
+   "case": "3d-heterogeneous-ssr-p4",
+   "catalog_case": "CASE-012",
+   "reason": "P4 in 3D, a long run; not solved in this round"
+  },
+  {
+   "comparison": "legacy",
+   "case": "3d-heterogeneous-ssr-p4-legacy-rollers",
+   "catalog_case": "CASE-013",
+   "reason": "P4 in 3D, a long run; not solved in this round"
+  },
+  {
+   "comparison": "legacy",
+   "case": "3d-homogeneous-ll",
+   "catalog_case": "CASE-014",
+   "reason": "the legacy backend solves these limit-load cases as direct strength reduction, a different problem"
+  },
+  {
+   "comparison": "legacy",
+   "case": "3d-homogeneous-seepage-ssr-concave",
+   "catalog_case": "CASE-015",
+   "reason": "the case file uses another mesh asset than CASE-015 of the engine's catalog; not settled"
+  },
+  {
+   "comparison": "legacy",
+   "case": "3d-homogeneous-ssr-default",
+   "catalog_case": "CASE-016",
+   "reason": "same mesh and material as CASE-017, which is compared; it only runs to a larger work"
+  },
+  {
+   "comparison": "legacy",
+   "case": "3d-homogeneous-ssr-p4",
+   "catalog_case": "CASE-019",
+   "reason": "P4 in 3D, a long run; not solved in this round"
+  },
+  {
+   "comparison": "legacy",
+   "case": "3d-siopt-ll",
+   "catalog_case": "CASE-020",
+   "reason": "the legacy backend solves these limit-load cases as direct strength reduction, a different problem"
+  },
+  {
+   "comparison": "main",
+   "case": "2d-kozinec-ll",
+   "catalog_case": "CASE-004",
+   "reason": "the engine uses the unsaturated weight above the water level of the asset; the other solver ignores the level"
+  },
+  {
+   "comparison": "main",
+   "case": "2d-kozinec-ssr",
+   "catalog_case": "CASE-005",
+   "reason": "the engine uses the unsaturated weight above the water level of the asset; the other solver ignores the level"
+  },
+  {
+   "comparison": "main",
+   "case": "3d-heterogeneous-ssr-p4",
+   "catalog_case": "CASE-012",
+   "reason": "P4 in 3D, a long run; not solved in this round"
+  },
+  {
+   "comparison": "main",
+   "case": "3d-heterogeneous-ssr-p4-legacy-rollers",
+   "catalog_case": "CASE-013",
+   "reason": "P4 in 3D, a long run; not solved in this round"
+  },
+  {
+   "comparison": "main",
+   "case": "3d-homogeneous-seepage-ssr-concave",
+   "catalog_case": "CASE-015",
+   "reason": "the case file uses another mesh asset than CASE-015 of the engine's catalog; not settled"
+  },
+  {
+   "comparison": "main",
+   "case": "3d-heterogeneous-ll",
+   "catalog_case": "CASE-008",
+   "reason": "`main` leaves the base free to slide, the case file holds it"
+  },
+  {
+   "comparison": "main",
+   "case": "3d-heterogeneous-ssr-p2",
+   "catalog_case": "CASE-011",
+   "reason": "`main` leaves the base free to slide, the case file holds it"
+  },
+  {
+   "comparison": "main",
+   "case": "3d-homogeneous-ll",
+   "catalog_case": "CASE-014",
+   "reason": "`main` leaves the base free to slide, the case file holds it"
+  },
+  {
+   "comparison": "main",
+   "case": "3d-homogeneous-ssr-default",
+   "catalog_case": "CASE-016",
+   "reason": "`main` leaves the base free to slide, the case file holds it"
+  },
+  {
+   "comparison": "main",
+   "case": "3d-homogeneous-ssr-p2",
+   "catalog_case": "CASE-017",
+   "reason": "`main` leaves the base free to slide, the case file holds it"
+  },
+  {
+   "comparison": "main",
+   "case": "3d-homogeneous-ssr-p4",
+   "catalog_case": "CASE-019",
+   "reason": "P4 in 3D, a long run; not solved in this round"
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-heterogeneous-seepage-ssr-comsol",
+   "catalog_case": "CASE-010",
+   "reason": "the catalog case has another coupling (weight only), so the document is not the same"
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-heterogeneous-ssr-p4",
+   "catalog_case": "CASE-012",
+   "reason": "P4 in 3D, a long run; not solved in this round"
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-heterogeneous-ssr-p4-legacy-rollers",
+   "catalog_case": "CASE-013",
+   "reason": "P4 in 3D, a long run; not solved in this round"
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-homogeneous-seepage-ssr-concave",
+   "catalog_case": "CASE-015",
+   "reason": "the case file uses another mesh asset than CASE-015 of the engine's catalog; not settled"
+  },
+  {
+   "comparison": "stored",
+   "case": "3d-homogeneous-ssr-p4",
+   "catalog_case": "CASE-019",
+   "reason": "P4 in 3D, a long run; not solved in this round"
+  }
+ ],
+ "repeated_cases": {
+  "engine": [
+   "2d-homogeneous-ll",
+   "2d-homogeneous-ssr",
+   "2d-luzec-ssr",
+   "3d-homogeneous-ssr-p2"
+  ],
+  "legacy": [
+   "2d-homogeneous-ssr",
+   "3d-heterogeneous-seepage",
+   "3d-heterogeneous-ssr-p2",
+   "3d-homogeneous-ssr-p2",
+   "3d-siopt-ssr"
+  ]
+ },
+ "engine": {
+  "revision": "07bdcf82b4c4d20de66af54102cf7720c32de898",
+  "stored_revision": "5acb382015a26bd7a0ba9f98b1295b1bca4db40a",
+  "stored_layout": "4x8"
+ },
+ "legacy": {
+  "native_sources": "40ee02f",
+  "ranks": 8
+ },
+ "main": {
+  "revision": "9409b626771171345cd68a2f841a4d24529191bf"
+ }
+}
