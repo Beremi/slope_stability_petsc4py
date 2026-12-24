@@ -16,7 +16,7 @@ fi
 
 # Use MPIEXEC_FLAGS="--map-by :OVERSUBSCRIBE" for local 64-rank runs on smaller workstations.
 # shellcheck disable=SC2086
-OMP_NUM_THREADS="${OMP_NUM_THREADS:-1}" mpiexec ${MPIEXEC_FLAGS:-} -n "$RANKS" "$PYTHON" -m petsc_ssr.cli.main run "$CASE_TOML" \
+OMP_NUM_THREADS="${OMP_NUM_THREADS:-1}" mpiexec ${MPIEXEC_FLAGS:-} -n "$RANKS" "$PYTHON" -m petsc_ssr.cli.main run "$CASE_TOML" --backend legacy \
   --omega-max "${OMEGA_MAX:-7000000}" \
   --continuation-step-max "${CONTINUATION_STEP_MAX:-100}" \
   --linear-rtol "${LINEAR_RTOL:-1e-1}" \

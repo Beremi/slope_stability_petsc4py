@@ -33,8 +33,8 @@ from ..config.case_schema import (
 )
 
 LEGACY_HINT = (
-    "Run this case with the legacy backend "
-    "(the Cython extension, `python -m petsc_ssr.runners.run_case_from_config`)"
+    "Run this case with the legacy backend, `--backend legacy` "
+    "(the Cython extension `petsc_ssr.native._core`)"
 )
 
 #: The engine catalog replaces the value from a maintained profile.

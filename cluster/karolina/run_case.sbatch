@@ -24,7 +24,7 @@ export PETSC_DIR="${PETSC_DIR:-$ROOT/.build/src/petsc-3.24.5}"
 export PETSC_ARCH="${PETSC_ARCH:-linux-c-opt}"
 export PYTHONPATH="$ROOT/src${PYTHONPATH:+:$PYTHONPATH}"
 
-/usr/bin/time -v srun --cpu-bind=cores "$PYTHON" -m petsc_ssr.cli.main run "$CASE_TOML" \
+/usr/bin/time -v srun --cpu-bind=cores "$PYTHON" -m petsc_ssr.cli.main run "$CASE_TOML" --backend legacy \
   --omega-max "${OMEGA_MAX:-7000000}" \
   --continuation-step-max "${CONTINUATION_STEP_MAX:-100}" \
   --linear-rtol "${LINEAR_RTOL:-1e-1}" \
