@@ -227,6 +227,7 @@ def _normalize_seepage(seepage: SeepageSpec | dict[str, Any] | None) -> SeepageS
         region_conductivity=region_cond,
         head_bcs=_normalize_head_bcs(data.get("head_bcs")),
         flux_bcs=_normalize_neumann(data.get("flux_bcs")),
+        conductivity_unit=str(data.get("conductivity_unit", "m/s")),
     )
 
 
@@ -238,8 +239,10 @@ def build_seepage_spec(
     region_conductivity: dict[str, float] | None = None,
     head_bcs: list[dict[str, Any]] | tuple[dict[str, Any], ...] | None = None,
     flux_bcs: list[dict[str, Any]] | tuple[dict[str, Any], ...] | None = None,
+    conductivity_unit: str = "m/s",
 ) -> SeepageSpec:
     payload: dict[str, Any] = {
+        "conductivity_unit": str(conductivity_unit),
         "water_unit_weight": float(water_unit_weight),
         "conductivity_mode": str(conductivity_mode),
         "head_bcs": list(head_bcs or ()),

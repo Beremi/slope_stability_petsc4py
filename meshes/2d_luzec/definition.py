@@ -42,6 +42,8 @@ ASSET = build_problem_asset_2d(
     seepage=build_seepage_spec(
         water_unit_weight=9.81,
         conductivity_mode="by_material",
+        # The numbers come from slope_stability_2D_Luzec_SSR.m, which has them in m/day.
+        conductivity_unit="m/day",
         head_bcs=[
             {
                 "target": "head_support",

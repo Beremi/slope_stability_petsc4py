@@ -141,7 +141,46 @@ def _document(kind: str, name: str, title: str, origin: str, content: Mapping[st
 
 
 def _parse(document: Mapping[str, Any]) -> Any:
+    _check_units(document)
     return load_document(json.dumps(document))
+
+
+# The engine computes in these units and does not convert numbers given in others.
+INTERNAL_UNITS = frozenset({"1", "degree", "kN/m^3", "kPa", "m", "m/s"})
+# Divisors from other units to the internal ones; a division gives the catalog's numbers.
+_DIVISORS = {("m/s", "m/s"): 1.0, ("m/day", "m/s"): 86400.0}
+
+
+def document_units(value: Any, path: str = "") -> list[tuple[str, str]]:
+    """List every unit named in a document with the place where it stands."""
+    if isinstance(value, Mapping):
+        found = []
+        for key, item in value.items():
+            where = f"{path}.{key}" if path else str(key)
+            if key == "unit" or str(key).endswith("_unit"):
+                found.append((where, str(item)))
+            else:
+                found += document_units(item, where)
+        return found
+    if isinstance(value, (list, tuple)):
+        return [entry for item in value for entry in document_units(item, f"{path}[]")]
+    return []
+
+
+def _check_units(document: Mapping[str, Any]) -> None:
+    # Extensions are notes; the engine does not read them.
+    content = {key: item for key, item in document.items() if key != "extensions"}
+    for path, unit in document_units(content):
+        if unit not in INTERNAL_UNITS:
+            raise EngineBackendError(f"{path} is in {unit!r}; the engine takes {sorted(INTERNAL_UNITS)}")
+
+
+def _convert(value: float, source: str, target: str) -> dict[str, Any]:
+    try:
+        divisor = _DIVISORS[source, target]
+    except KeyError:
+        raise EngineBackendError(f"No conversion from {source!r} to {target!r} is known") from None
+    return _quantity(float(value) / divisor, target)
 
 
 def _origin(path: Path) -> str:
@@ -290,7 +329,7 @@ def _materials(definition: CanonicalProblemAsset, config: RunCaseConfig, support
                     "support": f"region:{region}",
                     "model": "steady_unconfined_darcy",
                     "parameters": {
-                        "conductivity": _quantity(values[index], "m/s"),
+                        "conductivity": _convert(values[index], seepage.conductivity_unit, "m/s"),
                         "water_unit_weight": _quantity(seepage.water_unit_weight, "kN/m^3"),
                     },
                 }

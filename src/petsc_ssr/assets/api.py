@@ -123,6 +123,8 @@ class SeepageSpec:
     region_conductivity: dict[str, float] = field(default_factory=dict)
     head_bcs: tuple[HeadBCSpec, ...] = ()
     flux_bcs: tuple[NeumannBCSpec, ...] = ()
+    # Unit of the conductivities in the definition.  Only the engine backend reads it.
+    conductivity_unit: str = "m/s"
 
 
 @dataclass(frozen=True)

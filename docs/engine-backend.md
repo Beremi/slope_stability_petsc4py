@@ -150,8 +150,11 @@ reviewed list for all benchmark cases; a test fails when the two disagree.
 - **Kozinec.** The engine uses the unsaturated weight above the water level of
   `meshes/2d_kozinec/definition.py`. The legacy solver ignores that level, so the
   two backends solve different load cases.
-- **CASE-006.** The adapter takes the Luzec conductivities as m/s. The engine's
-  catalog reads the same numbers as m/day. This changes fluxes only.
+- **Units.** The engine receives kPa, kN/m³, m, m/s, degree and 1 only. The asset
+  definitions already use these units, with one exception: the Luzec conductivities
+  are in m/day. `conductivity_unit` in `meshes/2d_luzec/definition.py` says so and
+  the adapter converts them. The legacy solver uses the numbers as they are, which
+  changes fluxes but neither pressure nor factor.
 - **CASE-010.** The legacy solver applies seepage forces and a weight that depends
   on saturation, and so does the adapter. The engine's catalog applies the weight only.
 - **CASE-015.** The case file `3d-homogeneous-seepage-ssr-concave` of this

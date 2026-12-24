@@ -29,7 +29,6 @@ if not CATALOG.is_dir():
 CASES = table.case_files()
 # These case files describe something else than the catalog case of their name.
 NOT_IN_CATALOG = {
-    "2d-luzec-ssr",
     "3d-heterogeneous-seepage-ssr-comsol",
     "3d-homogeneous-seepage-ssr-concave",
 }
@@ -187,6 +186,47 @@ def test_generated_assets_equal_the_catalog_assets(tmp_path: Path) -> None:
         assert left == right
         compared += 1
     assert compared == len(_catalog_documents("assets"))
+
+
+# The units the engine computes in.  It does not convert numbers given in others.
+_ENGINE_UNITS = {"kPa", "kN/m^3", "m", "m/s", "degree", "1"}
+
+
+def _units(document: object) -> set[str]:
+    content = document.model_dump(mode="json", exclude_none=True, exclude={"extensions"})
+    return {unit for _, unit in documents.document_units(content)}
+
+
+@pytest.mark.parametrize("name", CASES)
+def test_a_case_names_engine_units_only(name: str) -> None:
+    translated = translate_case(CASES[name])
+    assert "kN/m^3" in _units(translated.case)
+    for document in (translated.case, translated.asset, *translated.profiles):
+        assert _units(document) <= _ENGINE_UNITS
+
+
+@pytest.mark.parametrize(("asset", "variant"), VARIANTS)
+def test_an_asset_names_engine_units_only(asset: str, variant: str) -> None:
+    assert _units(translate_asset(asset, variant)[0]) <= _ENGINE_UNITS
+
+
+def test_luzec_conductivities_are_converted_from_metres_per_day() -> None:
+    translated = translate_case(CASES["2d-luzec-ssr"])
+    values = {
+        item.name: item.parameters["conductivity"]
+        for item in translated.case.materials if item.name.startswith("hydraulic:")
+    }
+    assert values["hydraulic:S1"] == {"value": pytest.approx(1e-8), "unit": "m/s"}
+    assert values["hydraulic:S2"] == {"value": pytest.approx(1e-3), "unit": "m/s"}
+    assert translated.catalog_case == "CASE-006"
+
+
+@pytest.mark.parametrize("path", ["unit", "length_unit"])
+def test_a_document_in_another_unit_is_refused(path: str) -> None:
+    with pytest.raises(EngineBackendError, match="parameters.*MPa"):
+        documents._parse({"materials": [{"parameters": {"value": 1.0, path: "MPa"}}]})
+    with pytest.raises(EngineBackendError, match="No conversion"):
+        documents._convert(1.0, "ft/day", "m/s")
 
 
 def test_the_adapter_loads_neither_mpi4py_nor_petsc4py() -> None:
