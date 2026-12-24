@@ -5,12 +5,16 @@ ENGINE_PYTHONPATH := $(abspath src)$(if $(PYTHONPATH),:$(PYTHONPATH))
 
 .DEFAULT_GOAL := all
 
-.PHONY: all extension smoke clean
+.PHONY: all extension engine smoke clean
 
 all: extension
 
 extension:
 	PETSC_DIR=$(PETSC_DIR) PETSC_ARCH=$(PETSC_ARCH) $(PYTHON) setup.py build_ext --inplace
+
+# C/PETSc engine from extern/slope_stability_petsc; see docs/engine-backend.md
+engine:
+	./tools/build_engine.sh
 
 smoke: extension
 	OMP_NUM_THREADS=1 PYTHONPATH="$(ENGINE_PYTHONPATH)" mpiexec -n 1 $(PYTHON) -m petsc_ssr.runners.local_case \
