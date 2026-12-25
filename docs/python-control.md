@@ -6,13 +6,14 @@ search, a Krylov method. Everything that is not replaced works as in `petsc-ssr 
 
 | Level | Python runs | Pieces that can be replaced |
 | --- | --- | --- |
-| 0 | one call | none |
+| 0 | the continuation, with the rules of the engine | none |
 | 1 | the continuation | `predictor`, `step_control`, `stopping`, `monitor`, `newton` |
 | 2 | also the Newton iterations | `convergence`, `line_search`, `regularization`, `linear` |
 | 3 | also the linear solves | `krylov`, `preconditioner`, `deflation` |
 
 A script never has to choose a level. The first replaced piece moves the loops around it
-into Python; the others stay in C.
+into Python; the others stay in C. The session has no single call for a whole run, so
+even a script without a piece runs the continuation in Python, with the same result.
 
 The interface of the engine underneath has version 0 and can still change. This package
 refuses another version than the one it was written for.
