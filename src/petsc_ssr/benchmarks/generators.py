@@ -182,6 +182,15 @@ def _title_from_slug(slug: str) -> str:
     return " ".join(part.upper() if part in {"2d", "3d", "ssr", "ll", "p1", "p2", "p4"} else part.capitalize() for part in slug.split("-"))
 
 
+_LIMIT_LOAD_END = """\
+# omega_max decides what the result is. If the path ends by its relative slope
+# (stop reason scaled_slope_reached), the last factor is a limit factor. If it ends at
+# omega_max (work_horizon_reached), it is the factor at this work and may still rise.
+# Choose omega_max for this problem; without it the value is 1.2e7.
+# omega_max = 1.2e7
+"""
+
+
 def _render_case_toml(
     *,
     case_id: str,
@@ -202,7 +211,8 @@ def _render_case_toml(
         if analysis == "seepage"
         else (
             "\n[continuation]\n"
-            f"profile = \"{'direct-limit-load' if analysis == 'll' else 'indirect-classic'}\"\n"
+            f"profile = \"{'limit-load-relative-slope' if analysis == 'll' else 'indirect-classic'}\"\n"
+            f"{_LIMIT_LOAD_END if analysis == 'll' else ''}"
         )
     )
     newton = (
@@ -210,7 +220,7 @@ def _render_case_toml(
         if analysis == "seepage"
         else (
             "\n[newton]\n"
-            f"profile = \"{'limit-load-regularized' if analysis == 'll' else 'indirect-regularized-dlambda-stop'}\"\n"
+            f"profile = \"{'limit-load-tight' if analysis == 'll' else 'indirect-regularized-dlambda-stop'}\"\n"
         )
     )
     return (

@@ -12,6 +12,7 @@ import pytest
 pytest.importorskip("slope_stability", reason="the engine's Python package is not installed")
 
 from petsc_ssr.assets.registry import available_problem_assets, load_problem_asset
+from petsc_ssr.cli import main as cli_main
 from petsc_ssr.engine import documents, translate_asset, translate_case
 from petsc_ssr.engine.policies import (
     DIFFERENCE_KINDS,
@@ -158,6 +159,26 @@ def test_the_old_limit_load_profiles_give_the_old_settings(tmp_path: Path) -> No
     assert settings["nonlinear.relative_tolerance"] == settings["nonlinear.stopping_tolerance"] == 1e-4
     # The catalog's 1e-1 belongs to its Newton tolerance of 1e-6.
     assert settings["linear.relative_tolerance"] == 1e-2
+
+
+@pytest.mark.parametrize(
+    ("asset", "element"), [("2d_homo_slope", "P2"), ("2d_homo_slope", "P4"), ("3d_homo_slope", "P2")]
+)
+def test_a_generated_limit_load_has_the_tight_settings(tmp_path: Path, asset: str, element: str) -> None:
+    arguments = ["mine-ll", "--asset", asset, "--analysis", "ll", "--element", element]
+    created = tmp_path / "mine-ll" / "case.toml"
+    assert cli_main.main(["benchmark", "init", *arguments, "--cases-root", str(tmp_path), "--no-notebooks"]) == 0
+    result = translate_case(created)
+    # The profile pmg.pmg-deflated-baseline is generated, so only the overrides are read here.
+    settings = result.case.case_overrides["resolution_overrides"]
+    assert not any(item.setting == "linear.rtol" for item in result.differences)
+    assert settings["continuation.relative_slope_tolerance"] == 0.005
+    assert settings["continuation.factor_increment_stop"] == 0
+    assert settings["continuation.maximum_accepted_states"] == 255
+    assert settings["nonlinear.relative_tolerance"] == settings["nonlinear.stopping_tolerance"] == 1e-6
+    assert settings["linear.relative_tolerance"] == 0.1
+    # The value that the note in the generated file names.
+    assert settings["continuation.maximum_work"] == 1.2e7
 
 
 @pytest.mark.parametrize(

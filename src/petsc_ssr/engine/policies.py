@@ -432,12 +432,17 @@ def _select(
         "deflation": f"deflation.{solver}",
         "validation": "validation.default",
     }
+    # The catalog solves its limit loads with the tolerance 1e-6 for Newton's method and this
+    # linear one, also for meshes that it does not have.
+    own: dict[str, Any] = {}
+    if config.problem.analysis == "ll" and config.newton.tol <= 1e-6 and _same(config.linear_solver.tolerance, 0.1):
+        own["linear.relative_tolerance"] = 0.1
     if (
         catalog_case is None
         or catalog_case["profiles"]["deflation"] != selections["deflation"]
         or not _is_maintained(config.linear_solver)
     ):
-        return selections, {}
+        return selections, own
     for family in ("linear", "pmg"):
         selections[family] = catalog_case["profiles"][family]
     overrides = catalog_case["case_overrides"].get("resolution_overrides", {})

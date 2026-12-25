@@ -28,6 +28,14 @@ model.
    and notebooks unless `--no-notebooks` is passed. Notebook display policy
    belongs in `notebook.toml`, not in the case.
 
+   A limit-load case (`--analysis ll`) gets the profiles `limit-load-relative-slope` and
+   `limit-load-tight`, which run in the engine backend only. Set `omega_max` for the
+   problem: it decides what the result is. If the path ends by its relative slope
+   (stop reason `scaled_slope_reached`), the last factor is a limit factor. If it ends at
+   `omega_max` (`work_horizon_reached`), it is the factor at this work and may still rise.
+   The profiles `direct-limit-load` and `limit-load-regularized` keep the older, looser
+   settings; see [Limit-load factors](engine-parity.md#limit-load-factors).
+
 4. Validate and dry-run the case.
 
    ```bash

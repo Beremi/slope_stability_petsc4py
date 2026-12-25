@@ -67,10 +67,16 @@ def test_benchmark_init_cli_can_create_case_without_notebook_extra(tmp_path: Pat
     assert created == tmp_path / "2d-new-case-ll-p2" / "case.toml"
     raw = tomllib.loads(created.read_text(encoding="utf-8"))
     assert raw["physics"]["mechanics"]["model"] == "mohr_coulomb_limit_load"
-    assert raw["continuation"]["profile"] == "direct-limit-load"
-    assert raw["newton"]["profile"] == "limit-load-regularized"
+    assert raw["continuation"]["profile"] == "limit-load-relative-slope"
+    assert raw["newton"]["profile"] == "limit-load-tight"
     assert raw["output"]["preset"] == "standard-continuation"
     assert load_run_case_config(created).validate().problem.analysis == "ll"
+
+    # The note in the file names the value that holds without an own one.
+    assert "omega_max" not in raw["continuation"]
+    default = load_run_case_config(created).continuation.omega_max
+    assert default == 1.2e7
+    assert "# omega_max = 1.2e7" in created.read_text(encoding="utf-8")
 
 
 def test_benchmark_init_check_validates_generated_scaffold(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

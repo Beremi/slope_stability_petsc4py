@@ -112,8 +112,9 @@ def test_benchmark_init_result_reports_created_case_path(tmp_path: Path) -> None
     assert result.path == tmp_path / "2d-command-case-ll-p2" / "case.toml"
     assert result.path.exists()
     raw = result.path.read_text(encoding="utf-8")
-    assert 'profile = "direct-limit-load"' in raw
-    assert 'profile = "limit-load-regularized"' in raw
+    assert 'profile = "limit-load-relative-slope"' in raw
+    assert 'profile = "limit-load-tight"' in raw
+    assert "omega_max decides what the result is" in raw
 
 
 def test_benchmark_list_payload_filters_registry_sections() -> None:
