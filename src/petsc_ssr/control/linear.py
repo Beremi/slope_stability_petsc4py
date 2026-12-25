@@ -102,6 +102,11 @@ class EngineKSP:
 class PetscKSP:
     """A petsc4py KSP: FGMRES with the engine's tolerances, or what ``configure`` makes of it.
 
+    The KSP measures the norm of the unpreconditioned residual, on which the engine decides,
+    also after ``configure`` chose another type.  Types such as GMRES then precondition from the
+    right.  The preconditioner of the engine is in general not a fixed linear operator, and the
+    type must allow for that, as FGMRES and GCR do; see docs/python-control.md.
+
     Args:
         configure: Called with the KSP before each solve, for example
             ``lambda ksp: ksp.setType("gcr")``.
@@ -117,6 +122,8 @@ class PetscKSP:
         ksp = PETSc.KSP().create(system.operator.getComm())
         ksp.setOperators(system.operator)
         ksp.setPC(system.preconditioner)
+        # A later setType keeps it. The default of most types is the preconditioned norm.
+        ksp.setNormType(PETSc.KSP.NormType.UNPRECONDITIONED)
         ksp.setType(PETSc.KSP.Type.FGMRES)
         ksp.setGMRESRestart(system.restart)
         ksp.setTolerances(system.rtol, system.atol, system.dtol, system.maximum_iterations)
@@ -127,7 +134,7 @@ class PetscKSP:
         norm = ksp.getResidualNorm()
         result = Record(
             reason=int(ksp.getConvergedReason()), iterations=ksp.getIterationNumber(),
-            reported_norm=norm, initial_norm=system.rhs.norm(),
+            reported_norm=norm, initial_norm=system.rhs.norm(), method=ksp.getType(),
         )
         ksp.destroy()
         return result
@@ -305,7 +312,7 @@ class LinearSolver(EngineLinear):
         session = iteration.session
         problem = LinearSystem(iteration, system, session.krylov_prepare(system, b, x, rtol), self._restart)
         if not self._own:
-            return session.krylov_finish(self.krylov.solve(problem))
+            return self._finish(session, system, self.krylov.solve(problem))
         shell = _Projected(self, problem)
         problem.operator = problem.tangent
         problem.preconditioner = shell.make(problem.tangent)
@@ -313,10 +320,34 @@ class LinearSolver(EngineLinear):
         problem.rhs = b.copy()
         problem.rhs.scale(1.0 / problem.scale)
         self.deflation.start(problem, problem.rhs, problem.solution)
-        solve = session.krylov_finish(self.krylov.solve(problem))
+        solve = self._finish(session, system, self.krylov.solve(problem))
         shell.release()
         problem.rhs.destroy()
         return solve
+
+    def _finish(self, session: Any, system: System, result: Record | None) -> Record:
+        """Let the engine test the solution, and tell the user if it refuses it."""
+        solve: Record = session.krylov_finish(result)
+        if result is not None and not solve.converged and not solve.cancelled:
+            name = type(self.krylov).__name__
+            method = getattr(result, "method", None)
+            session.note_refusal(_refusal(f"{name} ({method})" if method else name, system, solve))
+        return solve
+
+
+def _refusal(name: str, system: System, solve: Record) -> str:
+    text = (
+        f"{name} for the system {System(system).name} ended after {solve.iterations} iterations "
+        f"with reason {solve.reason}, reported residual norm {solve.reported_norm:.4g}, "
+        f"true residual norm {solve.true_residual_norm:.4g}, limit {solve.acceptance_threshold:.4g}"
+    )
+    if solve.reason > 0 and solve.reported_norm <= solve.acceptance_threshold:
+        text += (
+            ". The method took a wrong norm for that of the residual: it must measure the "
+            "unpreconditioned residual and allow a preconditioner that is not a fixed linear "
+            "operator (docs/python-control.md, level 3)"
+        )
+    return text
 
 
 class _Projected:

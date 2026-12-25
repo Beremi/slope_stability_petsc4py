@@ -6,7 +6,9 @@ import json
 import time
 
 import pytest
-from support import launch, prepare, require_control
+from support import PROGRAMS, launch, prepare, require_control
+
+from petsc_ssr.control.launch import run_script
 
 CASE = "2d-homogeneous-ssr"
 
@@ -78,6 +80,39 @@ def _solve_all(root, case, names, **options):
     return json.loads(output.splitlines()[-1]), pieces
 
 
+#: A preconditioner that is a fixed linear operator: no FGMRES in the PMG cycle.
+FIXED = {"pmg.smoother": "chebyshev", "pmg.coarse_solver": "preonly_lu"}
+
+
+def test_other_types_of_the_petsc_ksp(tmp_path) -> None:
+    """They keep the unpreconditioned norm and precondition from the right."""
+    names = ("engine", "gmres", "lgmres", "bcgs")
+    report, _ = _solve_all(tmp_path, CASE, names, steps=4, settings=FIXED)
+    for name in names[1:]:
+        assert report[name]["calls"]["ksp"] > 3
+        assert report[name]["refusals"] == 0
+        assert report[name]["factor"] == pytest.approx(report["engine"]["factor"], rel=1e-3)
+
+
+@pytest.mark.parametrize("case", [CASE, "2d-sloan2013-seepage"])
+def test_a_refused_solution_is_explained(tmp_path, case) -> None:
+    prepare(case, tmp_path / "refused", layout="2x1", steps=0 if "seepage" in case else 4)
+    completed = launch("solver_pieces.py", tmp_path, "refused", layout="2x1")
+    report = json.loads(completed.stdout.splitlines()[-1])["refused"]
+    assert completed.stderr.count("warning: the engine refused the solution") == 1
+    if "seepage" in case:
+        text = report["error"]
+    else:
+        assert report["end"][:4] == ["MINIMUM_STEP", False, False, 0]
+        assert report["refusals"] == report["calls"]["refused"] > 1
+        text = report["end"][4]
+        assert f"refused {report['refusals']} solutions" in text
+        assert "the run failed (MINIMUM_STEP); no artifacts were written" in completed.stderr
+    assert "Refused for the system" in text
+    assert "reported residual norm 0, true residual norm " in text
+    assert "limit " in text and "must measure the unpreconditioned residual" in text
+
+
 def test_newton_pieces(tmp_path) -> None:
     report, pieces = _solve_all(tmp_path, CASE, NEWTON, steps=4)
     for name in NEWTON[1:]:
@@ -103,6 +138,25 @@ def test_linear_pieces(tmp_path, projector) -> None:
     assert set(pieces["preconditioner"]) == {"preconditioner"}
     for name in ("compare", "compare_projected"):
         assert report[name]["difference"] < 1e-7
+
+
+def test_a_failed_run_keeps_its_states_and_its_exit_code(tmp_path, capfd) -> None:
+    out = tmp_path / "out"
+    code = run_script(PROGRAMS / "partial.py", [str(out)], layout="2x1", binding="none")
+    captured = capfd.readouterr()
+    assert code == 5, captured.err
+    reason, success, published, states, factor = json.loads(captured.out.splitlines()[-1])
+    assert (reason, success, states) == ("RETRY_LIMIT", False, 3)
+    assert "the run failed (RETRY_LIMIT)" in captured.err
+    if not published:
+        assert not (out / "data" / "run_info.json").exists()
+        pytest.skip("this engine publishes nothing after a failure")
+    assert "after 3 accepted states" in captured.err and "are partial" in captured.err
+    info = json.loads((out / "data" / "run_info.json").read_text())
+    assert info["partial"] is True
+    assert info["lambda_last"] == factor
+    assert info["run_info"]["step_count"] == 3
+    assert (out / "exports" / "final_solution.vtu").is_file()
 
 
 def test_linear_pieces_of_the_seepage(tmp_path) -> None:

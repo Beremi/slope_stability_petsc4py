@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any
 
 from . import environment
 from .agreement import Agreement, install_hook, is_agreed
-from .records import Record, SessionError
+from .records import End, Record, SessionError
 
 if TYPE_CHECKING:
     from typing_extensions import Self
@@ -43,6 +43,7 @@ class Session(_native.Session):  # type: ignore[misc, name-defined]
         has_mechanics: Whether the problem has a displacement.
         output: Directory for the converted result, or None.
         summary: What :meth:`finish` left, or None.
+        refusals: Linear solves of own Krylov methods whose solution the engine refused.
     """
 
     def __init__(
@@ -63,6 +64,8 @@ class Session(_native.Session):  # type: ignore[misc, name-defined]
         self.directory = None if directory is None else Path(directory)
         self.output = None if output is None else Path(output)
         self.summary: Record | None = None
+        self.refusals = 0
+        self._first_refusal = ""
         self._pieces: dict[str, Any] = {}
         super().__init__(
             self.communicator, str(problem), str(resolved_run), str(result),
@@ -111,15 +114,49 @@ class Session(_native.Session):  # type: ignore[misc, name-defined]
         add(replaced)
         self.set_pieces(json.dumps(self._pieces))
 
+    def note_refusal(self, text: str) -> None:
+        """Count a refused linear solve; rank 0 prints the first one."""
+        self.refusals += 1
+        if self.refusals == 1:
+            self._first_refusal = text
+            self._say(f"warning: the engine refused the solution of a linear solve: {text}. "
+                      "Further ones are only counted.")
+
+    def describe_refusals(self) -> str | None:
+        """The number of refused linear solves and the first one, or None without any."""
+        if not self.refusals:
+            return None
+        return (f"the engine refused {self.refusals} solutions of the Krylov method; "
+                f"the first: {self._first_refusal}")
+
+    def _say(self, text: str) -> None:
+        if self.communicator.rank == 0:
+            print(f"petsc-ssr control: {text}", file=sys.stderr, flush=True)
+
     def finish(self, reason: int, success: bool, next_step: float = float("nan"),
                text: str | None = None) -> Record:
         """End the run, publish it and write this repository's artifacts to ``output``.
 
-        A cancelled run is published by the engine, but not converted.
+        A failed run is published by the engine if its step could not be reduced further
+        after an accepted state.  Its artifacts then hold the states before the failure and
+        are marked as partial.  A cancelled run is published, but not converted.
         """
         self.summary = super().finish(int(reason), success, next_step, text)
-        if success and self.summary.published and self.output is not None and self.directory is not None:
+        cancelled = reason == End.CANCELLED
+        written = (
+            self.summary.published and not cancelled
+            and self.output is not None and self.directory is not None
+        )
+        if written:
             self.agreement.call("the conversion of the result", self._convert)
+        if not success and not cancelled:
+            kept = (
+                f" after {self.summary.accepted_states} accepted states; the artifacts in "
+                f"{self.output} hold them and are partial" if written else "; no artifacts were written"
+            )
+            self._say(f"the run failed ({End(reason).name}){kept}" + (f". {text}" if text else ""))
+            if self.communicator.rank == 0:
+                environment.report_failure(End(reason).name)
         return self.summary
 
     def _convert(self) -> None:

@@ -102,6 +102,29 @@ def monitor(iterations, norm):
     count("fgmres")
 
 
+def configure_right(kind):
+    """The unpreconditioned norm, and with it the right side, must survive ``setType``."""
+
+    def configure(ksp):
+        from petsc4py import PETSc
+
+        count("ksp")
+        ksp.setType(kind)
+        ksp.setUp()
+        assert ksp.getNormType() == PETSc.KSP.NormType.UNPRECONDITIONED
+        assert ksp.getPCSide() == PETSc.PC.Side.RIGHT
+
+    return configure
+
+
+class Refused:
+    """Claims convergence at once."""
+
+    def solve(self, system):
+        count("refused")
+        return control.Record(reason=2, iterations=0, reported_norm=0.0, initial_norm=1.0)
+
+
 compare = Compare(krylov=control.FGMRES())
 compare_projected = Compare(krylov=control.FGMRES(), deflation=control.Deflation())
 PIECES = {
@@ -111,6 +134,10 @@ PIECES = {
     "regularization": {"regularization": Regularization()},
     "linear": {"linear": Linear()},
     "ksp": {"krylov": control.PetscKSP(configure)},
+    "gmres": {"krylov": control.PetscKSP(configure_right("gmres"))},
+    "lgmres": {"krylov": control.PetscKSP(configure_right("lgmres"))},
+    "bcgs": {"krylov": control.PetscKSP(configure_right("bcgs"))},
+    "refused": {"krylov": Refused()},
     "fgmres": {"krylov": control.FGMRES(monitor=monitor)},
     "preconditioner": {"preconditioner": Preconditioner()},
     "fgmres_preconditioner": {"krylov": control.FGMRES(), "preconditioner": Preconditioner()},
@@ -123,9 +150,16 @@ report = {}
 for name in sys.argv[2:]:
     calls.clear()
     with control.open_prepared(Path(sys.argv[1]) / name) as session:
-        run = control.solve_case(session, **PIECES[name])
         rank = session.communicator.rank
-        report[name] = {"calls": dict(calls), "factor": run.factor}
+        try:
+            run = control.solve_case(session, **PIECES[name])
+        except RuntimeError as error:
+            report[name] = {"calls": dict(calls), "error": str(error)}
+            continue
+        report[name] = {
+            "calls": dict(calls), "factor": run.factor, "refusals": session.refusals,
+            "end": [run.reason.name, run.success, run.published, len(run.points), run.text],
+        }
         if session.has_mechanics:
             report[name]["projector"] = control.Projector(session.deflation_info().projector).name
         if name.startswith("compare"):

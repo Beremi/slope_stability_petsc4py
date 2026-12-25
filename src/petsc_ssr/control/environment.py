@@ -17,6 +17,8 @@ from ..engine.policies import EngineBackendError
 
 #: Set by the launcher when it binds ranks and threads to cores.
 BOUND_VARIABLE = "PETSC_SSR_CONTROL_BOUND"
+#: File in which a session tells the launcher that a run failed.
+FAILURES_VARIABLE = "PETSC_SSR_CONTROL_FAILURES"
 
 
 class ControlUnavailableError(EngineBackendError):
@@ -81,3 +83,11 @@ def _inside(module: ModuleType, directory: Path) -> bool:
 def is_bound() -> bool:
     """Whether ``petsc-ssr control`` bound the ranks and threads to cores."""
     return os.environ.get(BOUND_VARIABLE) == "1"
+
+
+def report_failure(reason: str) -> None:
+    """Tell the launcher about a failed run, so that its exit code says so."""
+    path = os.environ.get(FAILURES_VARIABLE)
+    if path:
+        with open(path, "a", encoding="utf-8") as stream:
+            stream.write(reason + "\n")

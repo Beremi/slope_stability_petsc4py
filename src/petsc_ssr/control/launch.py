@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import signal
 import sys
+import tempfile
 import warnings
 from collections.abc import Sequence
 from pathlib import Path
@@ -18,9 +19,19 @@ from slope_stability.launch import (
 )
 
 from ..backends import exit_on_termination
-from ..engine.launch import EngineSourceWarning, find_engine, refuse_nested_mpi
+from ..engine.launch import (
+    EngineExit,
+    EngineSourceWarning,
+    find_engine,
+    refuse_nested_mpi,
+)
 from ..engine.policies import EngineBackendError
-from .environment import BOUND_VARIABLE, ControlUnavailableError, python_directory
+from .environment import (
+    BOUND_VARIABLE,
+    FAILURES_VARIABLE,
+    ControlUnavailableError,
+    python_directory,
+)
 
 _LONGEST_SECONDS = 30 * 24 * 3600.0
 
@@ -68,7 +79,11 @@ def script_command(
 
 
 def run_script(script: str | Path, arguments: Sequence[str] = (), **options: str) -> int:
-    """Run a script and return its exit code; 2 if it could not be started."""
+    """Run a script and return its exit code; 2 if it could not be started.
+
+    When the script ends well although a run in it failed, the code is that of the engine's
+    executable for a failed run.
+    """
     try:
         if not Path(script).is_file():
             raise EngineBackendError(f"There is no script {script}")
@@ -80,10 +95,13 @@ def run_script(script: str | Path, arguments: Sequence[str] = (), **options: str
         return 2
     try:
         # A stop goes to the ranks, not to mpiexec, which would kill them at once.
-        with exit_on_termination():
-            return run_bounded_process(
+        with exit_on_termination(), tempfile.TemporaryDirectory(prefix="petsc-ssr-") as scratch:
+            failures = Path(scratch) / "failures"
+            environment[FAILURES_VARIABLE] = str(failures)
+            code = run_bounded_process(
                 command, environment=environment, timeout_seconds=_LONGEST_SECONDS,
                 termination_grace_seconds=60.0, capture_output=False,
             ).exit_code
+            return EngineExit.NUMERICAL_FAILURE if code == 0 and failures.exists() else code
     except KeyboardInterrupt:
         return 128 + signal.SIGINT

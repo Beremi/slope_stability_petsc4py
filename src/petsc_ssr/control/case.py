@@ -81,7 +81,11 @@ def solve_seepage(session: Any, *, newton: Any = None) -> Any:
     session.describe_pieces({"newton": newton if solver is newton else None}, "Seepage")
     solve = session.agreement.call("the seepage solver", solver.solve_seepage, session, pressure)
     if solve.outcome not in (Outcome.CONVERGED, Outcome.RELAXED):
-        error = RuntimeError(f"the seepage did not converge: {Outcome(solve.outcome).name.lower()}")
+        refusals = session.describe_refusals()
+        error = RuntimeError(
+            f"the seepage did not converge: {Outcome(solve.outcome).name.lower()}"
+            + (f"; {refusals}" if refusals else "")
+        )
         error._petsc_ssr_agreed = True  # type: ignore[attr-defined]
         raise error
     session.seepage_accept(pressure)

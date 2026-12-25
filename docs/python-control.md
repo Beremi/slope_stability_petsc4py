@@ -149,6 +149,34 @@ returns a record with `reason`, `iterations`, `reported_norm` and `initial_norm`
 solution. A refused solution ends the Newton solve as failed, and the continuation
 shortens its step.
 
+### Which Krylov methods are valid
+
+The engine tests the residual `b - A x` itself, without a preconditioner. A Krylov method must
+therefore stop on the norm of the unpreconditioned residual. `PetscKSP` sets this norm before it
+calls `configure`, so another type inherits it. Types such as `gmres`, `lgmres` and `bcgs` then
+precondition from the right. PETSc reports an error for a type that does not support the norm.
+
+The preconditioner `M` of the engine is in general not a fixed linear operator: `M(r + s)`
+differs from `M r + M s`, because the multigrid cycle contains Krylov iterations. Such a
+preconditioner needs a flexible method: `fgmres`, `gcr`, or the `FGMRES` in Python. With `gmres`,
+`lgmres` or `bcgs` the norm that the method computes drifts away from the true one, and the engine
+can refuse the solution.
+
+| PMG profile of the engine | Smoother | Coarsest level | Fixed |
+| --- | --- | --- | --- |
+| `pmg-deflated-baseline`, `pmg-deflated-matlab-dfgmres`, `pmg-deflated-p8` | Chebyshev | FGMRES with GAMG | no |
+| `block-fgmres-p2` | FGMRES | direct | no |
+
+No profile is fixed as it stands. The first three become so with a direct solve on the coarsest
+level, `settings={"pmg.coarse_solver": "preonly_lu"}`. That holds up to
+`pmg.coarse_direct_maximum_dofs` unknowns on that level, 50000 in the profiles; above, the engine
+returns to FGMRES with GAMG. The deflation is linear and changes nothing here. `cg` needs in
+addition a symmetric positive definite preconditioner, which `P_R M` is not in general.
+
+If the engine refuses a solution, rank 0 prints a warning for the first one of the run, with the
+reported norm, the true residual norm and the limit. If the run then fails, `run.text` has the
+number of refused solves and the same numbers; a failed seepage solve has them in its error.
+
 The seepage is solved with the right-hand side `b / system.scale`. The vectors of `system`
 are scaled already. An own method must not take `b` from elsewhere.
 
@@ -177,6 +205,13 @@ A piece runs on all ranks at the same time.
 - Vectors in the arguments belong to the loops. Copy one to keep it. Vectors that a piece
   creates should be destroyed with `destroy()`; the engine also collects them between the
   steps.
+
+A run fails when its step cannot be reduced further, or when too many attempts in a row fail.
+`solve_case` then returns with `run.success` false, and rank 0 says so. `petsc-ssr control` ends
+with the exit code 5 of the engine, also if the script itself ends well. If states were accepted
+before and the engine publishes them (`run.published`), the output directory holds them with
+`"partial": true` in `data/run_info.json` and `data/summary.json`; the fields are those of the
+last accepted state.
 
 Ctrl-C stops the run at the next Newton or Krylov iteration. `solve_case` then returns with
 `run.reason` equal to `End.CANCELLED`, and the script goes on. The engine publishes the
