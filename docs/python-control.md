@@ -73,7 +73,7 @@ run = control.solve_case("2d-homogeneous-ssr", output="out/level1", step_control
 | --- | --- | --- |
 | `predictor` | `Predictor` | `predict(path, attempt)` fills `attempt.guess`, returns the guess of the factor |
 | `step_control` | `StepControl` | `accepted(path, attempt)` and `rejected(path, attempt)` return the next step |
-| `stopping` | `Stopping` | `accepted` and `rejected` return None, a text, or a `Finish` |
+| `stopping` | `Stopping` | `converged`, `accepted` and `rejected` return None, a text, or a `Finish` |
 | `monitor` | a function | `monitor(path, attempt)` after each accepted state |
 | `newton` | `EngineNewton` | `solve_fixed`, `solve_work`, `solve_seepage` |
 
@@ -84,6 +84,19 @@ steps of the case, whatever the stopping rule says.
 `path` is the state of the continuation: `path.factor`, `path.work`, `path.step`,
 `path.current` and more. `attempt` describes the last solve. The docstrings of `Path` and
 `Attempt` list all fields.
+
+A stopping rule is asked at three places. `accepted` follows an accepted state, and `rejected`
+an attempt that failed. `converged` comes after a solve and before its state is accepted; an
+end there drops the new state, and the run ends at the last accepted one. With it a limit load
+can end at its peak:
+
+```python
+class Peak(control.EngineStopping):
+    def converged(self, path, attempt):
+        if attempt.increment < 0.0:
+            return control.Finish(control.End.SCALED_SLOPE)
+        return super().converged(path, attempt)
+```
 
 A few properties of the methods matter for own pieces.
 

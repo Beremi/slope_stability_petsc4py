@@ -317,6 +317,14 @@ class EngineSteps(StepControl):
 class Stopping:
     """When a run ends.  Besides, it ends at the largest work and number of steps."""
 
+    def converged(self, path: Path, attempt: Attempt) -> Finish | None:
+        """Decide after a converged solve, before its state is accepted.
+
+        An end here drops the new state: the run ends at the last accepted one, which
+        ``path`` still describes.  The loop asks once the path has a state to end at.
+        """
+        return None
+
     def accepted(self, path: Path, attempt: Attempt) -> Finish | None:
         """Decide after an accepted attempt; the loop calls it once the path has two
         distinct states.  ``path`` is already at the new state."""
@@ -334,7 +342,24 @@ class Stopping:
 
 
 class EngineStopping(Stopping):
-    """The engine's rules: a small increment of the factor, a small slope, and the limits."""
+    """The engine's rules: a small increment of the factor, a small slope, and the limits.
+
+    A limit load can also end at a small relative slope.  It is the relative increment of the
+    factor over the relative increment of the work.  A factor that falls shows that the path has
+    passed its peak; the run then ends at the peak.  Neither rule applies to the first loaded
+    state, whose relative slope is 1 on every path.
+    """
+
+    @staticmethod
+    def _relative_slope_tolerance(info: Record) -> float:
+        """The tolerance, or 0 without the rule.  Interfaces before version 7 do not have it."""
+        if info.method != Method.LIMIT_LOAD:
+            return 0.0
+        return getattr(info, "relative_slope_tolerance", 0.0)
+
+    def converged(self, path: Path, attempt: Attempt) -> Finish | None:
+        rule = self._relative_slope_tolerance(path.info) > 0.0 and path.work > 0.0
+        return Finish(End.SCALED_SLOPE) if rule and attempt.increment < 0.0 else None
 
     def accepted(self, path: Path, attempt: Attempt) -> Finish | None:
         info, slope = path.info, attempt.scaled_slope
@@ -350,6 +375,11 @@ class EngineStopping(Stopping):
         if info.factor_increment_stop > 0.0 and attempt.increment < info.factor_increment_stop:
             return Finish(End.MINIMUM_STEP)
         if flat and info.method == Method.SSR_INDIRECT:
+            return Finish(End.SCALED_SLOPE)
+        relative = self._relative_slope_tolerance(info)
+        if relative > 0.0 and path.previous_work > 0.0 and path.factor > 0.0 and (
+            slope / path.factor <= relative
+        ):
             return Finish(End.SCALED_SLOPE)
         return Finish(End.WORK_HORIZON) if path.work >= info.work_maximum else None
 
@@ -526,6 +556,14 @@ class Continuation:
         self._note(attempt)
         return self._decide(self.stopping.rejected, attempt)
 
+    def _converged(self, attempt: Attempt, factor: float) -> Finish | None:
+        """Ask the stopping rule before the commit; an end rolls the attempt back."""
+        attempt.factor = factor
+        end = self._decide(self.stopping.converged, attempt)
+        if end is not None:
+            self.session.attempt_rollback()
+        return end
+
     def _commit(self, attempt: Attempt, factor: float, control: float, work: float) -> None:
         """Accept the solution; the path moves to the new state."""
         path = self.path
@@ -592,6 +630,10 @@ class LimitLoad(Continuation):
                 continue
             attempt.increment = solve.factor - path.factor
             attempt.scaled_slope = attempt.increment / actual * target
+            if path.accepted > 0:
+                end = self._converged(attempt, solve.factor)
+                if end is not None:
+                    return end
             self._commit(attempt, solve.factor, target, target)
             end = self._decide(self.stopping.accepted, attempt)
             self._watch(attempt)
@@ -649,6 +691,10 @@ class DirectSSR(Continuation):
                 if end is not None:
                     return end
                 continue
+            if ready:
+                end = self._converged(attempt, target)
+                if end is not None:
+                    return end
             self._commit(attempt, target, control, work)
             if first or shifted:
                 first_control = control
@@ -730,6 +776,9 @@ class IndirectSSR(Continuation):
             attempt.scaled_slope = attempt.increment / actual * (target - self._first_work)
             if info.step_controller != Step.CLASSIC:
                 self._prediction(attempt)
+            end = self._converged(attempt, solve.factor)
+            if end is not None:
+                return end
             self._commit(attempt, solve.factor, target, target)
             end = self._decide(self.stopping.accepted, attempt)
             self._watch(attempt)
