@@ -243,6 +243,11 @@ extension before. To keep that, add `--backend legacy`, or set `BACKEND=legacy` 
 
 **Refused**, with an error that names the setting:
 
+- with both backends, a limit-load case without `[continuation].profile` or
+  `[newton].profile`. Before, it silently got `direct-limit-load` and
+  `limit-load-regularized`, which can overstate the limit factor. The error names these
+  and the new ones, `limit-load-relative-slope` and `limit-load-tight`; other analyses keep
+  their defaults;
 - the options `--petsc-opt`, `--force-c-baseline`, `--write-coordinate-bc-table`,
   `--refine-levels`, and the variable `PETSC_OPTIONS`;
 - the solver profiles `direct-debug` and `gamg-p1-baseline`; all other committed

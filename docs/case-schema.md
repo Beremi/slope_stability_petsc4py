@@ -19,6 +19,8 @@ Allowed active sections:
   backend only).
 - `[newton]`: Newton profile only. Iteration caps, tolerances, stopping,
   damping, algorithm, and line-search policy live in Newton profiles.
+  A limit-load case must name its continuation and its Newton profile; other analyses
+  have defaults.
 - `[linear]`: linear solver profile only.
 - `[output]`: named output preset.
 - `[seepage]`: seepage runtime profile only for supported seepage cases.

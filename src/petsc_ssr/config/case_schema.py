@@ -333,6 +333,29 @@ def _resolve_section_paths(config_path: Path, data: dict[str, Any]) -> dict[str,
     return resolved
 
 
+#: Sections of a limit-load case that must name a profile: the present and the older one.
+_LIMIT_LOAD_PROFILES = {
+    "continuation": ("limit-load-relative-slope", "direct-limit-load"),
+    "newton": ("limit-load-tight", "limit-load-regularized"),
+}
+
+
+def _require_limit_load_profiles(continuation: dict[str, Any], newton: dict[str, Any]) -> None:
+    """Refuse a limit load without profiles, because the choice decides what its factor means."""
+    raw = {"continuation": continuation, "newton": newton}
+    missing = [name for name in _LIMIT_LOAD_PROFILES if not str(raw[name].get("profile") or "").strip()]
+    if not missing:
+        return
+    fields = " and ".join(f"[{name}].profile" for name in missing)
+    new = ", ".join(f'[{name}] profile = "{_LIMIT_LOAD_PROFILES[name][0]}"' for name in missing)
+    old = ", ".join(f'[{name}] profile = "{_LIMIT_LOAD_PROFILES[name][1]}"' for name in missing)
+    raise ValueError(
+        f"A limit-load case must name {fields}. "
+        f"For a limit factor (C engine only): {new}. "
+        f"For the settings that were the default before, which can overstate the factor: {old}."
+    )
+
+
 def _normalize_modern_case_schema(data: dict[str, Any], *, world_size: int | None = None) -> dict[str, Any]:
     """Convert the standalone engine case schema to the internal config model.
 
@@ -427,9 +450,9 @@ def _normalize_modern_case_schema(data: dict[str, Any], *, world_size: int | Non
     else:
         analysis = "ssr"
 
-    default_continuation_profile = (
-        "direct-limit-load" if analysis == "ll" else ("indirect-classic" if analysis == "ssr" else "")
-    )
+    if analysis == "ll":
+        _require_limit_load_profiles(continuation_raw, newton_raw)
+    default_continuation_profile = "indirect-classic" if analysis == "ssr" else ""
     continuation_profile = str(continuation_raw.pop("profile", default_continuation_profile)).strip()
     if continuation_profile:
         continuation_data = load_continuation_profile(continuation_profile).data
@@ -440,9 +463,7 @@ def _normalize_modern_case_schema(data: dict[str, Any], *, world_size: int | Non
             raise ValueError("[continuation] controls require an explicit profile.")
         continuation_data = {}
 
-    default_newton_profile = (
-        "limit-load-regularized" if analysis == "ll" else ("indirect-regularized" if analysis == "ssr" else "")
-    )
+    default_newton_profile = "indirect-regularized" if analysis == "ssr" else ""
     newton_profile = str(newton_raw.pop("profile", default_newton_profile)).strip()
     if newton_profile:
         newton_data = load_newton_profile(newton_profile).data

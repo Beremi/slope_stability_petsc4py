@@ -241,12 +241,9 @@ def test_committed_p4_case_uses_profile_resolved_rank_policy(monkeypatch: pytest
     assert cfg.linear_solver.pmg_smoother_max_it == 2
 
 
-def test_limit_load_defaults_resolve_direct_profiles(tmp_path: Path) -> None:
-    path = tmp_path / "case.toml"
-    path.write_text(
-        """
+_LIMIT_LOAD = """
 [case]
-name = "ll-defaults"
+name = "ll"
 tags = ["regression"]
 
 [mesh]
@@ -260,18 +257,46 @@ davis = "B"
 
 [linear]
 profile = "pmg-deflated-baseline"
-""",
-        encoding="utf-8",
-    )
+"""
 
-    cfg = load_run_case_config(path)
 
-    assert cfg.problem.analysis == "ll"
-    assert cfg.continuation.profile == "direct-limit-load"
-    assert cfg.continuation.algorithm == "direct"
-    assert cfg.continuation.method == "direct"
-    assert cfg.newton.profile == "limit-load-regularized"
-    assert cfg.newton.algorithm == "fixed-load"
+@pytest.mark.parametrize(
+    ("sections", "missing", "present"),
+    [
+        ("", ["continuation", "newton"], []),
+        ("[continuation]\nomega_max = 10.0\n", ["continuation", "newton"], []),
+        ('[continuation]\nprofile = ""\n[newton]\nprofile = "limit-load-tight"\n', ["continuation"], ["newton"]),
+        ('[newton]\nprofile = "limit-load-regularized"\n', ["continuation"], ["newton"]),
+        ('[continuation]\nprofile = "direct-limit-load"\n', ["newton"], ["continuation"]),
+    ],
+)
+def test_limit_load_must_name_its_profiles(
+    tmp_path: Path, sections: str, missing: list[str], present: list[str]
+) -> None:
+    path = tmp_path / "case.toml"
+    path.write_text(_LIMIT_LOAD + sections, encoding="utf-8")
+    choices = {
+        "continuation": ("limit-load-relative-slope", "direct-limit-load"),
+        "newton": ("limit-load-tight", "limit-load-regularized"),
+    }
+
+    with pytest.raises(ValueError, match="A limit-load case must name") as error:
+        load_run_case_config(path)
+
+    message = str(error.value)
+    for name in missing:
+        assert f"[{name}].profile" in message
+        assert all(f'[{name}] profile = "{profile}"' in message for profile in choices[name])
+    assert not any(f"[{name}]" in message for name in present)
+
+    # Each of the two offered choices makes a complete case.
+    for index in range(2):
+        chosen = "".join(f'[{name}]\nprofile = "{choices[name][index]}"\n' for name in choices)
+        path.write_text(_LIMIT_LOAD + chosen, encoding="utf-8")
+        cfg = load_run_case_config(path)
+        assert cfg.problem.analysis == "ll"
+        assert (cfg.continuation.algorithm, cfg.continuation.method) == ("direct", "direct")
+        assert cfg.newton.algorithm == "fixed-load"
 
 
 def test_limit_load_rejects_indirect_continuation_profile(tmp_path: Path) -> None:
