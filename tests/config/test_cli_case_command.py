@@ -4,6 +4,8 @@ import json
 import tomllib
 from pathlib import Path
 
+import pytest
+
 from petsc_ssr.cli import main as cli_main
 from petsc_ssr.cli.commands.case import case_override, explain_case_payload, validate_all_cases_payload, validate_case_payload
 
@@ -68,3 +70,18 @@ def test_case_command_override_keeps_case_toml_mathematical(tmp_path: Path, monk
     assert raw["linear"] == {"profile": "pmg-deflated-baseline"}
     assert raw["output"] == {"preset": "performance"}
     assert "execution" not in raw
+
+
+@pytest.mark.parametrize("command", ["validate", "explain", "dry-run"])
+def test_an_error_in_a_case_file_is_a_message_without_traceback(command: str, tmp_path: Path, capsys) -> None:
+    text = (CASE_ROOT / "2d-homogeneous-ll" / "case.toml").read_text(encoding="utf-8")
+    path = tmp_path / "case.toml"
+    path.write_text(text.replace('\nprofile = "limit-load-tight-it100"\n', "\n"), encoding="utf-8")
+    output = ["--output", str(tmp_path / "out")] if command == "dry-run" else []
+
+    assert cli_main.main(["case", command, str(path), *output]) == 2
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.startswith("petsc-ssr: error: A limit-load case must name [newton].profile.")
+    assert captured.err.count("\n") == 1

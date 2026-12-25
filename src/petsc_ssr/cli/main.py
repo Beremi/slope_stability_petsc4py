@@ -3,7 +3,9 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 ENGINE_ROOT = Path(__file__).resolve().parents[3]
 CASE_ROOT = ENGINE_ROOT / "benchmarks" / "cases"
@@ -202,11 +204,11 @@ def main(argv: list[str] | None = None) -> int:
                 return _validate_all_cases(args.cases_root)
             if args.case_toml is None:
                 parser.error("case validate requires a case TOML unless --all is used")
-            return _validate_case(args.case_toml)
+            return _without_traceback(_validate_case, args.case_toml)
         if args.case_command == "explain":
-            return _explain_case(args.case_toml)
+            return _without_traceback(_explain_case, args.case_toml)
         if args.case_command == "dry-run":
-            return _dry_run_case(args)
+            return _without_traceback(_dry_run_case, args)
     if args.command == "profile":
         if args.profile_command == "explain":
             return _explain_profile(args)
@@ -244,6 +246,16 @@ def _run_case(args: argparse.Namespace) -> int:
     from petsc_ssr.cli.commands.run import run_case
 
     return run_case(args)
+
+
+def _without_traceback(command: Callable[..., int], *arguments: Any) -> int:
+    """Run a command on a case file; an error in the file is a message, as in ``petsc-ssr run``."""
+    try:
+        return command(*arguments)
+    except (OSError, ValueError) as error:
+        if _rank() == 0:
+            print(f"petsc-ssr: error: {error}", file=sys.stderr)
+        return 2
 
 
 def _validate_case(case_toml: Path) -> int:
