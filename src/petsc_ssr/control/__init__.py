@@ -25,6 +25,11 @@ _EXPORTS = {
         "Secant", "StepControl", "Stopping", "solve_continuation",
     ),
     "case": ("solve_case", "solve_seepage"),
+    "newton": ("Convergence", "Iteration", "LineSearch", "Newton", "Regularization"),
+    "linear": (
+        "Deflation", "EngineKSP", "EngineLinear", "FGMRES", "LinearSolver", "LinearSystem",
+        "NoDeflation", "PetscKSP", "Preconditioner",
+    ),
     "session": ("Session", "open_case", "open_prepared"),
     "agreement": ("DifferentValuesError", "PeerError"),
     "environment": ("ControlUnavailableError",),

@@ -16,10 +16,17 @@ with control.open_prepared(sys.argv[2]) as session:
                 path.current.norm()
             return super().accepted(path, attempt)
 
+    class LineSearch(control.LineSearch):
+        def search(self, iteration):
+            alpha = super().search(iteration)
+            if kind == "newton" and iteration.number == 1 and rank == 1:
+                raise ValueError("piece broken on one rank")
+            return alpha
+
     if kind == "script" and rank == 1:
         raise ValueError("script broken on one rank")
     try:
-        control.solve_case(session, stopping=Stopping())
+        control.solve_case(session, stopping=Stopping(), line_search=LineSearch())
     except control.PeerError as error:
         print(f"rank {rank} was told: {error}", flush=True)
         raise

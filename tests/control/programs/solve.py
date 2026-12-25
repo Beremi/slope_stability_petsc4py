@@ -9,6 +9,10 @@ def pieces(level):
     """Pieces that repeat the engine's decisions at a level of the control."""
     if level == "1":
         return {}
+    if level == "2":
+        return {"newton": control.Newton()}
+    if level == "3":
+        return {"linear": control.LinearSolver()}
     raise SystemExit(f"unknown level {level}")
 
 

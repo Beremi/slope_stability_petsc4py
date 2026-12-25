@@ -26,6 +26,11 @@ _native = environment.load()
 from mpi4py import MPI
 from petsc4py import PETSc
 
+rule_stopping = _native.rule_stopping
+rule_line_search = _native.rule_line_search
+rule_regularization = _native.rule_regularization
+rule_linear_tolerance = _native.rule_linear_tolerance
+
 
 class Session(_native.Session):  # type: ignore[misc, name-defined]
     """One open run.  Use it as a context manager, or call :meth:`close`.
@@ -80,13 +85,29 @@ class Session(_native.Session):  # type: ignore[misc, name-defined]
             self.agreement.free()
 
     def describe_pieces(self, replaced: Mapping[str, Any], loop: str) -> None:
-        """Write into the result which parts were not those of the engine."""
+        """Write into the result which parts were not those of the engine.
+
+        A piece can have pieces itself, in a dictionary ``replaced``.
+        """
         self._pieces.setdefault("driver", "petsc_ssr.control")
-        self._pieces.setdefault("loops", [])
-        if loop not in self._pieces["loops"]:
-            self._pieces["loops"].append(loop)
+        loops = self._pieces.setdefault("loops", [])
         pieces = self._pieces.setdefault("replaced", {})
-        pieces.update({name: _describe(piece) for name, piece in replaced.items() if piece is not None})
+        if loop not in loops:
+            loops.append(loop)
+
+        def add(items: Mapping[str, Any]) -> None:
+            for name, piece in items.items():
+                if piece is None:
+                    continue
+                kind = type(piece)
+                if kind.__module__.startswith(__package__ or "petsc_ssr.control"):
+                    if kind.__name__ not in loops:
+                        loops.append(kind.__name__)
+                else:
+                    pieces[name] = _describe(piece)
+                add(getattr(piece, "replaced", {}))
+
+        add(replaced)
         self.set_pieces(json.dumps(self._pieces))
 
     def finish(self, reason: int, success: bool, next_step: float = float("nan"),

@@ -42,7 +42,7 @@ def test_continuation_pieces(tmp_path) -> None:
     assert not runs["unequal"].result_directory.exists()
 
 
-@pytest.mark.parametrize("kind", ["piece", "script", "collective"])
+@pytest.mark.parametrize("kind", ["piece", "newton", "script", "collective"])
 def test_failure_on_one_rank_ends_the_job(tmp_path, kind) -> None:
     run = prepare(CASE, tmp_path / "run", layout="4x1", steps=5)
     start = time.monotonic()
@@ -50,6 +50,66 @@ def test_failure_on_one_rank_ends_the_job(tmp_path, kind) -> None:
     assert time.monotonic() - start < 50
     assert f"{'script' if kind == 'script' else 'piece'} broken on one rank" in failed.stderr
     assert not run.result_directory.exists()
-    if kind == "piece":
+    name = {"piece": "the stopping rule", "newton": "the line search"}.get(kind)
+    if name:
         for rank in (0, 2, 3):
-            assert f"rank {rank} was told: the stopping rule failed on rank 1" in failed.stdout
+            assert f"rank {rank} was told: {name} failed on rank 1" in failed.stdout
+
+
+NEWTON = ("engine", "convergence", "line_search", "regularization", "linear")
+KRYLOV = (
+    "engine", "ksp", "fgmres", "preconditioner", "fgmres_preconditioner", "deflation",
+    "no_deflation", "compare", "compare_projected",
+)
+
+
+def _solve_all(root, case, names, **options):
+    runs = {name: prepare(case, root / name, layout="2x1", **options) for name in names}
+    output = launch("solver_pieces.py", root, *names, layout="2x1").stdout
+    pieces = {
+        name: _result(run)["extensions"]["session"]["pieces"]["replaced"] for name, run in runs.items()
+    }
+    return json.loads(output.splitlines()[-1]), pieces
+
+
+def test_newton_pieces(tmp_path) -> None:
+    report, pieces = _solve_all(tmp_path, CASE, NEWTON, steps=4)
+    for name in NEWTON[1:]:
+        assert report[name]["calls"][name] > 3
+        assert list(pieces[name]) == [name]
+        assert report[name]["factor"] != report["engine"]["factor"]
+        assert report[name]["factor"] == pytest.approx(report["engine"]["factor"], rel=1e-2)
+
+
+@pytest.mark.parametrize("projector", ["GENERAL", "A_ORTHOGONAL"])
+def test_linear_pieces(tmp_path, projector) -> None:
+    # The general projector is the one of the case.
+    settings = {} if projector == "GENERAL" else {"deflation.projector": "legacy_a_orthogonal"}
+    # With the general projector the engine can refuse solutions found without it.
+    names = [name for name in KRYLOV if projector != "GENERAL" or name != "no_deflation"]
+    report, pieces = _solve_all(tmp_path, CASE, names, steps=4, settings=settings)
+    assert report["engine"]["projector"] == projector
+    for name in names[1:]:
+        assert report[name]["factor"] == pytest.approx(report["engine"]["factor"], rel=1e-3)
+        assert name == "fgmres_preconditioner" or report[name]["calls"][name.split("_projected")[0]] > 3
+    assert report["fgmres_preconditioner"]["calls"]["preconditioner"] > 3
+    assert set(pieces["ksp"]) == {"configure"}
+    assert set(pieces["preconditioner"]) == {"preconditioner"}
+    for name in ("compare", "compare_projected"):
+        assert report[name]["difference"] < 1e-7
+
+
+def test_linear_pieces_of_the_seepage(tmp_path) -> None:
+    names = ("engine", "ksp", "fgmres", "preconditioner", "fgmres_preconditioner", "compare")
+    report, _ = _solve_all(tmp_path, "2d-sloan2013-seepage", names)
+    for name in names[1:]:
+        assert report[name]["pressure"] == pytest.approx(report["engine"]["pressure"], rel=1e-6)
+    assert report["compare"]["difference"] < 1e-7
+
+
+def test_a_piece_is_given_once() -> None:
+    from petsc_ssr.control import Newton
+    from petsc_ssr.control.case import _nest
+
+    with pytest.raises(TypeError, match="give line_search to the newton solver, not beside it"):
+        _nest({"line_search": 1, "newton": Newton()}, "newton", Newton, ("line_search",))

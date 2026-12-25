@@ -386,7 +386,8 @@ class Run:
         text: Words of an own stopping rule.
         points: Accepted points with ``factor``, ``control``, ``work`` and ``scaled_slope``.
         published: Whether the engine's result was written.
-        state: Last accepted displacement.
+        state: Last accepted displacement, or None for a problem with seepage only.
+        pressure: Accepted pressure of :func:`petsc_ssr.control.solve_case`, or None.
     """
 
     factor: float
@@ -397,6 +398,7 @@ class Run:
     points: tuple[Record, ...]
     published: bool
     state: Any
+    pressure: Any = None
 
 
 class _Cancelled(Exception):

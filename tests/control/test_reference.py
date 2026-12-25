@@ -37,7 +37,7 @@ def reference(request, layout, tmp_path_factory):
     return engine, lambda name: prepare(case, root / name, layout=layout, steps=steps)
 
 
-@pytest.mark.parametrize("level", ["1"])
+@pytest.mark.parametrize("level", ["1", "2", "3"])
 def test_bits_of_the_engine(reference, layout, level) -> None:
     engine, again = reference
     run = again(f"driven-{level}")
@@ -65,4 +65,44 @@ def test_other_continuations(tmp_path, case, steps, settings) -> None:
     engine = execute(prepare(case, tmp_path / "engine", **options))
     run = prepare(case, tmp_path / "driven", **options)
     launch("solve.py", "1", run.directory, layout="4x1")
+    assert_same_bits(engine, run.result_directory)
+
+
+@pytest.mark.parametrize(
+    ("case", "steps", "settings"),
+    [
+        ("2d-franz-dam-ssr", 7, {}),
+        (
+            "2d-franz-dam-ssr", 7,
+            {"nonlinear.indirect_sensitivity": "stable_central", "nonlinear.indirect_legacy_alg5_line_search": True},
+        ),
+        (
+            "2d-franz-dam-ssr", 7,
+            {
+                "nonlinear.indirect_progress_guard": "adaptive",
+                "nonlinear.indirect_adaptive_linear_tolerance": True,
+                "nonlinear.indirect_adaptive_linear_iteration_threshold": 100,
+                "nonlinear.indirect_adaptive_linear_alpha_threshold": 1.0,
+                "nonlinear.indirect_adaptive_linear_minimum_relative_tolerance": 1e-9,
+            },
+        ),
+        (
+            "2d-franz-dam-ssr", 7,
+            {
+                "nonlinear.indirect_progress_guard": "fixed",
+                "nonlinear.indirect_progress_guard_maximum": 1e-3,
+                "nonlinear.fixed_line_search": "residual_monotone",
+            },
+        ),
+        ("2d-homogeneous-ssr", 5, {"pmg.mechanics_matrix_free": True}),
+        ("3d-homogeneous-ssr-p2", 3, {}),
+    ],
+    ids=["dam", "central", "adaptive", "fixed", "free", "3d-p2"],
+)
+def test_other_newton_solves(tmp_path, case, steps, settings) -> None:
+    """Rejected attempts, settings that no benchmark case selects, matrix-free operators."""
+    options = {"layout": "4x1", "steps": steps, "settings": settings}
+    engine = execute(prepare(case, tmp_path / "engine", **options))
+    run = prepare(case, tmp_path / "driven", **options)
+    launch("solve.py", "3", run.directory, layout="4x1")
     assert_same_bits(engine, run.result_directory)
