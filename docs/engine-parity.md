@@ -8,7 +8,8 @@ This page compares results of the C engine with three references:
 | [Results of `main`](#engine-and-main) | results committed on the branch `main` (`9409b62`), for cases the legacy backend cannot serve |
 | [Stored engine results](#engine-and-its-stored-results) | results of the engine of November 2026 (`5acb382`, layout 4x8), for the same documents |
 
-The engine is `cac4fba`, a provisional commit. All numbers are in
+The engine is `cac4fba`, a provisional commit. The pin has moved to `90c82bf`
+since; its executable differs in times and identities only. All numbers are in
 [tests/parity/record.json](../tests/parity/record.json); the tables are generated
 from it. Cases missing in a table are listed with the reason under
 [Cases not compared](#cases-not-compared).

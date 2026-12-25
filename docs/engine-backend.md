@@ -10,7 +10,7 @@ otherwise. The Cython extension `petsc_ssr.native._core` is called the *legacy
 backend* here; `--backend legacy` selects it. The default is the constant
 `DEFAULT_BACKEND` in `src/petsc_ssr/backends.py`.
 
-> **The pinned engine commit is provisional.** `cac4fba` belongs to an
+> **The pinned engine commit is provisional.** `90c82bf` belongs to an
 > unpublished history and cannot be fetched from GitHub. The pin must move to a
 > commit of the engine's public `main` before this branch is published. Nothing
 > in this repository may depend on that exact commit.
