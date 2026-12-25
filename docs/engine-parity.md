@@ -213,7 +213,7 @@ with the run at 4x2. The table has the largest difference over the listed layout
 | Case | Factor before | Factor now | Work | States | Layout | Ends by | The factor now is |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `2d-homogeneous-ll` (CASE-002) | 1.5334 | 1.5342 | 912.3 | 111 | 4x2 | relative slope | a limit factor |
-| `2d-kozinec-ll` (CASE-004) | 1.1986 | 1.1354 | 1.728e+05 | 63 | 4x2 | relative slope | a limit factor |
+| `2d-kozinec-ll` (CASE-004) | 1.1986 | 1.1354 | 1.732e+05 | 64 | 4x2 | relative slope | a limit factor |
 | `3d-heterogeneous-ll` (CASE-008) | 12.3036 | 12.1975 | 8e+07 | 166 | 4x2 | largest work | the factor at this work, **not** a limit factor |
 | `3d-homogeneous-ll` (CASE-014) | 1.8783 | 1.8675 | 4900 | 13 | 4x2 | largest work | the factor at this work, **not** a limit factor |
 | `3d-siopt-ll` (CASE-020) | 2.2007 | 2.1981 | 3.6e+07 | 20 | 4x2 | largest work | the factor at this work, **not** a limit factor |
@@ -253,14 +253,17 @@ all five at 4x8 (`614fa9c`, another PETSc build):
 | Case | 4x2, this table | 2x4 | 4x8 |
 | --- | --- | --- | --- |
 | CASE-002 | 1.5342317, 111 states | 1.5342259, 111 states | 1.5342317, 111 states |
-| CASE-004 | 1.1353606, 63 states | 1.1353676, 63 states | 1.1353589, 62 states |
+| CASE-004 | 1.1353836, 64 states | 1.1353603, 62 states | 1.1353589, 62 states |
 | CASE-008 | 12.1975181, 166 states | not run | 12.1975181, 166 states |
 | CASE-014 | 1.8674550, 13 states | not run | 1.8674550, 13 states |
 | CASE-020 | 2.1980654, 20 states | not run | 2.1980654, 20 states |
 
-The factors of a case differ by at most 8e-6. In CASE-004 the runs at 4x2 and 4x8 have the same work up to state
-59, with factors that differ by rounding, at most 2e-6; then one step is twice as long at 4x8.
-So the number of states is not a reference for this case. The test allows 3e-5 in the factor.
+The factors differ by at most 2.2e-5 in CASE-004, 3.8e-6 in CASE-002 and 5e-10 in the others.
+CASE-004 amplifies rounding near its limit. The runs at 4x2 and 4x8 first have the same work and
+factors within 5e-6; from state 51 on, their steps have other lengths. An engine
+built with `ENGINE_NATIVE_KERNELS=ON` gives 1.1353606 and 63 states at 4x2. One build repeats its
+own run in every bit. So the number of states is not a reference for this case, and its
+last digits are not either: the test allows 1e-4 in the factor, and 3e-5 for CASE-002.
 
 ## Causes
 

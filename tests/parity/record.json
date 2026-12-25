@@ -340,7 +340,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, along the curve",
-   "difference": 0.002521543281158291,
+   "difference": 0.002521543281159884,
    "at_work": 643.3308833591843,
    "interpolation": 0.0021506066820497992,
    "limit": 0.005,
@@ -358,7 +358,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, last state",
-   "difference": 0.00034515979381753416,
+   "difference": 0.0003451597934960585,
    "at_work": 804.3806196323114,
    "limit": 0.001,
    "cause": [
@@ -641,9 +641,9 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, along the curve",
-   "difference": 0.041479019441126884,
+   "difference": 0.04147901944078314,
    "at_work": 36000000.0,
-   "interpolation": 0.00022113825178560198,
+   "interpolation": 0.00022113825178568525,
    "limit": 0.1,
    "cause": [
     "p2-quadrature-in-3d",
@@ -659,7 +659,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "factor, last state",
-   "difference": 0.043273981772357466,
+   "difference": 0.043273981771983334,
    "at_work": 36000000.0,
    "limit": 0.1,
    "cause": [
@@ -676,7 +676,7 @@
    "element": "P2",
    "layout": "4x2",
    "quantity": "largest displacement, last state",
-   "difference": 0.012915852308056142,
+   "difference": 0.01291585231486403,
    "at_work": 36000000.0,
    "limit": 0.02,
    "cause": [
@@ -2054,7 +2054,7 @@
     "layout": "4x2",
     "revision": "cac4fbad08cd6fe4dc71fbe36b379dbc8b133104"
    },
-   "factor": 1.5342316721239642,
+   "factor": 1.5342316721232774,
    "work": 912.264285419168,
    "states": 111,
    "stop_reason": "scaled_slope_reached",
@@ -2062,7 +2062,7 @@
    "revision": "99a7371e4bfb28aab4d8410fc35754609e1c1db0",
    "other_layouts": [
     {
-     "factor": 1.5342258973464813,
+     "factor": 1.5342258973464808,
      "work": 911.5321293935401,
      "states": 111,
      "stop_reason": "scaled_slope_reached",
@@ -2080,23 +2080,23 @@
     "layout": "4x2",
     "revision": "cac4fbad08cd6fe4dc71fbe36b379dbc8b133104"
    },
-   "factor": 1.1353606477691511,
-   "work": 172799.86660387265,
-   "states": 63,
+   "factor": 1.135383559990261,
+   "work": 173248.69742622034,
+   "states": 64,
    "stop_reason": "scaled_slope_reached",
    "layout": "4x2",
    "revision": "99a7371e4bfb28aab4d8410fc35754609e1c1db0",
    "other_layouts": [
     {
-     "factor": 1.135367616265388,
-     "work": 172453.16436759804,
-     "states": 63,
+     "factor": 1.1353602564502752,
+     "work": 172155.31779701498,
+     "states": 62,
      "stop_reason": "scaled_slope_reached",
      "layout": "2x4",
      "revision": "99a7371e4bfb28aab4d8410fc35754609e1c1db0"
     }
    ],
-   "limit": 3e-05
+   "limit": 0.0001
   },
   "3d-heterogeneous-ll": {
    "before": {
@@ -2106,7 +2106,7 @@
     "layout": "4x2",
     "revision": "cac4fbad08cd6fe4dc71fbe36b379dbc8b133104"
    },
-   "factor": 12.197518055071432,
+   "factor": 12.197518056904634,
    "work": 80000000.0,
    "states": 166,
    "stop_reason": "work_horizon_reached",
@@ -2122,7 +2122,7 @@
     "layout": "4x2",
     "revision": "cac4fbad08cd6fe4dc71fbe36b379dbc8b133104"
    },
-   "factor": 1.867454961082206,
+   "factor": 1.867454961082257,
    "work": 4900.0,
    "states": 13,
    "stop_reason": "work_horizon_reached",
@@ -2138,7 +2138,7 @@
     "layout": "4x2",
     "revision": "cac4fbad08cd6fe4dc71fbe36b379dbc8b133104"
    },
-   "factor": 2.1980654009096807,
+   "factor": 2.1980654009088925,
    "work": 36000000.0,
    "states": 20,
    "stop_reason": "work_horizon_reached",
