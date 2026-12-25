@@ -2,6 +2,7 @@
 
     make engine                                   # once
     python tests/engine/fixtures/generate.py      # rewrites meshes/ and results/
+    python tests/engine/fixtures/generate.py NAME...   # rewrites these runs only
 
 The runs are real engine runs (one MPI rank, one thread) of the case files in
 ``cases/`` on meshes of 12 triangles and 12 tetrahedra.  They exist so that the
@@ -14,14 +15,19 @@ from __future__ import annotations
 
 import json
 import shutil
+import sys
 import tempfile
+from collections.abc import Sequence
 from itertools import permutations, product
 from pathlib import Path
 
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-RUNS = ("slope2d-p4-ssr", "slope3d-p4-seepage-ssr", "slope3d-p2-seepage", "slope2d-p2-stuck")
+RUNS = ("slope2d-p4-ssr", "slope3d-p4-seepage-ssr", "slope3d-p2-seepage", "slope2d-p2-stuck",
+        "slope2d-p2-partial")
+#: Engine settings of single runs.  So few Newton iterations fail near the limit of the strength.
+SETTINGS = {"slope2d-p2-partial": {"nonlinear.maximum_iterations": 2}}
 
 
 def _mesh(cells: tuple[int, ...], size: tuple[float, ...], seed: int):
@@ -124,22 +130,24 @@ def write_meshes() -> None:
     )  # fmt: skip
 
 
-def write_runs() -> None:
+def write_runs(names: Sequence[str] = RUNS) -> None:
     from petsc_ssr.assets import registry
     from petsc_ssr.engine import find_engine, prepare_run, translate_case
 
     registry.meshes_root = lambda: HERE / "meshes"
     engine = find_engine()
-    for name in RUNS:
+    for name in names:
         with tempfile.TemporaryDirectory() as scratch:
             directory = Path(scratch) / name
             run = prepare_run(
-                translate_case(HERE / "cases" / f"{name}.toml"),
+                translate_case(HERE / "cases" / f"{name}.toml", settings=SETTINGS.get(name)),
                 engine=engine, layout="1x1", directory=directory, progress=False,
             )  # fmt: skip
             outcome = run.start()
-            # The stuck case is there to fail: a failed run must not be converted.
-            if outcome.succeeded == name.endswith("-stuck"):
+            # The stuck run fails without a result, the partial one leaves its accepted states.
+            if (outcome.succeeded, outcome.partial) != (
+                not name.endswith(("-stuck", "-partial")), name.endswith("-partial")
+            ):
                 raise SystemExit(f"{name}: {outcome.status}")
             record_path = directory / "input" / "run.json"
             text = json.dumps(json.loads(record_path.read_text(encoding="utf-8")), indent=2) + "\n"
@@ -156,5 +164,6 @@ def write_runs() -> None:
 
 
 if __name__ == "__main__":
-    write_meshes()
-    write_runs()
+    if len(sys.argv) == 1:
+        write_meshes()
+    write_runs(sys.argv[1:] or RUNS)

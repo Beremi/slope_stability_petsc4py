@@ -49,7 +49,8 @@ def stored_engine(monkeypatch):
         state.step_max = tomllib.loads(case.source_text).get("continuation", {}).get("step_max")
         shutil.copytree(FIXTURES / "results" / state.result, directory)
         outcome = SimpleNamespace(
-            succeeded=state.exit_code == 0, status="stored", timed_out=False, exit_code=state.exit_code
+            succeeded=state.exit_code == 0, status="stored", timed_out=False, exit_code=state.exit_code,
+            partial=state.exit_code == 5 and state.result.endswith("-partial"),
         )
         return SimpleNamespace(start=lambda: outcome, differences=case.differences)
 
@@ -110,6 +111,16 @@ def test_a_failed_run_removes_the_artifacts_of_an_earlier_one(
     assert not notebook_support.artifact_dir_complete(tmp_path)
     assert not (tmp_path / "data" / "run_info.json").exists()
     assert "no artifacts were written" in capsys.readouterr().err
+
+
+def test_a_failed_run_with_accepted_states_leaves_partial_artifacts(stored_engine, tmp_path, capsys) -> None:
+    stored_engine.result, stored_engine.exit_code = "slope2d-p2-partial", 5
+    case = FIXTURES / "cases" / "slope2d-p2-partial.toml"
+    assert cli.main(["run", str(case), "--output", str(tmp_path)]) == 5
+    captured = capsys.readouterr()
+    assert "the engine run failed" in captured.err and "are partial" in captured.err
+    assert "artifacts:" not in captured.out
+    assert json.loads((tmp_path / "data" / "run_info.json").read_text())["partial"] is True
 
 
 def test_a_result_that_cannot_be_converted_is_a_failure(stored_engine, tmp_path, capsys) -> None:

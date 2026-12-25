@@ -102,7 +102,8 @@ def _json(path: Path) -> dict[str, Any]:
 
 
 def _finished(directory: Path) -> bool:
-    return (directory / "data" / "run_info.json").is_file()
+    path = directory / "data" / "run_info.json"
+    return path.is_file() and _json(path).get("partial") is not True
 
 
 def _pressure(directory: Path) -> np.ndarray | None:

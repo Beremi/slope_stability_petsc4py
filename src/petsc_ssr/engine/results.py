@@ -3,16 +3,20 @@
 The converted directory has the layout of a legacy run (``data/petsc_run.npz``,
 ``data/run_info.json``, ``data/summary.json``, ``data/continuation_curve.csv``,
 ``exports/final_solution.vtu``), so the reports, the VTU reader and the
-notebooks read it unchanged.  Four rules hold throughout:
+notebooks read it unchanged.  Five rules hold throughout:
 
 * Fields are matched by the engine's stable ids (see ``nodes``), never by
   position or by nearest coordinate.
 * A quantity that the engine does not report is recorded as missing: ``null``
   in JSON, an empty cell in CSV, no array in the ``.npz``, and its name in the
   list ``missing``.  It is never written as zero.
-* Only a finished, converged run is converted.  States that were accepted at ten
+* A finished, converged run is converted.  States that were accepted at ten
   times the tolerance count as converged only when the case allows them
   (``accept_relaxed``); the summary then has the outcome ``accepted_relaxed``.
+* A run that ended before its goal is converted if the engine marked its result as
+  partial.  The artifacts then describe the states accepted before, the fields
+  are those of the last one, and ``run_info.json``, ``summary.json`` and the
+  manifest say ``"partial": true``.
 * Files appear in the output directory after everything was built,
   ``data/run_info.json`` last.
 """
@@ -26,7 +30,7 @@ import shutil
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 from slope_stability.resolution import load_compiled_problem
@@ -146,16 +150,17 @@ def _is_suite_command(output: Path) -> bool:
 
 
 def convert_run(run_directory: str | Path, output_directory: str | Path) -> Path:
-    """Write the artifacts of a finished engine run and return ``run_info.json``.
+    """Write the artifacts of an engine run and return ``run_info.json``.
 
     Args:
-        run_directory: Directory made by ``prepare_run`` after a successful run.
+        run_directory: Directory made by ``prepare_run`` after a successful run, or
+            after one with a partial result.
         output_directory: Receives the artifacts.  Artifacts of an earlier run are
             deleted first, also when the conversion then fails.
 
     Raises:
-        ResultConversionError: The run did not finish successfully, or the result
-            belongs to another run.
+        ResultConversionError: The run did not finish successfully and has no partial
+            result, or the result belongs to another run.
         NodeMappingError: A field cannot be mapped to the case mesh.
     """
     output = Path(output_directory).resolve()
@@ -240,15 +245,21 @@ class _RunFiles:
 
 
 def _require_finished(result: Result, *, relaxed: bool) -> None:
-    """Refuse an unfinished run, and relaxed states unless the case allows them."""
+    """Refuse an unfinished run without the mark, and relaxed states that are not allowed."""
     outcome = result.analysis.outcome
     finished = outcome in _FINISHED_OUTCOMES or (relaxed and outcome == _RELAXED_OUTCOME)
     if result.status == "succeeded" and result.complete and finished:
         return
+    if _marked_partial(result) and result.status != "succeeded" and len(_state_index(result)):
+        return
     raise ResultConversionError(
         f"The engine run is not a converged, finished run (status {result.status}, outcome "
-        f"{outcome}); its partial result stays in {result.path} and is not converted"
+        f"{outcome}) and has no partial result; its files stay in {result.path}"
     )
+
+
+def _marked_partial(result: Result) -> bool:
+    return result.envelope["terminal_status"].get("partial") is True
 
 
 # --------------------------------------------------------------------------
@@ -412,6 +423,11 @@ class _Conversion:
         )
         self.timings = _read_timings(self.result)
         self.missing: list[str] = []
+        self.partial = _marked_partial(self.result)
+        # Such a result has no terminal state; its fields are those of the last one.
+        self.state: int | Literal["terminal"] = (
+            int(_state_index(self.result)["state_id"][-1]) if self.partial else "terminal"
+        )
 
     @property
     def is_seepage(self) -> bool:
@@ -433,7 +449,7 @@ class _Conversion:
             ("data/summary.json", summary),
             (
                 "data/run_info.json",
-                {**details, "backend": manifest["backend"], "engine": manifest["engine"],
+                {**details, "partial": self.partial, "backend": manifest["backend"], "engine": manifest["engine"],
                  **self._driver(), "missing": missing},
             ),
         ):  # fmt: skip
@@ -447,7 +463,7 @@ class _Conversion:
     # Fields
 
     def _nodal(self, quantity: str, components: Sequence[str]) -> np.ndarray:
-        field = self.result.field(quantity, state="terminal")
+        field = self.result.field(quantity, state=self.state)
         selection = field.read()
         if selection.component_ids != tuple(components):
             raise ResultConversionError(
@@ -681,6 +697,7 @@ class _Conversion:
             "method": self.result.analysis.method,
             "outcome": self.result.analysis.outcome,
             "stop_reason": terminal["stop_reason"],
+            "partial": self.partial,
             "ranks": self.ranks,
             "threads": int(self.record["layout"]["threads"]),
         }
@@ -716,6 +733,7 @@ class _Conversion:
             },
             "result": {
                 "status": self.result.status,
+                "partial": self.partial,
                 "outcome": self.result.analysis.outcome,
                 "stop_reason": self.result.envelope["terminal_status"]["stop_reason"],
                 "result_id": self.result.result_id,

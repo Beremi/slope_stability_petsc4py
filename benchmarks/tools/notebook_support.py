@@ -487,7 +487,10 @@ def artifact_dir_complete(path: Path) -> bool:
         path / "data" / "petsc_run.npz",
         path / "exports" / "final_solution.vtu",
     ]
-    return all(item.exists() for item in required)
+    if not all(item.exists() for item in required):
+        return False
+    # A failed run of the engine can leave the states before the failure.
+    return json.loads(required[0].read_text(encoding="utf-8")).get("partial") is not True
 
 
 def artifact_backend(path: Path) -> str:

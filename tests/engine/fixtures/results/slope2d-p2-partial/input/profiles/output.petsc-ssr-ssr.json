@@ -1,0 +1,38 @@
+{
+  "kind": "slope_stability.profile",
+  "schema_version": {
+    "major": 1,
+    "minor": 0,
+    "patch": 0
+  },
+  "created_by": {
+    "tool": "petsc-ssr-engine-adapter",
+    "tool_version": "1",
+    "source_id": "sha256:96268c88e0e780c5bf4edf57e1ae7247b97ad06c12ebfb8ad63b4d602a523d4e"
+  },
+  "provenance": {
+    "origin": "petsc-ssr:engine-adapter",
+    "license": "BSD-2-Clause"
+  },
+  "extensions": {},
+  "identity": {
+    "name": "output.petsc-ssr-ssr",
+    "title": "standard output of a ssr run"
+  },
+  "id": "sha256:9c1b70dcc0ad66efc76bbe94eb80cfd0f209386cf618932c939a467d67b9c7ae",
+  "family": "output",
+  "policy": {
+    "frequency": "accepted_state",
+    "history": true,
+    "quantities": [
+      "safety_factor",
+      "continuation",
+      "displacement",
+      "strain",
+      "stress",
+      "material_branch",
+      "plastic_indicator",
+      "yield_residual"
+    ]
+  }
+}

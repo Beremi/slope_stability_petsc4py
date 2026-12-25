@@ -1,0 +1,23 @@
+[case]
+id = "slope2d-p2-partial"
+title = "Tiny 2D slope with too few Newton iterations, so that the engine stops after some states"
+
+[mesh]
+asset = "tiny_slope_2d"
+variant = "default"
+element = "P2"
+
+[physics.mechanics]
+model = "mohr_coulomb_ssr"
+davis = "B"
+
+[continuation]
+profile = "indirect-classic"
+lambda_init = 0.7
+step_max = 20
+
+[newton]
+profile = "indirect-regularized-it50"
+
+[linear]
+profile = "pmg-deflated-baseline"

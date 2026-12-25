@@ -53,7 +53,8 @@ def run_case_with_engine(
     """Run a case and write this repository's artifacts to ``output_dir``.
 
     The engine's own files are kept in ``output_dir/engine``.  An earlier run in the
-    same directory is replaced.  Returns the engine's exit code, unchanged.
+    same directory is replaced.  Returns the engine's exit code, unchanged, also when the
+    run failed and the artifacts hold the partial result that it left.
     """
     output = Path(output_dir).resolve()
     try:
@@ -73,7 +74,7 @@ def run_case_with_engine(
             for line in describe_differences(run.differences, show_not_carried=show_not_carried):
                 _say(line)
             outcome = run.start()
-            if not outcome.succeeded:
+            if not outcome.succeeded and not outcome.partial:
                 _say(
                     f"the engine run did not succeed: {outcome.status}"
                     f"{' (time limit)' if outcome.timed_out else ''}. "
@@ -85,7 +86,7 @@ def run_case_with_engine(
                 run_info = convert_run(directory, output)
             except (EngineBackendError, OSError) as error:
                 _say(f"the result cannot be converted: {error}", error=True)
-                return EXIT_UNUSABLE_RESULT
+                return outcome.exit_code or EXIT_UNUSABLE_RESULT
     except KeyboardInterrupt:
         return 128 + signal.SIGINT
     except NestedMpiError as error:
@@ -96,6 +97,13 @@ def run_case_with_engine(
     except (EngineBackendError, ValueError, OSError) as error:
         _say(f"error: {error}", error=True)
         return EXIT_REFUSED
+    if outcome.partial:
+        _say(
+            f"the engine run failed: {outcome.status}. The artifacts in {output} are partial: they "
+            "hold the states that were accepted before.",
+            error=True,
+        )
+        return outcome.exit_code
     _say(f"artifacts: {run_info.parent.parent}")
     return 0
 

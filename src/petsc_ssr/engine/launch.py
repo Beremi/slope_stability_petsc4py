@@ -277,6 +277,15 @@ class JournalReader:
 # Run
 
 
+def is_partial(result_directory: str | Path) -> bool:
+    """Whether a result holds only the states before a failure or a stop."""
+    try:
+        document = json.loads((Path(result_directory) / "result.json").read_text(encoding="utf-8"))
+        return document["terminal_status"].get("partial") is True
+    except (OSError, ValueError, KeyError, AttributeError):
+        return False
+
+
 @dataclass(frozen=True)
 class EngineOutcome:
     """Result of one engine process, with its exit code unchanged."""
@@ -285,7 +294,7 @@ class EngineOutcome:
     timed_out: bool
     cancelled: bool
     result_directory: Path
-    #: Identity check of the result, or None when the engine did not succeed.
+    #: Identity check of the result, or None when the engine left none.
     validation: dict[str, Any] | None
 
     @property
@@ -304,6 +313,15 @@ class EngineOutcome:
         return (
             self.exit_code == EngineExit.SUCCEEDED
             and not self.timed_out
+            and self.validation is not None
+            and self.validation["status"] == "pass"
+        )
+
+    @property
+    def partial(self) -> bool:
+        """Whether the analysis failed, and the result holds the states accepted before."""
+        return (
+            self.exit_code == EngineExit.NUMERICAL_FAILURE
             and self.validation is not None
             and self.validation["status"] == "pass"
         )
@@ -380,7 +398,9 @@ class EngineRun:
         if errors:
             raise errors[0]
         validation = None
-        if completed.exit_code == EngineExit.SUCCEEDED:
+        if completed.exit_code == EngineExit.SUCCEEDED or (
+            completed.exit_code == EngineExit.NUMERICAL_FAILURE and is_partial(self.result_directory)
+        ):
             validation = verify_run_result(
                 self.result_directory,
                 run_id=self.run_id,

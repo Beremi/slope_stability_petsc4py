@@ -377,6 +377,7 @@ def test_manifest_names_the_engine_and_the_differences(converted) -> None:
     assert Path(manifest["differences"]) == converted.directory / "input" / "differences.json"
     assert json.loads(Path(manifest["differences"]).read_text()) is not None
     assert manifest["result"]["status"] == "succeeded"
+    assert manifest["result"]["partial"] is False
 
 
 @pytest.mark.parametrize("converted", ["slope2d-p4-ssr"], indirect=True)
@@ -396,6 +397,27 @@ def test_a_failed_run_leaves_no_artifacts(tmp_path) -> None:
         convert_run(FIXTURES / "results" / "slope2d-p2-stuck", tmp_path)
     # Notebooks write the case there before the run; it is not a result.
     assert [path.name for path in tmp_path.rglob("*") if path.is_file()] == ["generated_case.toml"]
+
+
+def test_a_partial_result_keeps_the_states_before_the_failure(tmp_path) -> None:
+    source = FIXTURES / "results" / "slope2d-p2-partial"
+    convert_run(source, tmp_path)
+    journal = [json.loads(line) for line in next(source.glob("live/*.jsonl")).read_text().splitlines()]
+    accepted = [event for event in journal if event["event"] == "accepted"]
+    artifacts = notebook_support.load_run_artifacts(tmp_path)
+    assert list(artifacts.npz["lambda_hist"]) == [event["factor"] for event in accepted]
+    # The fields are those of the last state.
+    largest = np.linalg.norm(artifacts.npz["U"], axis=0).max()
+    assert largest == pytest.approx(accepted[-1]["displacement_maximum"], rel=1e-12)
+    summary = json.loads((tmp_path / "data" / "summary.json").read_text())
+    info = json.loads((tmp_path / "data" / "run_info.json").read_text())
+    manifest = json.loads((tmp_path / "data" / "resolved_run_manifest.json").read_text())
+    assert summary["partial"] is info["partial"] is manifest["result"]["partial"] is True
+    assert manifest["result"]["status"] == "failed_numerical"
+    assert summary["stop_reason"] == "minimum_step_reached"
+    assert (tmp_path / "exports" / "final_solution.vtu").is_file()
+    # A notebook must not take it for the finished run of the case.
+    assert not notebook_support.artifact_dir_complete(tmp_path)
 
 
 @pytest.mark.parametrize(

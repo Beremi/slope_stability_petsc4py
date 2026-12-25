@@ -149,8 +149,13 @@ variables `BACKEND`, `MPI_RANKS` and `OMP_THREADS`.
 The output directory has the files that reports and notebooks already read:
 `data/petsc_run.npz`, `data/run_info.json`, `data/summary.json`,
 `data/continuation_curve.csv` and `exports/final_solution.vtu`. The engine's own
-files are in `engine/`. A new run in the same directory replaces both; a run that
-fails, is cancelled or does not converge leaves no artifacts.
+files are in `engine/`. A new run in the same directory replaces both.
+
+A run that is cancelled or fails leaves no artifacts, with one exception. If the
+continuation can go no further after some accepted states and the engine publishes
+them, the artifacts hold these states and the fields of the last one. Then
+`"partial": true` stands in `data/run_info.json` and `data/summary.json`, the
+command says so, and its exit code stays 5. Notebooks do not reuse such a run.
 
 - **Node order.** Fields are in the node order of the case mesh. Vertices are found
   by their coordinates, which both programs read from the same mesh file. Every
