@@ -96,6 +96,8 @@ class ContinuationConfig:
     step_max: int = 100
     d_omega_ini_scale: float = 0.2
     d_t_min: float = 1e-3
+    #: Relative slope of the factor at which a limit load ends; 0 for none.  Engine backend only.
+    relative_slope_tol: float = 0.0
     omega_no_increase_newton_threshold: int | None = None
     omega_half_newton_threshold: int | None = None
     omega_target_newton_iterations: float | None = None
@@ -389,6 +391,7 @@ def _normalize_modern_case_schema(data: dict[str, Any], *, world_size: int | Non
             "d_lambda_diff_scaled_min",
             "lambda_ell",
             "d_t_min",
+            "relative_slope_tol",
             "d_omega_ini_scale",
             "step_max",
         },
@@ -626,6 +629,7 @@ def load_run_case_config(path: str | Path, *, world_size: int | None = None) -> 
         step_max=int(continuation_data.get("step_max", 100)),
         d_omega_ini_scale=float(continuation_data.get("d_omega_ini_scale", 0.2)),
         d_t_min=float(continuation_data.get("d_t_min", 1e-3)),
+        relative_slope_tol=float(continuation_data.get("relative_slope_tol", 0.0)),
         omega_no_increase_newton_threshold=(
             None
             if continuation_data.get("omega_no_increase_newton_threshold") is None

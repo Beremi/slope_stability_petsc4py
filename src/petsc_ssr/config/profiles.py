@@ -107,6 +107,7 @@ def load_continuation_profile(name: str | None) -> ResolvedControlProfile:
             "step_max",
             "d_omega_ini_scale",
             "d_t_min",
+            "relative_slope_tol",
             "omega_no_increase_newton_threshold",
             "omega_half_newton_threshold",
             "omega_target_newton_iterations",

@@ -22,6 +22,7 @@ from petsc_ssr.engine.documents import default_catalog_directory
 from petsc_ssr.engine.policies import (
     ENGINE_POLICY,
     NOT_CARRIED,
+    EngineBackendError,
     UnsupportedSettingError,
     translate_policies,
 )
@@ -117,8 +118,9 @@ def test_no_changed_setting_is_dropped_silently(section: str, name: str) -> None
     before = _translate(config)
     try:
         after = _translate(_changed(config, section, **{name: value}))
-    except UnsupportedSettingError as error:
-        assert "legacy backend" in str(error)
+    except EngineBackendError as error:
+        # The relative slope exists for limit load only, and the legacy backend has none.
+        assert "legacy backend" in str(error) or name == "relative_slope_tol"
         return
     assert after != before
 
@@ -179,7 +181,7 @@ def test_catalog_tuning_applies_to_the_maintained_profile() -> None:
         ("continuation", {"step_length_cap_mode": "absolute"}, "[continuation].step_length_cap_mode"),
         ("continuation", {"fine_switch_mode": "distance"}, "[continuation].fine_switch_mode"),
         ("continuation", {"lambda_ell": 1.2}, "[continuation].lambda_ell"),
-        ("continuation", {"step_max": 200}, "[continuation].step_max"),
+        ("continuation", {"step_max": 257}, "[continuation].step_max"),
         ("newton", {"line_search": "armijo_residual"}, "[newton].line_search"),
     ],
 )

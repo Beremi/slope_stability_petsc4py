@@ -3,9 +3,9 @@ id = "validation"
 title = "Single-rank validation sweep"
 cases = [
   "2d-homogeneous-ssr",
-  "2d-kozinec-ll",
   "2d-sloan2013-seepage",
   "3d-heterogeneous-ssr-p4",
+  "2d-kozinec-ll", # last: the legacy backend refuses it, and a suite ends at the first failure
 ]
 profiles = ["pmg-deflated-baseline"]
 ranks = [1]

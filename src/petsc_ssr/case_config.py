@@ -53,6 +53,11 @@ def legacy_refusal(config: Any, resolved: Any) -> str | None:
             f"[physics.mechanics].davis = {davis!r} is not available in the legacy backend, "
             f"which reduces the strength by Davis B only; {hint}"
         )
+    if config.continuation.relative_slope_tol != 0.0:
+        return (
+            f"[continuation].relative_slope_tol = {config.continuation.relative_slope_tol!r} exists only "
+            f"in the engine backend; {hint}"
+        )
     order = int(resolved.variant.get("geometry_order", 1))
     if order != 1:
         return (

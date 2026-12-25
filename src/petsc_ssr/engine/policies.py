@@ -156,6 +156,7 @@ _CONTINUATION_HANDLED = {
     "method",
     "init_newton_stopping_criterion",
     "init_newton_stopping_tol",
+    "relative_slope_tol",
     *_CONTINUATION,
 }
 _NEWTON_HANDLED = {
@@ -374,7 +375,8 @@ def translate_policies(
             )
         )
     for path in sorted(tuning):
-        if path != "linear.maximum_iterations":
+        asked = path == "linear.relative_tolerance" and _same(config.linear_solver.tolerance, tuning[path])
+        if path != "linear.maximum_iterations" and not asked:
             translation.report(
                 ENGINE_ADDITION, "", None, path, "the engine catalog tuned this case"
             )
@@ -439,9 +441,14 @@ def _select(
     for family in ("linear", "pmg"):
         selections[family] = catalog_case["profiles"][family]
     overrides = catalog_case["case_overrides"].get("resolution_overrides", {})
-    return selections, {
+    tuning = {
         path: value for path, value in overrides.items() if path.startswith(("linear.", "pmg."))
     }
+    # The catalog chooses the linear tolerance together with the tolerance of Newton's method.
+    # A case with another one keeps the linear tolerance of the profile.
+    if mechanics and overrides.get("nonlinear.relative_tolerance", config.newton.tol) != config.newton.tol:
+        tuning.pop("linear.relative_tolerance", None)
+    return selections, tuning
 
 
 def _is_maintained(linear: LinearSolverConfig) -> bool:
@@ -492,15 +499,30 @@ def _continuation(
     for name, target in _CONTINUATION.items():
         requested = getattr(config, name)
         if name == "step_max":
-            if not 1 <= requested <= 128:
+            limit = 255 if analysis == "ll" else 256
+            if not 1 <= requested <= limit:
                 raise UnsupportedSettingError(
-                    "[continuation].step_max", requested, "it stores at most 128 accepted states"
+                    "[continuation].step_max", requested,
+                    f"it stores at most {limit} accepted states of this analysis",
                 )
         elif requested <= 0 and name not in {"d_lambda_diff_scaled_min", "d_t_min"}:
             raise EngineBackendError(f"[continuation].{name} = {requested!r} must be positive")
         else:
             requested = float(requested)
         translation.honour(f"continuation.{target}", requested)
+    slope = config.relative_slope_tol
+    if slope != 0.0:
+        if analysis != "ll":
+            raise EngineBackendError(
+                f"[continuation].relative_slope_tol = {slope!r} ends a limit load only; "
+                "strength reduction has d_lambda_diff_scaled_min"
+            )
+        if not 0.0 < slope < 1.0:
+            raise EngineBackendError(
+                f"[continuation].relative_slope_tol = {slope!r} must be at least 0 and below 1"
+            )
+        # A run states this setting only when it uses it.
+        translation.honour("continuation.relative_slope_tolerance", slope)
     if analysis == "ssr" and config.d_t_min != 0.0:
         translation.report(
             LEGACY_BEHAVIOUR,

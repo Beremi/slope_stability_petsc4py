@@ -15,6 +15,8 @@ Allowed active sections:
 - `[physics.seepage]`: seepage model name.
 - `[continuation]`: continuation profile plus case-specific mathematical load
   and cap controls such as `omega_max`, `lambda_init`, and step-size limits.
+  `relative_slope_tol` ends a limit load at a relative slope of the factor (engine
+  backend only).
 - `[newton]`: Newton profile only. Iteration caps, tolerances, stopping,
   damping, algorithm, and line-search policy live in Newton profiles.
 - `[linear]`: linear solver profile only.

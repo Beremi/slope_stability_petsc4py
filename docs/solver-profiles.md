@@ -31,8 +31,13 @@ selectors against the current method and PC variant before solving.
 The maintained PMG raw options file is limited to PETSc-owned extras such as
 DMPlex partition balancing and convergence-reason logging; solver policy lives
 in the resolved profile fields.
-Limit-load mechanics cases use the `direct-limit-load` continuation profile
-and a `limit-load-regularized*` Newton profile so the normal path stays in the
+The committed limit-load cases use the continuation profile
+`limit-load-relative-slope` and a Newton profile `limit-load-tight*` with the
+tolerance 1e-6. They run in the engine backend only. The older profiles
+`direct-limit-load` and `limit-load-regularized*` (tolerance 1e-4) give factors that
+are up to 5.6 % too high; see [Limit-load factors](engine-parity.md#limit-load-factors).
+With the legacy backend, limit-load mechanics cases need `direct-limit-load`
+and a `limit-load-regularized*` Newton profile, so that the normal path stays in the
 native direct/fixed-load implementation; the Python loop is an explicit debug
 compatibility path only. SSR cases likewise select `indirect-regularized*`
 Newton profiles for reusable iteration caps, tolerances, and stopping criteria

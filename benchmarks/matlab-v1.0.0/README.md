@@ -23,7 +23,7 @@ the report on v1.0.0.
 
 | Script | Case | Engine variant | Element |
 | --- | --- | --- | --- |
-| `SIOPT_LL.m` | [3d-siopt-ll](../cases/3d-siopt-ll/case.toml) | CASE-020 `canonical` | P2 |
+| `SIOPT_LL.m` | [v1-siopt-ll](v1-siopt-ll/case.toml) | CASE-020 `v1-limit-load` | P2 |
 | `SIOPT_SSR.m` | [v1-siopt-ssr-indirect](v1-siopt-ssr-indirect/case.toml) | CASE-021 `v1-indirect` | P2 |
 | `slope_stability_2D_Franz_dam_SSR.m` | [v1-2d-franz-dam-ssr-indirect](v1-2d-franz-dam-ssr-indirect/case.toml) | CASE-001 `v1-indirect` | P2 |
 | `slope_stability_2D_Franz_dam_SSR.m` | [v1-2d-franz-dam-ssr-direct](v1-2d-franz-dam-ssr-direct/case.toml) | CASE-001 `v1-direct` | P2 |
@@ -63,6 +63,11 @@ the report on v1.0.0.
 - **Homogeneous slopes.** The scripts' P2 meshes have edge nodes that do not lie in
   the middle of their edges. The meshes `structured_h*.msh` keep them.
 - **Surface loads.** The two `surface-load` scripts press on the crest with 50 kPa.
+- **Limit loads.** These cases keep the rules of the scripts: the Newton tolerance 1e-4, and
+  an end at a factor increment below 1e-3 or at the largest work. No smallest work step
+  ends them (`d_lambda_min = 1e-12`), only five reductions in a row. The older cases now
+  use a tighter tolerance and another end; see
+  [Limit-load factors](../../docs/engine-parity.md#limit-load-factors).
 - **Relaxed states.** The indirect scripts accept a state at ten times the
   tolerance when the Newton iteration stalls. The profiles `v1-indirect-*` allow this with
   `accept_relaxed`. A run that used it has the outcome `accepted_relaxed`.

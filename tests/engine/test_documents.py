@@ -118,6 +118,64 @@ def test_a_renamed_copy_keeps_the_tuned_policy_but_not_the_identity(tmp_path: Pa
     assert result.case.profiles.pmg == "pmg.block-fgmres-p2"
 
 
+LIMIT_LOADS = {
+    "2d-homogeneous-ll": "CASE-002", "2d-kozinec-ll": "CASE-004", "3d-heterogeneous-ll": "CASE-008",
+    "3d-homogeneous-ll": "CASE-014", "3d-siopt-ll": "CASE-020",
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("name", LIMIT_LOADS)
+def test_the_limit_loads_have_the_settings_of_their_catalog_cases(tmp_path: Path, name: str) -> None:
+    assert translate_case(CASES[name]).catalog_case == LIMIT_LOADS[name]
+    # Under another name the adapter returns its own document, not that of the catalog.
+    own = translate_case(_edited(tmp_path, name, (f'\nid = "{name}"', '\nid = "copy"')))
+    assert own.catalog_case is None
+    catalog = json.loads((CATALOG / "cases" / f"{LIMIT_LOADS[name]}-canonical.json").read_text())
+    settings = _settings(own)
+    assert settings == documents.effective_settings(catalog, CATALOG / "profiles")
+    assert settings["continuation.relative_slope_tolerance"] == 0.005
+    assert settings["nonlinear.stopping_tolerance"] == 1e-6
+    assert settings["linear.relative_tolerance"] == 0.1
+
+
+def _settings(result) -> dict:
+    case = result.case.model_dump(mode="json", exclude_none=True)
+    return documents.effective_settings(case, CATALOG / "profiles")
+
+
+def test_the_old_limit_load_profiles_give_the_old_settings(tmp_path: Path) -> None:
+    path = _edited(
+        tmp_path, "2d-homogeneous-ll",
+        ('\nprofile = "limit-load-relative-slope"', '\nprofile = "direct-limit-load"'),
+        ('\nprofile = "limit-load-tight-it100"', '\nprofile = "limit-load-regularized-it100"'),
+    )  # fmt: skip
+    result = translate_case(path)
+    assert result.catalog_case is None
+    settings = _settings(result)
+    assert "continuation.relative_slope_tolerance" not in settings
+    assert settings["continuation.factor_increment_stop"] == 1e-3
+    assert settings["continuation.maximum_accepted_states"] == 100
+    assert settings["nonlinear.relative_tolerance"] == settings["nonlinear.stopping_tolerance"] == 1e-4
+    # The catalog's 1e-1 belongs to its Newton tolerance of 1e-6.
+    assert settings["linear.relative_tolerance"] == 1e-2
+
+
+@pytest.mark.parametrize(
+    ("name", "setting", "message"),
+    [
+        ("2d-homogeneous-ll", "relative_slope_tol = 1.0", "must be at least 0 and below 1"),
+        ("2d-homogeneous-ll", "relative_slope_tol = -0.1", "must be at least 0 and below 1"),
+        ("2d-homogeneous-ll", "step_max = 256", "at most 255 accepted states"),
+        ("2d-homogeneous-ssr", "relative_slope_tol = 0.005", "ends a limit load only"),
+        ("2d-homogeneous-ssr", "step_max = 257", "at most 256 accepted states"),
+    ],
+)
+def test_wrong_continuation_limits_are_errors(tmp_path: Path, name: str, setting: str, message: str) -> None:
+    path = _edited(tmp_path, name, ("\nomega_max = ", f"\n{setting}\nomega_max = "))
+    with pytest.raises(EngineBackendError, match=message):
+        translate_case(path)
+
+
 def test_a_new_kind_of_case_gets_generated_output_documents(tmp_path: Path) -> None:
     path = _edited(
         tmp_path, "2d-homogeneous-ssr",

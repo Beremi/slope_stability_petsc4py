@@ -34,9 +34,9 @@ davis = "B"
 # model = "darcy"
 
 [continuation]
-# Possible profile values: "direct-limit-load", "indirect-classic".
+# Possible profile values: "direct-limit-load", "limit-load-relative-slope", "indirect-classic".
 # Cases may override only load/cap controls below; algorithm/controller fields belong in continuation profiles.
-profile = "direct-limit-load"
+profile = "limit-load-relative-slope"
 omega_max = 200000.0
 # lambda_init = 1.0
 # d_lambda_init = 0.1
@@ -48,9 +48,9 @@ d_omega_ini_scale = 0.03333333333333333
 # step_max = 100
 
 [newton]
-# Possible profile values: "indirect-regularized", "indirect-regularized-dlambda-stop", "indirect-regularized-it100", "indirect-regularized-it40-tight-rmin", "indirect-regularized-it50", "indirect-regularized-it50-tight", "limit-load-regularized", "limit-load-regularized-it100".
+# Possible profile values: "indirect-regularized", "indirect-regularized-dlambda-stop", "indirect-regularized-it100", "indirect-regularized-it40-tight-rmin", "indirect-regularized-it50", "indirect-regularized-it50-tight", "limit-load-regularized", "limit-load-regularized-it100", "limit-load-tight", "limit-load-tight-it100".
 # Iteration limits, tolerances, damping, stopping criteria, and line search live in configs/newton_profiles/.
-profile = "limit-load-regularized"
+profile = "limit-load-tight"
 
 [linear]
 # Possible profile values: "direct-debug", "gamg-p1-baseline", "pmg-deflated-baseline", "pmg-deflated-matlab-dfgmres".

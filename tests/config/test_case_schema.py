@@ -312,10 +312,10 @@ def test_committed_limit_load_cases_use_direct_fixed_load_profiles() -> None:
         cfg = load_run_case_config(case_toml)
 
         assert cfg.problem.analysis == "ll", case_toml
-        assert cfg.continuation.profile == "direct-limit-load", case_toml
+        assert cfg.continuation.profile == "limit-load-relative-slope", case_toml
         assert cfg.continuation.algorithm == "direct", case_toml
         assert cfg.continuation.method == "direct", case_toml
-        assert cfg.newton.profile in {"limit-load-regularized", "limit-load-regularized-it100"}, case_toml
+        assert cfg.newton.profile in {"limit-load-tight", "limit-load-tight-it100"}, case_toml
         assert cfg.newton.algorithm == "fixed-load", case_toml
 
 

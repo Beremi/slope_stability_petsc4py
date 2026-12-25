@@ -1,0 +1,10 @@
+description = "Fixed-load Newton profile with the tolerance 1e-6 and at most 100 iterations."
+
+[newton]
+algorithm = "fixed-load"
+it_max = 100
+it_damp_max = 10
+tol = 1e-06
+r_min = 0.0001
+stopping_criterion = "relative_residual"
+line_search = "alg5"

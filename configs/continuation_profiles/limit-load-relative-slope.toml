@@ -1,0 +1,16 @@
+description = "Limit load up to a relative slope of the factor of 0.005; engine backend only."
+
+[continuation]
+algorithm = "direct"
+method = "direct"
+predictor = "secant"
+omega_step_controller = "classic"
+lambda_init = 1.0
+d_lambda_init = 0.1
+d_lambda_min = 0.001
+d_lambda_diff_scaled_min = 0.001
+lambda_ell = 1.0
+d_t_min = 0.0
+relative_slope_tol = 0.005
+d_omega_ini_scale = 0.2
+step_max = 255

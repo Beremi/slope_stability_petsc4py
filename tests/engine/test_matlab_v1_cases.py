@@ -31,8 +31,6 @@ VARIANTS = {
     (item["case_id"], item["variant_id"]): item
     for item in json.loads((SCRIPTS / "index.json").read_text(encoding="utf-8"))["cases"]
 }
-#: This script already has a case among the benchmark cases, with the same problem.
-IN_BENCHMARK_CASES = {("CASE-020", "canonical"): ROOT / "benchmarks/cases/3d-siopt-ll/case.toml"}
 # Settings that every catalog case shares or that the engine tuned per case.  The adapter
 # takes them from the catalog, so equal values here say nothing about the case file.
 FROM_THE_CATALOG = {
@@ -48,8 +46,6 @@ def _document(key: tuple[str, str]) -> dict:
 
 
 def _case_of(key: tuple[str, str]) -> Path:
-    if key in IN_BENCHMARK_CASES:
-        return IN_BENCHMARK_CASES[key]
     return CASES[documents.script_case_name(_document(key)["provenance"]["origin"], key[1])]
 
 
@@ -65,9 +61,9 @@ def _edited(tmp_path: Path, name: str, *edits: tuple[str, str]) -> Path:
 
 def test_every_variant_of_the_set_has_one_case() -> None:
     assert len(VARIANTS) == 29
-    own = [_case_of(key) for key in VARIANTS if key not in IN_BENCHMARK_CASES]
+    own = [_case_of(key) for key in VARIANTS]
     assert sorted(own) == sorted(CASES.values())
-    assert len(set(own)) == len(own) == 28
+    assert len(set(own)) == 29
 
 
 # --------------------------------------------------------------------------
@@ -110,13 +106,11 @@ def test_the_compiled_problem_is_that_of_the_catalog(problem_ids, key: tuple[str
 @pytest.mark.parametrize("key", VARIANTS, ids="/".join)
 def test_the_input_is_that_of_the_catalog(key: tuple[str, str]) -> None:
     translated = translate_case(_case_of(key))
-    # The benchmark case is known by its number in the regression catalog.
-    assert translated.catalog_case == ("CASE-020" if key in IN_BENCHMARK_CASES else "/".join(key))
+    assert translated.catalog_case == "/".join(key)
     assert translated.case.id == VARIANTS[key]["case_document_id"]
     assert translated.asset.id == VARIANTS[key]["asset_document_id"]
     taken = {item.engine_setting for item in translated.differences} - {""}
-    if key not in IN_BENCHMARK_CASES:  # Its differences are in case_differences.json.
-        assert taken <= FROM_THE_CATALOG
+    assert taken <= FROM_THE_CATALOG
 
 
 @pytest.mark.parametrize("name", CASES)
@@ -277,3 +271,11 @@ def test_the_legacy_backend_refuses_curved_meshes() -> None:
     refused = translate_case_toml(CASES["v1-2d-homo-ssr-indirect"])
     assert not refused.supported
     assert "geometry order 2" in refused.reason and "--backend engine" in refused.reason
+
+
+@pytest.mark.parametrize("name", ["2d-homogeneous-ll", "2d-kozinec-ll", "3d-heterogeneous-ll", "3d-homogeneous-ll", "3d-siopt-ll"])
+def test_the_legacy_backend_refuses_the_relative_slope(name: str) -> None:
+    refused = translate_case_toml(ROOT / "benchmarks/cases" / name / "case.toml")
+    assert not refused.supported
+    assert "relative_slope_tol = 0.005 exists only in the engine backend" in refused.reason
+    assert "--backend engine" in refused.reason
