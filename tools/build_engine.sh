@@ -52,7 +52,8 @@ echo "preset:        $PRESET, $JOBS jobs"
 # The engine's own tests are off: they need its Python test dependencies and
 # are run in the engine repository. ENGINE_TESTS=ON builds them.
 cd "$SOURCE"
-options=(-DBUILD_TESTING="${ENGINE_TESTS:-OFF}")
+# The kernel option is stated because an existing build directory keeps its old value.
+options=(-DBUILD_TESTING="${ENGINE_TESTS:-OFF}" -DSLOPE_NATIVE_KERNELS="${ENGINE_NATIVE_KERNELS:-OFF}")
 # tools/build_engine_python.sh asks for the library; a later plain build keeps it.
 [[ "${ENGINE_SESSION:-}" != ON ]] || options+=(-DSLOPE_BUILD_SESSION=ON)
 # Without tests the engine does not use the preset's Python; do not warn.

@@ -76,6 +76,7 @@ make engine
 | `ENGINE_PRESET` | CMake preset of the engine | `release-hybrid-i32` |
 | `ENGINE_JOBS` | parallel compile jobs | number of processors |
 | `ENGINE_TESTS` | `ON` also builds the engine's own tests | `OFF` |
+| `ENGINE_NATIVE_KERNELS` | `ON` compiles some kernels for this CPU only; results change in the last digits | `OFF` |
 | `SLOPE_PYTHON` | Python used with `ENGINE_TESTS=ON` | `.venv/bin/python` |
 
 The build tree is `.build/engine/build/<preset>` and the installed engine
