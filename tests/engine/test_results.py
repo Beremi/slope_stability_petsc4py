@@ -306,6 +306,31 @@ def test_rejected_attempts_count_to_the_next_state() -> None:
     assert timings.analysis_linear_solve == pytest.approx(1.5)
 
 
+def _seepage_history(ordinals: list[int], parents: list[int]) -> SimpleNamespace:
+    kinds = [("row_id", "u8"), ("parent_row_id", "u8"), ("role", "u4"), ("ordinal", "u8"), ("residual", "f8")]
+    tables = {
+        # The row without a role is the solution as the mechanics used it.
+        "seepage": np.array([(10 + n, 0, 6, n, 0.0) for n in ordinals] + [(99, 0, 0, 1, 0.0)], dtype=kinds),
+        "newton": np.array(
+            [(20 + i, parent, 6, 0, float(i)) for i, parent in enumerate(parents)] + [(50, 7, 1, 0, 0.0)],
+            dtype=kinds,
+        ),
+    }
+    return SimpleNamespace(history=lambda name: SimpleNamespace(rows=lambda: tables[name]))
+
+
+def test_iterations_of_the_seepage_solve_belong_to_their_start() -> None:
+    # Rows are linked by parent, so their order in the file does not matter.
+    starts = results._seepage_starts(_seepage_history([1, 0, 2], [10, 12, 11, 10, 12, 12]))
+    assert [rows["residual"].tolist() for rows in starts] == [[0.0, 3.0], [2.0], [1.0, 4.0, 5.0]]
+
+
+@pytest.mark.parametrize("ordinals, parents", [([], []), ([0], [10, 11]), ([0, 1], [10])])
+def test_seepage_iterations_without_a_start_are_refused(ordinals, parents) -> None:
+    with pytest.raises(results.ResultConversionError, match="starts"):
+        results._seepage_starts(_seepage_history(ordinals, parents))
+
+
 def test_a_result_without_times_has_none(tmp_path, monkeypatch) -> None:
     opened = results.open_result
 

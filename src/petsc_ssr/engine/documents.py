@@ -534,6 +534,10 @@ def _content(
         )
     mechanics = analysis != "seepage"
     seepage = _has_seepage(config)
+    if seepage and analysis == "ll":
+        raise UnsupportedSettingError(
+            "[problem].analysis", analysis, "it does not define how a load factor acts on seepage loads"
+        )
     supports = {item["name"] for item in asset["supports"]}
     content: dict[str, Any] = {
         "asset": {"name": asset["identity"]["name"], "variant": asset["variants"][0]["name"]},

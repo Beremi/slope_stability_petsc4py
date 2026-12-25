@@ -313,6 +313,24 @@ def _mechanics_rows(result: Result, table: str) -> np.ndarray:
     return rows
 
 
+def _seepage_starts(result: Result) -> list[np.ndarray]:
+    """Return the Newton rows of every start of the seepage solve, in order.
+
+    The iteration number begins again with each start, so a row is assigned by its
+    parent, the row of its start.  The last start gave the solution.
+    """
+    starts = result.history("seepage").rows()
+    starts = starts[starts["role"] == _ROLE_SEEPAGE]
+    newton = result.history("newton").rows()
+    newton = newton[newton["role"] == _ROLE_SEEPAGE]
+    groups = [
+        newton[newton["parent_row_id"] == start["row_id"]] for start in np.sort(starts, order="ordinal")
+    ]
+    if not groups or not len(groups[-1]) or sum(map(len, groups)) != len(newton):
+        raise ResultConversionError("The iterations of the seepage solve do not belong to its starts")
+    return groups
+
+
 def _state_index(result: Result) -> np.ndarray:
     import h5py
 
@@ -578,8 +596,11 @@ class _Conversion:
     def _seepage(self) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
         mesh = self.case_mesh
         built = build_mesh_for_resolved_asset(self.resolved, elem_type=f"P{self.order}")
-        newton = self.result.history("newton").rows()
-        iterations = int(self.result.history("linear").rows()["iterations"].sum())
+        starts = _seepage_starts(self.result)
+        newton = starts[-1]
+        newton_total = sum(map(len, starts))
+        linear = self.result.history("linear").rows()
+        iterations = int(linear["iterations"][linear["role"] == _ROLE_SEEPAGE].sum())
         criterion = float(newton["residual"][-1])
         arrays = build_seepage_case_arrays(
             self.resolved,
@@ -598,7 +619,8 @@ class _Conversion:
             **self._common_summary(),
             "global_dofs": int(mesh.coord.shape[1]),
             "cells": int(mesh.elem.shape[1]),
-            "newton_iterations": len(newton),
+            "newton_iterations": newton_total,
+            "newton_iterations_per_start": [len(rows) for rows in starts],
             "linear_iterations": iterations,
             "final_criterion": _finite(criterion),
             "wall_time": None if timings is None else timings.wall,

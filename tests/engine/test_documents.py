@@ -86,6 +86,17 @@ def _edited(tmp_path: Path, name: str, *edits: tuple[str, str]) -> Path:
     return path
 
 
+def test_limit_load_with_seepage_is_refused(tmp_path: Path) -> None:
+    path = _edited(
+        tmp_path, "2d-luzec-ssr",
+        ('model = "mohr_coulomb_ssr"', 'model = "mohr_coulomb_limit_load"'),
+        ('\nprofile = "indirect-classic"', '\nprofile = "direct-limit-load"'),
+        ('\nprofile = "indirect-regularized-it50"', '\nprofile = "limit-load-regularized-it100"'),
+    )  # fmt: skip
+    with pytest.raises(UnsupportedSettingError, match=r"\[problem\]\.analysis = 'll'.*seepage"):
+        translate_case(path)
+
+
 def test_an_edited_case_gets_its_own_identity_and_reports_the_edit(tmp_path: Path) -> None:
     path = _edited(tmp_path, "2d-homogeneous-ssr", ("\nomega_max = 70000000.0", "\nomega_max = 500.0"))
     result = translate_case(path)

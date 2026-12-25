@@ -5,12 +5,12 @@
   "catalog_case": null,
   "engine": {
     "prefix": "<engine>",
-    "build_id": "sha256:5c8c0463c8e5448d668bfeee9508e3d42b6c6dbcdab5183cbdc10a42fb0d85bf",
+    "build_id": "sha256:c6616fb28ed0c80b2cfdc83f2d395126e4d2510785cc97c997d6fd6064a90797",
     "source": {
       "dirty": false,
-      "generated_manifest_sha256": "acc7867f9fa490ba8a8ec7bf53c0c2bd81adb5496d9b5a47c229e8073677e567",
+      "generated_manifest_sha256": "99c95b9b89bfffce479882a6332c401e53c06233c7f7edbaf064fd7e9f7dd94d",
       "patch_digest": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "revision": "4e7f173c9162aa1bcc86fa30a7e23a60227a605e",
+      "revision": "cac4fbad08cd6fe4dc71fbe36b379dbc8b133104",
       "submodules": []
     }
   },
@@ -20,9 +20,9 @@
     "binding": "core"
   },
   "problem_id": "sha256:be1fd6b8fca1ac5ce816392b866e966aa4ae48fddcd0e9ec8dbb8b0125514ee7",
-  "run_id": "sha256:9c7c01cae0f6204e425ebe4ab323da3b35e7240dd99fc27cb0584a4d6c6aa792",
+  "run_id": "sha256:9798be3040a8aaf57ca51769ae189fbec7315b196d1b2338f408600daaa92560",
   "package": "package/sha256-be1fd6b8fca1ac5ce816392b866e966aa4ae48fddcd0e9ec8dbb8b0125514ee7",
-  "resolved_run": "resolved/sha256-9c7c01cae0f6204e425ebe4ab323da3b35e7240dd99fc27cb0584a4d6c6aa792/resolved-run.json",
+  "resolved_run": "resolved/sha256-9798be3040a8aaf57ca51769ae189fbec7315b196d1b2338f408600daaa92560/resolved-run.json",
   "result": "result",
   "journal": "live/journal.jsonl",
   "command": [
@@ -36,7 +36,7 @@
     "<engine>/bin/slope-engine",
     "run",
     "<run>/package/sha256-be1fd6b8fca1ac5ce816392b866e966aa4ae48fddcd0e9ec8dbb8b0125514ee7",
-    "<run>/resolved/sha256-9c7c01cae0f6204e425ebe4ab323da3b35e7240dd99fc27cb0584a4d6c6aa792/resolved-run.json",
+    "<run>/resolved/sha256-9798be3040a8aaf57ca51769ae189fbec7315b196d1b2338f408600daaa92560/resolved-run.json",
     "<run>/result",
     "--run-directory",
     "<run>/live",

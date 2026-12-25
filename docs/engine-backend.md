@@ -10,7 +10,7 @@ otherwise. The Cython extension `petsc_ssr.native._core` is called the *legacy
 backend* here; `--backend legacy` selects it. The default is the constant
 `DEFAULT_BACKEND` in `src/petsc_ssr/backends.py`.
 
-> **The pinned engine commit is provisional.** `4e7f173` belongs to an
+> **The pinned engine commit is provisional.** `cac4fba` belongs to an
 > unpublished history and cannot be fetched from GitHub. The pin must move to a
 > commit of the engine's public `main` before this branch is published. Nothing
 > in this repository may depend on that exact commit.
@@ -166,11 +166,10 @@ fails, is cancelled or does not converge leaves no artifacts.
   `missing` in `data/resolved_run_manifest.json` lists them. The timing plot shows
   this time under "other". A residual or correction that the engine did not obtain
   is missing in the same way.
-- **Pure seepage.** If the solve from the saturated start fails, the engine starts
-  again from another state, and the result lists the iterations of the second solve
-  only. In `2d-sloan2013-seepage` these are 27 of 127, so the counts in
-  `summary.json` are too small there. The journal in `engine/live/` has all of
-  them, and the times are complete.
+- **Pure seepage.** The engine makes up to three starts, and the last one gives the
+  solution. The iteration counts in `summary.json` cover all starts;
+  `newton_iterations_per_start` splits them. The convergence history is that of the
+  last start.
 - **Provenance.** The same manifest records the backend, the engine's source
   revision, the catalog case, the layout, and the path of the differences file.
 
