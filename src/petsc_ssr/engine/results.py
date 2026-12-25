@@ -3,15 +3,18 @@
 The converted directory has the layout of a legacy run (``data/petsc_run.npz``,
 ``data/run_info.json``, ``data/summary.json``, ``data/continuation_curve.csv``,
 ``exports/final_solution.vtu``), so the reports, the VTU reader and the
-notebooks read it unchanged.  Three rules hold throughout:
+notebooks read it unchanged.  Four rules hold throughout:
 
 * Fields are matched by the engine's stable ids (see ``nodes``), never by
   position or by nearest coordinate.
 * A quantity that the engine does not report is recorded as missing: ``null``
   in JSON, an empty cell in CSV, no array in the ``.npz``, and its name in the
   list ``missing``.  It is never written as zero.
-* Only a finished, converged run is converted.  Files appear in the output
-  directory after everything was built, ``data/run_info.json`` last.
+* Only a finished, converged run is converted.  States that were accepted at ten
+  times the tolerance count as converged only when the case allows them
+  (``accept_relaxed``); the summary then has the outcome ``accepted_relaxed``.
+* Files appear in the output directory after everything was built,
+  ``data/run_info.json`` last.
 """
 
 from __future__ import annotations
@@ -52,6 +55,8 @@ SOLVER_TYPE = "SLOPE_ENGINE"
 _FINISHED_OUTCOMES = frozenset(
     {"converged_criterion", "completed_control_horizon", "completed_requested_step_horizon"}
 )
+#: A finished path with at least one state accepted at ten times the tolerance.
+_RELAXED_OUTCOME = "accepted_relaxed"
 # Solve roles of the engine's history rows (SsResultRole).
 _ROLE_ELASTIC, _ROLE_SEEPAGE = 5, 6
 # Phases of ``summary.timings``; they follow one another.
@@ -212,7 +217,8 @@ class _RunFiles:
         if not isinstance(result, Result):
             raise ResultConversionError(f"The result of the engine run in {directory} is incomplete")
         try:
-            _require_finished(result)
+            resolved = json.loads((directory / record["resolved_run"]).read_text(encoding="utf-8"))
+            _require_finished(result, relaxed=resolved["nonlinear"]["allow_relaxed"])
             package = directory / record["package"]
             problem = load_compiled_problem(package / "problem.json")
             expected = {
@@ -227,16 +233,17 @@ class _RunFiles:
                     )
             if problem.problem_id != record["problem_id"]:
                 raise ResultConversionError(f"{package} is not the problem of this run")
-            resolved = json.loads((directory / record["resolved_run"]).read_text(encoding="utf-8"))
         except BaseException:
             result.close()
             raise
         return cls(directory, record, result, resolved, package)
 
 
-def _require_finished(result: Result) -> None:
+def _require_finished(result: Result, *, relaxed: bool) -> None:
+    """Refuse an unfinished run, and relaxed states unless the case allows them."""
     outcome = result.analysis.outcome
-    if result.status == "succeeded" and result.complete and outcome in _FINISHED_OUTCOMES:
+    finished = outcome in _FINISHED_OUTCOMES or (relaxed and outcome == _RELAXED_OUTCOME)
+    if result.status == "succeeded" and result.complete and finished:
         return
     raise ResultConversionError(
         f"The engine run is not a converged, finished run (status {result.status}, outcome "
@@ -396,12 +403,13 @@ class _Conversion:
             raise ResultConversionError(
                 f"The result is P{self.order}, but the case is {self.config.problem.elem_type}"
             )
+        self.resolved = resolve_problem_asset_from_config(self.config)
         self.mesh_map: MeshMap = map_mesh(
             self.case_mesh.coord,
             self.case_mesh.elem,
             read_package_mesh(source.package, self.order),
+            curved=self.resolved.variant.get("geometry_order", 1) != 1,
         )
-        self.resolved = resolve_problem_asset_from_config(self.config)
         self.timings = _read_timings(self.result)
         self.missing: list[str] = []
 

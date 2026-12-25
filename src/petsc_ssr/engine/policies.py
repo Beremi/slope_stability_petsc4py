@@ -168,6 +168,7 @@ _NEWTON_HANDLED = {
     "r_min",
     "stopping_criterion",
     "stopping_tol",
+    "accept_relaxed",
 }
 
 _LAYOUT = "the engine chooses its own rank layout for the coarse levels"
@@ -474,12 +475,6 @@ def _continuation(
     translation: _Translation,
     analysis: str,
 ) -> None:
-    if analysis == "ssr" and config.method == "direct":
-        raise UnsupportedSettingError(
-            "[continuation].method",
-            "direct",
-            "the adapter does not translate direct SSR continuation, which no case here uses",
-        )
     if config.lambda_ell != 1.0:
         raise UnsupportedSettingError(
             "[continuation].lambda_ell",
@@ -506,7 +501,7 @@ def _continuation(
         else:
             requested = float(requested)
         translation.honour(f"continuation.{target}", requested)
-    if analysis == "ssr":
+    if analysis == "ssr" and config.d_t_min != 0.0:
         translation.report(
             LEGACY_BEHAVIOUR,
             "continuation.d_t_min",
@@ -565,6 +560,8 @@ def _newton(config: NewtonConfig, translation: _Translation) -> None:
         maintained=(10,),
         reason="the engine catalog allows more halvings of a Newton step",
     )
+    if config.accept_relaxed:
+        translation.honour("nonlinear.allow_relaxed", True)
     translation.honour("nonlinear.maximum_iterations", config.it_max)
     translation.honour("nonlinear.regularization_minimum", float(config.r_min))
     for name in ("relative_tolerance", "absolute_tolerance"):

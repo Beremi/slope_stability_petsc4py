@@ -111,6 +111,21 @@ def _compact_base_nodes(
     return coord, old_to_new
 
 
+#: Corners at the ends of each edge node of meshio's ``triangle6`` and ``tetra10``.
+_QUADRATIC_EDGES = {2: ((0, 1), (1, 2), (0, 2)), 3: ((0, 1), (1, 2), (0, 2), (0, 3), (1, 3), (2, 3))}
+
+
+def _edge_curvature(points: np.ndarray, cells: np.ndarray, *, dim: int) -> tuple[np.ndarray, np.ndarray]:
+    """Return the edges of quadratic cells as sorted corner pairs, and the offset of each edge node."""
+    pairs = np.concatenate([np.sort(cells[:, list(edge)], axis=1) for edge in _QUADRATIC_EDGES[dim]])
+    middle = cells[:, dim + 1 :].T.ravel()
+    edges, first, inverse = np.unique(pairs, axis=0, return_index=True, return_inverse=True)
+    if not np.array_equal(middle[first][inverse.reshape(-1)], middle):
+        raise ValueError("Cells of the mesh disagree about the node of a shared edge.")
+    chord = 0.5 * (points[edges[:, 0], :dim] + points[edges[:, 1], :dim])
+    return edges, points[middle[first], :dim] - chord
+
+
 def load_canonical_gmsh_mesh(path: str | Path, *, dimension: int) -> CanonicalMesh:
     try:
         import meshio
@@ -134,7 +149,19 @@ def load_canonical_gmsh_mesh(path: str | Path, *, dimension: int) -> CanonicalMe
     geom_map = _field_name_map(msh.field_data, prefix="boundary_geom", dim=int(dimension) - 1)
 
     volume = _named_blocks(msh, volume_type, tag_map=region_map)
-    boundary = _named_blocks(msh, boundary_cell_type, tag_map=boundary_map)
+    curvature = None
+    if volume.connectivity.size == 0:
+        # Quadratic cells: keep the corners as the mesh and the edge nodes as its shape.
+        corners = int(dimension) + 1
+        cells = _named_blocks(msh, "triangle6" if int(dimension) == 2 else "tetra10", tag_map=region_map)
+        if cells.connectivity.size == 0:
+            raise ValueError(f"{path} has no {volume_type} cells.")
+        curvature = _edge_curvature(points, cells.connectivity, dim=int(dimension))
+        volume = _NamedEntities(cells.connectivity[:, :corners], cells.names)
+        faces = _named_blocks(msh, "line3" if int(dimension) == 2 else "triangle6", tag_map=boundary_map)
+        boundary = _NamedEntities(faces.connectivity[:, : corners - 1], faces.names)
+    else:
+        boundary = _named_blocks(msh, boundary_cell_type, tag_map=boundary_map)
     nodesets = _named_blocks(msh, "vertex", tag_map=nodeset_map) if nodeset_map else _NamedEntities(
         np.empty((0, 1), dtype=np.int64), ()
     )
@@ -195,7 +222,32 @@ def load_canonical_gmsh_mesh(path: str | Path, *, dimension: int) -> CanonicalMe
         boundary_groups=boundary_groups,
         nodesets=nodeset_groups,
         boundary_geometry=boundary_geometry,
+        edge_nodes=None if curvature is None else np.sort(old_to_new[curvature[0]], axis=1).T,
+        edge_offsets=None if curvature is None else curvature[1].T,
     )
+
+
+def _apply_edge_curvature(coord: np.ndarray, elem: np.ndarray, canonical: CanonicalMesh) -> np.ndarray:
+    """Move the nodes of a straight-sided mesh to the quadratic shape of the file's cells."""
+    dim = coord.shape[0]
+    nodes = coord.shape[1]
+    ends = np.asarray(canonical.edge_nodes, dtype=np.int64)
+    keys = ends[0] * nodes + ends[1]
+    order = np.argsort(keys)
+    # Position of each local node in its cell; the same in all cells.
+    first = coord[:, elem[:, 0]]
+    local = np.linalg.solve(first[:, 1 : dim + 1] - first[:, :1], first - first[:, :1])
+    weights = np.vstack((1.0 - local.sum(axis=0), local))
+    moved = coord[:, elem]
+    for a, b in _QUADRATIC_EDGES[dim]:
+        pair = np.sort(elem[[a, b]], axis=0)
+        edge = order[np.searchsorted(keys, pair[0] * nodes + pair[1], sorter=order)]
+        shape = 4.0 * weights[a] * weights[b]
+        moved += shape[None, :, None] * canonical.edge_offsets[:, None, edge]
+    out = coord.copy()
+    inner = elem[dim + 1 :]
+    out[:, inner] = moved[:, dim + 1 :]
+    return out
 
 
 def _elevate_triangle_mesh_to_tri6(
@@ -434,6 +486,9 @@ def build_solver_mesh(
             coord, elem, surf = _elevate_tet4_mesh_to_tet35(canonical.coord, canonical.elem, canonical.surf)
         else:
             raise ValueError(f"Unsupported 3D element type {elem_type!r}; expected P1, P2, P3, or P4.")
+
+    if canonical.edge_offsets is not None and elem_key != "P1":
+        coord = _apply_edge_curvature(np.asarray(coord, dtype=np.float64), np.asarray(elem, dtype=np.int64), canonical)
 
     for geometry_name, (support_boundary, geometry_order) in (boundary_geometry_specs or {}).items():
         if dim == 2:

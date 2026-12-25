@@ -2,9 +2,9 @@
 
 The case file (``case.toml``), the asset definition (``meshes/<asset>/definition.py``)
 and the named profiles are the input.  The output is a validated set of engine
-documents: one asset, one case and the selected profiles.  When everything equals
-a case of the engine catalog, the catalog's own document is returned, so that the
-run has the catalog's identity.
+documents: one asset, one case and the selected profiles.  When the problem and the
+settings that take effect equal those of a case in the engine's catalogs, the catalog's
+own document is returned, so that the run has the catalog's identity.
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ from slope_stability.authoring import (
 )
 
 from ..assets import load_problem_asset
-from ..assets.api import HeadBCSpec, HydraulicStateSpec
+from ..assets.api import HeadBCSpec, HydraulicStateSpec, NeumannBCSpec
 from ..assets.factories import CanonicalProblemAsset
 from ..assets.registry import repository_root
 from ..config.case_schema import RunCaseConfig, load_run_case_config
@@ -50,6 +50,7 @@ _ORDERS = {"P1": 1, "P2": 2, "P4": 4}
 _SELECTORS = {
     "ll": "limit_load.work_controlled",
     "ssr": "ssr.indirect_work_controlled",
+    "ssr-direct": "ssr.direct_potential",
     "seepage": "seepage.steady_unconfined",
 }
 _SUPPORT_KINDS = {"boundary": "boundary", "nodeset": "node_set", "region": "region"}
@@ -82,7 +83,8 @@ class EngineInput:
     profiles: tuple[Profile, ...]
     mesh_path: Path
     differences: tuple[Difference, ...]
-    #: ``CASE-NNN`` of the catalog case that this input is identical to, or None.
+    #: The catalog case that this input is identical to, or None: ``CASE-NNN`` of the
+    #: regression catalog, or ``CASE-NNN/<variant>`` of the MATLAB v1.0.0 set.
     catalog_case: str | None
     #: The translated case file, and its text when it was read.
     source_path: Path
@@ -97,23 +99,61 @@ class _CatalogEntry:
 
 
 def default_catalog_directory() -> Path:
-    """Return the case catalog of the engine submodule."""
+    """Return the regression catalog of the engine submodule."""
     return repository_root() / "extern" / "slope_stability_petsc" / "cases" / "catalog"
+
+
+def script_catalog_directory(catalog: Path) -> Path:
+    """Return the set with the MATLAB v1.0.0 scripts, which lies beside the regression catalog."""
+    return catalog.parent / "matlab-v1.0.0"
+
+
+def script_case_name(origin: str, variant: str) -> str:
+    """Return the name here of a variant in the engine's MATLAB v1.0.0 set.
+
+    ``slope_stability_2D_homo_SSR.m`` with ``v1-direct`` is ``v1-2d-homo-ssr-direct``.
+    A limit-load script has one variant, and its name says so already.
+    """
+    script = origin.rpartition("/")[2].partition(".m@")[0].removeprefix("slope_stability_")
+    parts = ["v1", script.lower().replace("_", "-")]
+    if variant != "v1-limit-load":
+        parts.append(variant.removeprefix("v1-"))
+    return "-".join(parts)
 
 
 @lru_cache(maxsize=4)
 def _load_catalog(directory: Path) -> tuple[_CatalogEntry, ...]:
-    index_path = directory / "index.json"
-    if not index_path.is_file():
+    if not (directory / "index.json").is_file():
         raise EngineBackendError(
             f"No engine case catalog at {directory}. Fetch the engine with "
             "`git submodule update --init extern/slope_stability_petsc`."
         )
-    entries = []
-    for record in json.loads(index_path.read_text(encoding="utf-8"))["cases"]:
-        document = json.loads((directory / record["case_document"]).read_text(encoding="utf-8"))
-        entries.append(_CatalogEntry(record["case_id"], record["source_case"], document))
+    entries = [
+        _CatalogEntry(record["case_id"], record["source_case"], document)
+        for record, document in _catalog_records(directory)
+    ]
+    known = {entry.document["id"] for entry in entries}
+    scripts = script_catalog_directory(directory)
+    if (scripts / "index.json").is_file():
+        entries += [
+            _CatalogEntry(
+                f"{record['case_id']}/{record['variant_id']}",
+                script_case_name(document["provenance"]["origin"], record["variant_id"]),
+                document,
+            )
+            for record, document in _catalog_records(scripts)
+            # The set also refers to documents of the regression catalog.
+            if document["id"] not in known
+        ]
     return tuple(entries)
+
+
+def _catalog_records(directory: Path) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+    records = json.loads((directory / "index.json").read_text(encoding="utf-8"))["cases"]
+    return [
+        (record, json.loads((directory / record["case_document"]).read_text(encoding="utf-8")))
+        for record in records
+    ]
 
 
 # --------------------------------------------------------------------------
@@ -246,12 +286,17 @@ def _asset_document(
     mesh_path = resolved.mesh_path
     if mesh_path is None or not mesh_path.is_file():
         raise EngineBackendError(f"Mesh variant {resolved.name!r} of {definition.asset_id!r} has no mesh file")
-    short = resolved.name.removesuffix(".msh")
+    order = int(resolved.metadata.get("geometry_order", 1))
     digest = hashlib.sha256(mesh_path.read_bytes()).hexdigest()
-    name = f"asset.{definition.asset_id}.{short}.g1"
+    # The document describes the mesh only.  Several definitions may use one mesh with
+    # other materials or conditions, so the name comes from the mesh file.
+    family, short = mesh_path.parent.name, mesh_path.stem
+    name = f"asset.{family}.{short}.g{order}"
     supports = _supports(mesh_path)
-    catalog_path = catalog / "assets" / f"{name}.json"
-    if catalog_path.is_file():
+    for directory in (catalog, script_catalog_directory(catalog)):
+        catalog_path = directory / "assets" / f"{name}.json"
+        if not catalog_path.is_file():
+            continue
         document = json.loads(catalog_path.read_text(encoding="utf-8"))
         # The engine may add supports that it derives from the mesh itself.
         if document["mesh_source"]["sha256"] == digest and all(
@@ -266,11 +311,11 @@ def _asset_document(
         },
         "dimension": definition.dimension,
         "cell_type": _CELL_TYPES[definition.dimension],
-        "coordinate_order": 1,
+        "coordinate_order": order,
         "variants": [{"name": short}],
         "supports": supports,
     }
-    title = f"{definition.asset_id} {short} G1"
+    title = f"{family} {short} G{order}"
     return _document("asset", name, title, _origin(mesh_path), content), mesh_path
 
 
@@ -362,12 +407,6 @@ def _displacement_rules(
             f"[mesh].profile = {profile_name!r} is not one of {sorted(mechanics.profiles)}"
         )
     profile = mechanics.profiles[profile_name]
-    if profile.neumann:
-        raise UnsupportedSettingError(
-            _definition_setting(definition, "neumann"),
-            [item.target for item in profile.neumann],
-            "the adapter translates prescribed displacements only",
-        )
     rules = []
     for index, item in enumerate(profile.dirichlet):
         values = [0.0] * len(item.components) if item.values is None else list(item.values)
@@ -388,7 +427,40 @@ def _displacement_rules(
                 "parameters": {"value": values, "unit": "m"},
             }
         )
-    return rules
+    return rules + [_traction_rule(definition, item, supports) for item in profile.neumann]
+
+
+def _traction_rule(
+    definition: CanonicalProblemAsset, item: NeumannBCSpec, supports: set[str]
+) -> dict[str, Any]:
+    """Translate a constant traction along the outward normal; a negative value is a pressure."""
+    setting = _definition_setting(definition, f"neumann {item.target}")
+    model = dict(item.value_model)
+    kind = str(model.pop("type", "")).strip().lower().replace("_", "-")
+    if item.kind.strip().lower() != "traction" or kind != "normal-pressure":
+        raise UnsupportedSettingError(
+            f"{setting}.value_model.type", kind, "the adapter translates `normal-pressure` tractions only"
+        )
+    if item.geometry is not None:
+        raise UnsupportedSettingError(
+            f"{setting}.geometry", item.geometry, "it takes the shape of a boundary from the mesh"
+        )
+    if set(model) != {"value"}:
+        raise EngineBackendError(f"{setting}.value_model must have the entries type and value")
+    # A load needs edges or faces, so a node set does not do.
+    support = f"boundary:{item.target}"
+    if support not in supports:
+        raise EngineBackendError(f"The mesh has no boundary named {item.target!r}")
+    return {
+        "name": f"traction:{item.target}",
+        "field": "displacement",
+        "condition": "natural",
+        "support": support,
+        "components": ["normal"],
+        "value_model": "normal_pressure",
+        "parameters": _quantity(model["value"], "kPa"),
+        "geometry_patch": support,
+    }
 
 
 def _points(model: Mapping[str, Any], setting: str) -> tuple[list[float], list[float]]:
@@ -539,9 +611,14 @@ def _content(
             "[problem].analysis", analysis, "it does not define how a load factor acts on seepage loads"
         )
     supports = {item["name"] for item in asset["supports"]}
+    direct = analysis == "ssr" and config.continuation.method == "direct"
+    selector = "ssr-direct" if direct else analysis
     content: dict[str, Any] = {
         "asset": {"name": asset["identity"]["name"], "variant": asset["variants"][0]["name"]},
-        "discretization": {"field_order": _ORDERS[element], "coordinate_order": 1},
+        "discretization": {
+            "field_order": _ORDERS[element],
+            "coordinate_order": asset["coordinate_order"],
+        },
         "materials": _materials(definition, config, supports),
         "physics": {
             "mechanics": mechanics,
@@ -549,7 +626,7 @@ def _content(
             "coupling": "pressure_gradient_and_weight" if mechanics and seepage else "none",
         },
         "boundary_rules": [],
-        "analysis": {"selector": _SELECTORS[analysis]},
+        "analysis": {"selector": _SELECTORS[selector]},
     }
     if mechanics:
         profile = config.problem.profile or definition.default_profile
@@ -596,9 +673,26 @@ def _find_catalog_case(
         if entry.source_case == config.problem.name:
             return entry
     for entry in comparable:
-        if all(entry.document.get(key) == value for key, value in content.items()):
+        if _same_problem(content, entry):
             return entry
     return None
+
+
+def _same_problem(content: Mapping[str, Any], entry: _CatalogEntry) -> bool:
+    """Whether a catalog case has this physical problem; labels of rules do not matter."""
+
+    def unlabelled(value: Any) -> Any:
+        return [{key: item[key] for key in item if key != "name"} for item in value]
+
+    keys = {*content, *entry.document} - {
+        *_ENVELOPE, "kind", "schema_version", "profiles", "case_overrides"
+    }  # fmt: skip
+    return all(
+        unlabelled(content.get(key, ())) == unlabelled(entry.document.get(key, ()))
+        if key == "boundary_rules"
+        else content.get(key) == entry.document.get(key)
+        for key in keys
+    )
 
 
 def _leaves(value: Any, path: str = "") -> dict[str, Any]:
@@ -708,8 +802,10 @@ def translate_case(
     )
 
     catalog_case = None
-    if entry is not None and _equals_catalog(content, entry, config.problem.name):
+    if entry is not None and _equals_catalog(content, entry, config.problem.name, profiles_directory):
         document, catalog_case = entry.document, entry.case_id
+        # The catalog may reach the same settings with other profiles.
+        selections, generated = dict(document["profiles"]), {}
     else:
         if entry is not None and entry.source_case == config.problem.name:
             differences += _catalog_differences(content, entry)
@@ -772,14 +868,41 @@ def _output_profile(
     return name
 
 
-def _equals_catalog(content: Mapping[str, Any], entry: _CatalogEntry, name: str) -> bool:
-    reference = {k: v for k, v in entry.document.items() if k not in {*_ENVELOPE, "kind", "schema_version"}}
-    return entry.source_case == name and content_id(dict(content)) == content_id(reference)
+def _equals_catalog(
+    content: Mapping[str, Any], entry: _CatalogEntry, name: str, profiles_directory: Path
+) -> bool:
+    """Whether a case is the catalog case of its name: same problem, same effective settings."""
+    return (
+        entry.source_case == name
+        and _same_problem(content, entry)
+        and effective_settings(content, profiles_directory)
+        == effective_settings(entry.document, profiles_directory)
+    )
+
+
+def effective_settings(
+    document: Mapping[str, Any], profiles_directory: Path
+) -> dict[str, Any] | None:
+    """Return the settings of a case document by path: its profiles, then its overrides.
+
+    None means that a selected profile is not a document of the catalog.
+    """
+    settings: dict[str, Any] = {}
+    for family, name in document["profiles"].items():
+        path = profiles_directory / f"{name}.json"
+        if not path.is_file():
+            return None
+        policy = json.loads(path.read_text(encoding="utf-8"))["policy"]
+        settings.update({f"{family}.{key}": value for key, value in policy.items()})
+    return settings | document["case_overrides"].get("resolution_overrides", {})
 
 
 __all__ = [
     "EngineInput",
     "default_catalog_directory",
+    "effective_settings",
+    "script_case_name",
+    "script_catalog_directory",
     "translate_asset",
     "translate_case",
 ]

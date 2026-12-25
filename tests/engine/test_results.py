@@ -424,6 +424,25 @@ def test_only_a_converged_result_is_converted(tmp_path, monkeypatch, status, out
     assert not (tmp_path / "data" / "summary.json").exists()
 
 
+def test_relaxed_states_are_converted_when_the_case_allows_them(tmp_path, monkeypatch) -> None:
+    source = tmp_path / "run"
+    shutil.copytree(FIXTURES / "results" / "slope2d-p4-ssr", source)
+    path = source / json.loads((source / "input" / "run.json").read_text())["resolved_run"]
+    resolved = json.loads(path.read_text())
+    resolved["nonlinear"]["allow_relaxed"] = True
+    path.write_text(json.dumps(resolved))
+    opened = results.open_result
+
+    def relaxed(path):
+        result = opened(path)
+        result.analysis = replace(result.analysis, outcome="accepted_relaxed")
+        return result
+
+    monkeypatch.setattr(results, "open_result", relaxed)
+    convert_run(source, tmp_path / "out")
+    assert "accepted_relaxed" in (tmp_path / "out" / "data" / "summary.json").read_text()
+
+
 def test_a_result_of_another_run_is_refused(tmp_path) -> None:
     source = tmp_path / "run"
     shutil.copytree(FIXTURES / "results" / "slope2d-p4-ssr", source)
