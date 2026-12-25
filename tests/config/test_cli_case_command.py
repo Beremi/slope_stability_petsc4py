@@ -74,6 +74,8 @@ def test_case_command_override_keeps_case_toml_mathematical(tmp_path: Path, monk
 
 @pytest.mark.parametrize("command", ["validate", "explain", "dry-run"])
 def test_an_error_in_a_case_file_is_a_message_without_traceback(command: str, tmp_path: Path, capsys) -> None:
+    if command == "dry-run":
+        pytest.importorskip("mpi4py", reason="the legacy backend needs mpi4py")
     text = (CASE_ROOT / "2d-homogeneous-ll" / "case.toml").read_text(encoding="utf-8")
     path = tmp_path / "case.toml"
     path.write_text(text.replace('\nprofile = "limit-load-tight-it100"\n', "\n"), encoding="utf-8")
