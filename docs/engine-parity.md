@@ -8,7 +8,7 @@ This page compares results of the C engine with three references:
 | [Results of `main`](#engine-and-main) | results committed on the branch `main` (`9409b62`), for cases the legacy backend cannot serve |
 | [Stored engine results](#engine-and-its-stored-results) | results of the engine of November 2026 (`5acb382`, layout 4x8), for the same documents |
 
-The engine is `4e7f173`, a provisional commit. All numbers are in
+The engine is `cac4fba`, a provisional commit. All numbers are in
 [tests/parity/record.json](../tests/parity/record.json); the tables are generated
 from it. Cases missing in a table are listed with the reason under
 [Cases not compared](#cases-not-compared).
@@ -20,8 +20,13 @@ from it. Cases missing in a table are listed with the reason under
   quadrature of P2 elements; with equal quadrature it falls below 2e-5.
 - Against `main` the factor differs by up to 4.4e-2 (CASE-020), again from the
   quadrature. CASE-001 is [open](#open-differences).
-- The engine repeats its stored results within 1e-8, except in CASE-001, CASE-011 and
-  CASE-021. This holds for an equal number of MPI ranks. With another number the factor
+- The engine repeats its stored results within 1e-8, except in CASE-001, CASE-021 and
+  the five limit-load cases. The limit load now starts from another state. In three of
+  the five cases the last factors then differ by up to 7e-3, because the tolerance of
+  these cases does not fix the factor near the limit load; see
+  [Start of the limit load](#start-of-the-limit-load).
+- Two runs with the same layout are now identical in every bit. The repetition within
+  1e-8 holds for an equal number of MPI ranks. With another number the factor
   changes by up to 6e-4, because the linear systems are solved to a tolerance of 1e-2;
   see [Engine with other rank counts](#engine-with-other-rank-counts).
 - The comparison found four errors of the **legacy** backend: limit-load cases are
@@ -43,6 +48,8 @@ from it. Cases missing in a table are listed with the reason under
 - **Sorted values, largest displacement.** Used where the nodes of a stored result of
   `main` are permuted and the file has no coordinates.
 - **Every state.** The largest difference over all accepted states of two engine runs.
+  If the runs accepted different states, their curves and last states are compared. The
+  unloaded state of a limit load must have no displacement and is not compared.
 
 All differences are relative. A limit is set after the measurement, at most ten times
 the difference. "Open" means that the cause has not been shown; such a row has no
@@ -84,18 +91,18 @@ the case files of this repository hold it. Only 3D cases with equal supports are
 | `2d-franz-dam-ssr` (CASE-001) | P2 | 4x1 | displacement, last state | 8.4e-2 | open | not known |
 |  |  |  | factor, along the curve | 1.1e-3 | open | not known |
 |  |  |  | factor, last state | 1.1e-3 | open | not known |
-|  |  |  | pore pressure | 2.2e-8 | 5e-8 | [seepage-tolerance](#seepage-tolerance) |
+|  |  |  | pore pressure | 1.9e-8 | 5e-8 | [seepage-tolerance](#seepage-tolerance) |
 | `2d-homogeneous-ll` (CASE-002) | P2 | 4x2 | factor, along the curve | 8.5e-4 | 2e-3 | [interpolation-between-states](#interpolation-between-states), [newton-tolerance](#newton-tolerance) |
 |  |  |  | factor, last state | 1.5e-5 | 5e-5 | [newton-tolerance](#newton-tolerance) |
-|  |  |  | largest displacement, last state | 1.7e-4 | 5e-4 | [newton-tolerance](#newton-tolerance) |
+|  |  |  | largest displacement, last state | 1.8e-4 | 5e-4 | [newton-tolerance](#newton-tolerance) |
 | `2d-homogeneous-ssr` (CASE-003) | P2 | 4x2 | factor, along the curve | 2.4e-5 | 5e-5 | [newton-tolerance](#newton-tolerance) |
 |  |  |  | factor, last state | 1.4e-6 | 5e-6 | [newton-tolerance](#newton-tolerance) |
 | `2d-luzec-ssr` (CASE-006) | P2 | 4x2 | Darcy velocity, saturated cells | 2.6e-9 | 5e-9 | [seepage-tolerance](#seepage-tolerance) |
 |  |  |  | displacement, last state | 2.2e-3 | 5e-3 | [newton-tolerance](#newton-tolerance) |
 |  |  |  | factor, along the curve | 1.6e-4 | 5e-4 | [newton-tolerance](#newton-tolerance) |
 |  |  |  | factor, last state | 1.6e-4 | 5e-4 | [newton-tolerance](#newton-tolerance) |
-|  |  |  | pore pressure | 2.7e-10 | 5e-10 | [seepage-tolerance](#seepage-tolerance) |
-| `2d-sloan2013-seepage` (CASE-007) | P1 | 4x2 | pore pressure, sorted values | 2.6e-15 | 5e-15 | [seepage-tolerance](#seepage-tolerance) |
+|  |  |  | pore pressure | 2.4e-10 | 5e-10 | [seepage-tolerance](#seepage-tolerance) |
+| `2d-sloan2013-seepage` (CASE-007) | P1 | 4x2 | pore pressure, sorted values | 1.2e-13 | 1e-8 | [rounding](#rounding) |
 | `3d-heterogeneous-seepage` (CASE-009) | P2 | 4x2 | pore pressure, sorted values | 9.5e-3 | 2e-2 | [edge-length-in-3d-seepage](#edge-length-in-3d-seepage), [p2-quadrature-in-3d](#p2-quadrature-in-3d) |
 | `3d-heterogeneous-seepage-ssr-comsol` (CASE-010) | P2 | 4x2 | factor, along the curve | 1.2e-1 | 2e-1 | [interpolation-between-states](#interpolation-between-states), [edge-length-in-3d-seepage](#edge-length-in-3d-seepage), [p2-quadrature-in-3d](#p2-quadrature-in-3d), [newton-tolerance](#newton-tolerance) |
 |  |  |  | factor, last state | 5e-3 | 1e-2 | [edge-length-in-3d-seepage](#edge-length-in-3d-seepage), [p2-quadrature-in-3d](#p2-quadrature-in-3d), [newton-tolerance](#newton-tolerance) |
@@ -104,9 +111,9 @@ the case files of this repository hold it. Only 3D cases with equal supports are
 | `3d-homogeneous-ssr-p2-legacy-rollers` (CASE-018) | P2 | 4x2 | factor, along the curve | 2.5e-3 | 5e-3 | [p2-quadrature-in-3d](#p2-quadrature-in-3d), [newton-tolerance](#newton-tolerance) |
 |  |  |  | factor, last state | 2.5e-3 | 5e-3 | [p2-quadrature-in-3d](#p2-quadrature-in-3d), [newton-tolerance](#newton-tolerance) |
 |  |  |  | largest displacement, last state | 5.1e-3 | 1e-2 | [p2-quadrature-in-3d](#p2-quadrature-in-3d), [newton-tolerance](#newton-tolerance) |
-| `3d-siopt-ll` (CASE-020) | P2 | 4x2 | factor, along the curve | 4.2e-2 | 1e-1 | [p2-quadrature-in-3d](#p2-quadrature-in-3d), [newton-tolerance](#newton-tolerance) |
-|  |  |  | factor, last state | 4.4e-2 | 1e-1 | [p2-quadrature-in-3d](#p2-quadrature-in-3d), [newton-tolerance](#newton-tolerance) |
-|  |  |  | largest displacement, last state | 1.2e-2 | 2e-2 | [p2-quadrature-in-3d](#p2-quadrature-in-3d), [newton-tolerance](#newton-tolerance) |
+| `3d-siopt-ll` (CASE-020) | P2 | 4x2 | factor, along the curve | 4.3e-2 | 1e-1 | [p2-quadrature-in-3d](#p2-quadrature-in-3d), [newton-tolerance](#newton-tolerance) |
+|  |  |  | factor, last state | 4.5e-2 | 1e-1 | [p2-quadrature-in-3d](#p2-quadrature-in-3d), [newton-tolerance](#newton-tolerance) |
+|  |  |  | largest displacement, last state | 1.1e-2 | 2e-2 | [p2-quadrature-in-3d](#p2-quadrature-in-3d), [newton-tolerance](#newton-tolerance) |
 | `3d-siopt-ssr` (CASE-021) | P2 | 4x2 | factor, along the curve | 5.7e-3 | 1e-2 | [p2-quadrature-in-3d](#p2-quadrature-in-3d), [newton-tolerance](#newton-tolerance) |
 |  |  |  | factor, last state | 5.7e-3 | 1e-2 | [p2-quadrature-in-3d](#p2-quadrature-in-3d), [newton-tolerance](#newton-tolerance) |
 |  |  |  | largest displacement, last state | 1.9e-4 | 5e-4 | [p2-quadrature-in-3d](#p2-quadrature-in-3d), [newton-tolerance](#newton-tolerance) |
@@ -117,64 +124,62 @@ the case files of this repository hold it. Only 3D cases with equal supports are
 <!-- table: stored -->
 | Case | Order | Layout | Quantity | Difference | Limit | Cause |
 | --- | --- | --- | --- | --- | --- | --- |
-| `2d-franz-dam-ssr` (CASE-001) | P2 | 4x2 | displacement, every state | 7.4e-4 | 2e-3 | [seepage-tolerance](#seepage-tolerance), [repeated-runs](#repeated-runs) |
-|  |  |  | factor, every state | 2.1e-5 | 5e-5 | [seepage-tolerance](#seepage-tolerance), [repeated-runs](#repeated-runs) |
-|  |  |  | pore pressure | 4.8e-7 | 1e-6 | [seepage-tolerance](#seepage-tolerance) |
-|  |  |  | work, every state | 5e-9 | 1e-8 | [rounding](#rounding) |
-| `2d-homogeneous-ll` (CASE-002) | P2 | 4x2 | displacement, every state | 2.8e-11 | 1e-8 | [rounding](#rounding) |
-|  |  |  | factor, every state | 1.2e-12 | 1e-8 | [rounding](#rounding) |
-|  |  |  | work, every state | 1.3e-15 | 1e-8 | [rounding](#rounding) |
-| `2d-homogeneous-ssr` (CASE-003) | P2 | 4x2 | displacement, every state | 6.2e-10 | 1e-8 | [rounding](#rounding) |
-|  |  |  | factor, every state | 3.2e-11 | 1e-8 | [rounding](#rounding) |
+| `2d-franz-dam-ssr` (CASE-001) | P2 | 4x2 | displacement, every state | 7.4e-4 | 2e-3 | [repeated-runs](#repeated-runs) |
+|  |  |  | factor, every state | 2.1e-5 | 5e-5 | [repeated-runs](#repeated-runs) |
+|  |  |  | pore pressure | 5.3e-7 | 1e-6 | [seepage-tolerance](#seepage-tolerance) |
+|  |  |  | work, every state | 5.2e-9 | 1e-8 | [rounding](#rounding) |
+| `2d-homogeneous-ll` (CASE-002) | P2 | 4x2 | displacement, every state | 2.1e-5 | 5e-5 | [start-of-the-limit-load](#start-of-the-limit-load) |
+|  |  |  | factor, every state | 1.1e-6 | 2e-6 | [start-of-the-limit-load](#start-of-the-limit-load) |
+|  |  |  | work, every state | 2.4e-13 | 1e-8 | [rounding](#rounding) |
+| `2d-homogeneous-ssr` (CASE-003) | P2 | 4x2 | displacement, every state | 4.6e-10 | 1e-8 | [rounding](#rounding) |
+|  |  |  | factor, every state | 4.6e-11 | 1e-8 | [rounding](#rounding) |
 |  |  |  | work, every state | 8.7e-14 | 1e-8 | [rounding](#rounding) |
-| `2d-kozinec-ll` (CASE-004) | P2 | 4x2 | displacement, every state | 8.7e-11 | 1e-8 | [rounding](#rounding) |
-|  |  |  | factor, every state | 6.5e-13 | 1e-8 | [rounding](#rounding) |
-|  |  |  | work, every state | 9.8e-15 | 1e-8 | [rounding](#rounding) |
-| `2d-kozinec-ssr` (CASE-005) | P2 | 4x2 | displacement, every state | 2.3e-9 | 1e-8 | [rounding](#rounding) |
-|  |  |  | factor, every state | 6.2e-10 | 1e-8 | [rounding](#rounding) |
-|  |  |  | work, every state | 3.6e-15 | 1e-8 | [rounding](#rounding) |
-| `2d-luzec-ssr` (CASE-006) | P2 | 4x2 | displacement, every state | 4.1e-9 | 1e-8 | [rounding](#rounding) |
-|  |  |  | factor, every state | 2.1e-10 | 1e-8 | [rounding](#rounding) |
-|  |  |  | pore pressure | 5.5e-14 | 1e-8 | [rounding](#rounding) |
-|  |  |  | work, every state | 8.9e-15 | 1e-8 | [rounding](#rounding) |
-| `2d-sloan2013-seepage` (CASE-007) | P1 | 4x2 | pore pressure | 0 | 1e-8 | [rounding](#rounding) |
-| `3d-heterogeneous-ll` (CASE-008) | P2 | 4x2 | displacement, every state | 3.8e-10 | 1e-8 | [rounding](#rounding) |
-|  |  |  | factor, every state | 1.6e-11 | 1e-8 | [rounding](#rounding) |
-|  |  |  | work, every state | 1.3e-15 | 1e-8 | [rounding](#rounding) |
-| `3d-heterogeneous-seepage` (CASE-009) | P2 | 4x2 | pore pressure | 3.3e-17 | 1e-8 | [rounding](#rounding) |
-| `3d-heterogeneous-ssr-p2` (CASE-011) | P2 | 4x2 | displacement, every state | 5.2e-8 | 1e-7 | [repeated-runs](#repeated-runs) |
-|  |  |  | factor, every state | 1.3e-9 | 1e-8 | [rounding](#rounding) |
+| `2d-kozinec-ll` (CASE-004) | P2 | 4x2 | displacement, every state | 5.3e-3 | 1e-2 | [start-of-the-limit-load](#start-of-the-limit-load), [newton-tolerance](#newton-tolerance) |
+|  |  |  | factor, every state | 5.7e-5 | 1e-4 | [start-of-the-limit-load](#start-of-the-limit-load), [newton-tolerance](#newton-tolerance) |
+|  |  |  | work, every state | 2.1e-14 | 1e-8 | [rounding](#rounding) |
+| `2d-kozinec-ssr` (CASE-005) | P2 | 4x2 | displacement, every state | 1.9e-9 | 1e-8 | [rounding](#rounding) |
+|  |  |  | factor, every state | 2.2e-10 | 1e-8 | [rounding](#rounding) |
+|  |  |  | work, every state | 3.4e-15 | 1e-8 | [rounding](#rounding) |
+| `2d-luzec-ssr` (CASE-006) | P2 | 4x2 | displacement, every state | 6.3e-9 | 1e-8 | [rounding](#rounding) |
+|  |  |  | factor, every state | 6.1e-10 | 1e-8 | [rounding](#rounding) |
+|  |  |  | pore pressure | 1.4e-10 | 1e-8 | [rounding](#rounding) |
+|  |  |  | work, every state | 7e-11 | 1e-8 | [rounding](#rounding) |
+| `2d-sloan2013-seepage` (CASE-007) | P1 | 4x2 | pore pressure | 1.2e-13 | 1e-8 | [rounding](#rounding) |
+| `3d-heterogeneous-ll` (CASE-008) | P2 | 4x2 | factor, along the curve | 6.7e-3 | 1e-2 | [start-of-the-limit-load](#start-of-the-limit-load), [newton-tolerance](#newton-tolerance) |
+| `3d-heterogeneous-seepage` (CASE-009) | P2 | 4x2 | pore pressure | 4.9e-16 | 1e-8 | [rounding](#rounding) |
+| `3d-heterogeneous-ssr-p2` (CASE-011) | P2 | 4x2 | displacement, every state | 3.4e-9 | 1e-8 | [rounding](#rounding) |
+|  |  |  | factor, every state | 8.7e-11 | 1e-8 | [rounding](#rounding) |
 |  |  |  | work, every state | 4.4e-16 | 1e-8 | [rounding](#rounding) |
-| `3d-heterogeneous-ssr-p4` (CASE-012) | P4 | 4x2 | displacement, every state (smoke run) | 2.4e-11 | 1e-8 | [rounding](#rounding) |
-|  |  |  | factor, every state (smoke run) | 2.2e-13 | 1e-8 | [rounding](#rounding) |
-|  |  |  | work, every state (smoke run) | 0 | 1e-8 | [rounding](#rounding) |
-| `3d-homogeneous-ll` (CASE-014) | P2 | 4x2 | displacement, every state | 2.5e-12 | 1e-8 | [rounding](#rounding) |
-|  |  |  | factor, every state | 2.8e-14 | 1e-8 | [rounding](#rounding) |
-|  |  |  | work, every state | 6.7e-16 | 1e-8 | [rounding](#rounding) |
-| `3d-homogeneous-ssr-default` (CASE-016) | P2 | 4x2 | displacement, every state | 3.7e-9 | 1e-8 | [rounding](#rounding) |
-|  |  |  | factor, every state | 8.7e-10 | 1e-8 | [rounding](#rounding) |
-|  |  |  | work, every state | 0 | 1e-8 | [rounding](#rounding) |
-| `3d-homogeneous-ssr-p2` (CASE-017) | P2 | 4x2 | displacement, every state | 4.1e-9 | 1e-8 | [rounding](#rounding) |
+| `3d-heterogeneous-ssr-p4` (CASE-012) | P4 | 4x2 | displacement, every state (smoke run) | 6e-11 | 1e-8 | [rounding](#rounding) |
+|  |  |  | factor, every state (smoke run) | 4.8e-13 | 1e-8 | [rounding](#rounding) |
+|  |  |  | work, every state (smoke run) | 1.1e-16 | 1e-8 | [rounding](#rounding) |
+| `3d-homogeneous-ll` (CASE-014) | P2 | 4x2 | displacement, every state | 8.4e-3 | 2e-2 | [start-of-the-limit-load](#start-of-the-limit-load), [newton-tolerance](#newton-tolerance) |
+|  |  |  | factor, every state | 1.4e-3 | 5e-3 | [start-of-the-limit-load](#start-of-the-limit-load), [newton-tolerance](#newton-tolerance) |
+|  |  |  | work, every state | 1.5e-14 | 1e-8 | [rounding](#rounding) |
+| `3d-homogeneous-ssr-default` (CASE-016) | P2 | 4x2 | displacement, every state | 5.5e-9 | 1e-8 | [rounding](#rounding) |
+|  |  |  | factor, every state | 1.7e-9 | 1e-8 | [rounding](#rounding) |
+|  |  |  | work, every state | 3.1e-13 | 1e-8 | [rounding](#rounding) |
+| `3d-homogeneous-ssr-p2` (CASE-017) | P2 | 4x2 | displacement, every state | 2.8e-9 | 1e-8 | [rounding](#rounding) |
+|  |  |  | factor, every state | 5.1e-10 | 1e-8 | [rounding](#rounding) |
+|  |  |  | work, every state | 8.3e-14 | 1e-8 | [rounding](#rounding) |
+| `3d-homogeneous-ssr-p2-legacy-rollers` (CASE-018) | P2 | 4x2 | displacement, every state | 5e-9 | 1e-8 | [rounding](#rounding) |
 |  |  |  | factor, every state | 1.1e-9 | 1e-8 | [rounding](#rounding) |
 |  |  |  | work, every state | 0 | 1e-8 | [rounding](#rounding) |
-| `3d-homogeneous-ssr-p2-legacy-rollers` (CASE-018) | P2 | 4x2 | displacement, every state | 3.5e-9 | 1e-8 | [rounding](#rounding) |
-|  |  |  | factor, every state | 8e-10 | 1e-8 | [rounding](#rounding) |
-|  |  |  | work, every state | 4.1e-14 | 1e-8 | [rounding](#rounding) |
-| `3d-siopt-ll` (CASE-020) | P2 | 4x2 | displacement, every state | 3e-10 | 1e-8 | [rounding](#rounding) |
-|  |  |  | factor, every state | 1.4e-11 | 1e-8 | [rounding](#rounding) |
-|  |  |  | work, every state | 8.9e-16 | 1e-8 | [rounding](#rounding) |
+| `3d-siopt-ll` (CASE-020) | P2 | 4x2 | displacement, last state | 7.3e-4 | 2e-3 | [start-of-the-limit-load](#start-of-the-limit-load), [newton-tolerance](#newton-tolerance) |
+|  |  |  | factor, along the curve | 1.2e-3 | 2e-3 | [start-of-the-limit-load](#start-of-the-limit-load), [newton-tolerance](#newton-tolerance) |
+|  |  |  | factor, last state | 8.7e-4 | 2e-3 | [start-of-the-limit-load](#start-of-the-limit-load), [newton-tolerance](#newton-tolerance) |
 | `3d-siopt-ssr` (CASE-021) | P2 | 4x2 | displacement, every state | 9.9e-6 | 2e-5 | [one-more-newton-iteration](#one-more-newton-iteration) |
 |  |  |  | factor, every state | 1.6e-6 | 5e-6 | [one-more-newton-iteration](#one-more-newton-iteration) |
-|  |  |  | work, every state | 0 | 1e-8 | [rounding](#rounding) |
+|  |  |  | work, every state | 1.4e-14 | 1e-8 | [rounding](#rounding) |
 <!-- end of table: stored -->
 
 This check covers the change of the Newton acceptance between the two engine commits:
-CASE-002, CASE-006 and CASE-017 are not affected by it.
+CASE-006 and CASE-017 are not affected by it.
 
 **Number of ranks.** The stored runs and the runs above both have 4 ranks. The
 number of threads (2 or 8) does not matter. The number of ranks does: the engine's
 multigrid and its partition change, and each Newton solve stops at another point below
-its tolerance. Largest differences to the run with 4x2:
+its tolerance. Largest differences to the run with 4x2, measured with `4e7f173`:
 
 | Case | Layouts | Factor | Displacement |
 | --- | --- | --- | --- |
@@ -195,19 +200,19 @@ with the run at 4x2. The table has the largest difference over the listed layout
 <!-- table: ranks -->
 | Case | Order | Layout | Quantity | Difference | Limit | Cause |
 | --- | --- | --- | --- | --- | --- | --- |
-| `2d-franz-dam-ssr` (CASE-001) | P2 | 8x1 | displacement, every state | 5.9e-4 | 1e-3 | [linear-tolerance](#linear-tolerance) |
-|  |  |  | factor, every state | 2.7e-5 | 5e-5 | [linear-tolerance](#linear-tolerance) |
-|  |  |  | pore pressure | 3e-6 | 5e-6 | [seepage-tolerance](#seepage-tolerance) |
-|  |  |  | work, every state | 1.7e-8 | 5e-8 | [linear-tolerance](#linear-tolerance) |
+| `2d-franz-dam-ssr` (CASE-001) | P2 | 8x1 | displacement, every state | 7.3e-4 | 1e-3 | [linear-tolerance](#linear-tolerance) |
+|  |  |  | factor, every state | 2.6e-5 | 5e-5 | [linear-tolerance](#linear-tolerance) |
+|  |  |  | pore pressure | 2.7e-11 | 1e-8 | [rounding](#rounding) |
+|  |  |  | work, every state | 5.4e-10 | 1e-9 | [linear-tolerance](#linear-tolerance) |
 | `2d-homogeneous-ll` (CASE-002) | P2 | 2x4, 8x1 | displacement, every state | 1.7e-2 | 5e-2 | [linear-tolerance](#linear-tolerance) |
 |  |  |  | factor, every state | 5.8e-4 | 1e-3 | [linear-tolerance](#linear-tolerance) |
 |  |  |  | work, every state | 6.4e-4 | 1e-3 | [linear-tolerance](#linear-tolerance) |
-| `2d-homogeneous-ssr` (CASE-003) | P2 | 1x4, 2x4, 8x1 | displacement, every state | 4.8e-10 | 1e-8 | [rounding](#rounding) |
-|  |  |  | factor, every state | 1e-10 | 1e-8 | [rounding](#rounding) |
-|  |  |  | work, every state | 1.7e-13 | 1e-8 | [rounding](#rounding) |
+| `2d-homogeneous-ssr` (CASE-003) | P2 | 1x4, 2x4, 8x1 | displacement, every state | 5.5e-10 | 1e-8 | [rounding](#rounding) |
+|  |  |  | factor, every state | 6.8e-11 | 1e-8 | [rounding](#rounding) |
+|  |  |  | work, every state | 8.7e-14 | 1e-8 | [rounding](#rounding) |
 | `2d-luzec-ssr` (CASE-006) | P2 | 1x4, 2x4, 8x1 | displacement, every state | 8.2e-4 | 2e-3 | [linear-tolerance](#linear-tolerance) |
 |  |  |  | factor, every state | 5e-5 | 1e-4 | [linear-tolerance](#linear-tolerance) |
-|  |  |  | pore pressure | 3.6e-11 | 1e-8 | [rounding](#rounding) |
+|  |  |  | pore pressure | 2e-10 | 1e-8 | [rounding](#rounding) |
 |  |  |  | work, every state | 8.4e-8 | 2e-7 | [linear-tolerance](#linear-tolerance) |
 | `3d-homogeneous-ssr-p2` (CASE-017) | P2 | 8x1 | displacement, every state | 1.2e-4 | 2e-4 | [linear-tolerance](#linear-tolerance) |
 |  |  |  | factor, every state | 2.9e-6 | 5e-6 | [linear-tolerance](#linear-tolerance) |
@@ -293,20 +298,63 @@ gives 8.7e-3.
 
 The nonlinear seepage solves stop at a relative change of 1e-10 or a similar residual
 and start from other linear solvers. In CASE-001, where conductivities differ by a
-factor of 5e5, this leaves 1e-7…1e-6 in the pressure, also between two engine runs with
-different numbers of threads. The later states inherit it.
+factor of 5e5, this leaves 1e-7…1e-6 in the pressure, also between two runs of
+the older engine `4e7f173` with other layouts. The later states inherit it.
 
 ### Repeated runs
 
-With more than one thread per rank, two runs of the same program differ in the last
-digits, because the order of sums is not fixed. Some states amplify this:
+Up to `4e7f173`, two runs of the engine with more than one thread per rank differed in
+the last digits, and some states amplify this. In CASE-001 the largest difference to the
+stored run is 7e-4 in the displacement at the fifth of seven states. Two runs of the older
+commit `07bdcf8` differed there by as much, and so does a run of `cac4fba` with 8 ranks.
+The states before it agree to 1e-6.
 
-- **CASE-011.** Four runs of the engine at 4x2 fall into two groups. Within a group the
-  displacements agree to 5e-9, between the groups to 5e-8 (last two states). The run with
-  the previous commit, `07bdcf8`, is in one of the groups.
-- **CASE-001.** Two runs of `07bdcf8` already differed by 7e-4 in the displacement at
-  state 5, as much as any of them differs from `4e7f173`. The pressures differ by up to
-  2e-6 between runs, and the curve is steep here.
+With the settings of the engine's catalog, `cac4fba` repeats its runs. CASE-001 and
+CASE-011 ran twice at 4x1 and twice at 4x2. Work, factor, displacement and all fields of
+each pair are identical in every bit. Another number of threads still changes the order
+of sums:
+
+| Case | Factor, 4x1 and 4x2 | Displacement, 4x1 and 4x2 |
+| --- | --- | --- |
+| CASE-001 | 7.9e-8 | 5.4e-6 |
+| CASE-011 | 1.3e-9 | 4.5e-8 |
+
+### Start of the limit load
+
+Since the engine commit `28337ea`, a limit load starts from the unloaded body. Before, the
+state at zero load held the elastic solution. The second load step extrapolates from this
+state, so its Newton iteration, and every later one, takes another path.
+
+An engine built from `cac4fba` without this commit shows that nothing else changed. "As in
+the case" compares the engine with and without the commit; "tight" does the same with the
+Newton tolerance 1e-5 instead of 1e-4 and the linear tolerance 1e-4:
+
+| Case | Without the commit, against `4e7f173` | As in the case | Tight |
+| --- | --- | --- | --- |
+| CASE-002 | 2.0e-12 | 1.1e-6 | 7.6e-9 |
+| CASE-004 | 1.4e-12 | 5.7e-5 | 8.7e-15 |
+| CASE-008 | 1.1e-11 | 6.7e-3 | not run |
+| CASE-014 | 6.0e-14 | 1.4e-3 | 3.1e-9 |
+| CASE-020 | 1.6e-11 | 1.2e-3 | 4.3e-10 |
+
+The numbers are differences of the factor.
+
+**The tolerance does not fix the factor near the limit load.** The tolerance of 1e-4 bounds
+the residual. In the last steps the factor still falls at a nearly constant rate when the
+residual passes the tolerance, so the accepted factor is too high, before and after the
+commit:
+
+- **CASE-004.** The case ends at the factor 1.1986. The tight run ends at 1.1390, 5 %
+  lower: above the work 1.656e5 it finds no state in 200 iterations. At the work 1.69e5
+  the factor has then fallen to 1.158 and is still falling, but the case accepts 1.166
+  after 6 iterations.
+- **CASE-014.** At the last state the case gives 1.8783 (1.8802 with the old start), the
+  tight run 1.8684, 0.6 % lower.
+- **CASE-020.** 2.2007 and 2.1983, 0.1 % lower.
+
+CASE-020 takes one step less because a small change of the factor made one step twice as
+long. CASE-008 ends, as before, at the first state with a falling factor; it is now
+reached at the work 7.70e7 instead of 7.89e7.
 
 ### One more Newton iteration
 

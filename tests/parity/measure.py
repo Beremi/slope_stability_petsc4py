@@ -232,6 +232,7 @@ def compare_with_stored(result: Path, stored: Path, *, smoke: bool = False) -> d
     """Compare two engine results of one catalog case state by state.
 
     A smoke run ends early; it is compared with the first states of the other one.
+    If the runs accepted different states, their curves and last states are compared.
     """
     import h5py
 
@@ -243,12 +244,31 @@ def compare_with_stored(result: Path, stored: Path, *, smoke: bool = False) -> d
         reference = engine_curve(stored)
         if smoke:
             reference = Curve.of(reference.work[:states], reference.factor[:states])
-        work, factor = compare_states(engine_curve(result), reference)
+        ours = engine_curve(result)
+        if ours.work.size != reference.work.size:
+            return _compare_paths(result, stored, ours, reference)
+        work, factor = compare_states(ours, reference)
         found[STATES_WORK] = {"difference": work}
         found[STATES_FACTOR] = {"difference": factor}
     for name, quantity in ((STATES_DISPLACEMENT, "displacement"), (PRESSURE, "pore_pressure")):
         if quantity in fields:
             found[name] = {"difference": compare_engine_fields(result, stored, quantity)}
+    return found
+
+
+def _compare_paths(result: Path, stored: Path, ours: Curve, reference: Curve) -> dict[str, dict[str, Any]]:
+    """Compare two paths with different states: the curves, and the last states at equal work."""
+    factors = compare_factors(ours, reference)
+    found: dict[str, dict[str, Any]] = {
+        FACTOR_CURVE: {
+            "difference": factors.largest,
+            "at_work": factors.at_work,
+            "interpolation": factors.interpolation,
+        }
+    }
+    if factors.end is not None:
+        found[FACTOR_END] = {"difference": factors.end, "at_work": factors.common[1]}
+        found[DISPLACEMENT_END] = {"difference": compare_engine_fields(result, stored, "displacement", last=True)}
     return found
 
 

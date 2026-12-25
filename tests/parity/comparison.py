@@ -118,11 +118,16 @@ def engine_curve(result: Path) -> Curve:
     return Curve.of(rows["work"], rows["factor"])
 
 
-def compare_engine_fields(first: Path, second: Path, quantity: str) -> float:
+def compare_engine_fields(first: Path, second: Path, quantity: str, *, last: bool = False) -> float:
     """Return the largest relative L2 difference over all states of two engine results.
 
     Values are paired by the engine's stable node ids; the layouts may differ.  If the
-    first run has fewer states, only these are compared.
+    first run has fewer states, only these are compared.  With ``last`` only the last
+    states are compared, whatever their number.
+
+    A limit-load path starts from the unloaded body.  Its displacement must be zero in
+    the first result and is not compared: results older than the engine commit
+    ``28337ea`` hold the elastic solution there.
     """
     import h5py
 
@@ -131,11 +136,16 @@ def compare_engine_fields(first: Path, second: Path, quantity: str) -> float:
         order_a, order_b = (np.argsort(field["stable_ids"][:]) for field in (a, b))
         if not np.array_equal(a["stable_ids"][:][order_a], b["stable_ids"][:][order_b]):
             raise ValueError("the results are on different meshes")
+        if last and a["values"].shape[1:] == b["values"].shape[1:]:
+            return relative_l2(a["values"][-1][order_a], b["values"][-1][order_b])
         if a["values"].shape[1:] != b["values"].shape[1:] or len(a["values"]) > len(b["values"]):
             raise ValueError("the results have different states")
+        unloaded = quantity == "displacement" and one["states/index/rows"]["work"][0] == 0
+        if unloaded and np.any(a["values"][0]):
+            raise ValueError("the unloaded state has a displacement")
         worst = 0.0
-        for state in range(a["values"].shape[0]):
+        for state in range(int(unloaded), a["values"].shape[0]):
             reference = b["values"][state][order_b]
-            if np.any(reference):  # the unloaded state of a limit-load path is zero
+            if np.any(reference):
                 worst = max(worst, relative_l2(a["values"][state][order_a], reference))
         return worst

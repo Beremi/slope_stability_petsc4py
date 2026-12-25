@@ -29,7 +29,7 @@ pytest.importorskip("scipy", reason="scipy is not installed")
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import measure
-from comparison import Curve, compare_factors, compare_states, relative_l2
+from comparison import Curve, compare_engine_fields, compare_factors, compare_states, relative_l2
 
 ROOT = Path(__file__).resolve().parents[2]
 CASES = ROOT / "benchmarks" / "cases"
@@ -103,6 +103,33 @@ def test_exchanged_nodes_change_the_field_difference() -> None:
     assert relative_l2(field[:, [1, 0, 2]], field) > 0.1
     with pytest.raises(ValueError):
         relative_l2(field, field.T)
+
+
+def _displacements(path: Path, work: list[float], values: list[float]) -> Path:
+    h5py = pytest.importorskip("h5py")
+    with h5py.File(path, "w") as handle:
+        rows = np.array([(item, item) for item in work], dtype=[("work", "f8"), ("factor", "f8")])
+        handle["states/index/rows"] = rows
+        handle["fields/displacement/stable_ids"] = np.arange(2)
+        handle["fields/displacement/values"] = np.array([[[value], [value]] for value in values])
+    return path
+
+
+def test_paths_with_other_states_are_compared_by_their_curves(tmp_path) -> None:
+    old = _displacements(tmp_path / "old.h5", [0.0, 1.0, 2.0], [0.0, 1.0, 2.0])
+    new = _displacements(tmp_path / "new.h5", [0.0, 2.0], [0.0, 3.0])
+    found = measure.compare_with_stored(new, old)
+    assert set(found) == {measure.FACTOR_CURVE, measure.FACTOR_END, measure.DISPLACEMENT_END}
+    assert found[measure.DISPLACEMENT_END]["difference"] == pytest.approx(0.5)
+    assert found[measure.FACTOR_END]["difference"] == 0.0
+
+
+def test_the_unloaded_state_must_be_zero_and_is_not_compared(tmp_path) -> None:
+    old = _displacements(tmp_path / "old.h5", [0.0, 1.0], [0.5, 1.0])
+    new = _displacements(tmp_path / "new.h5", [0.0, 1.0], [0.0, 1.5])
+    assert compare_engine_fields(new, old, "displacement") == pytest.approx(0.5)
+    with pytest.raises(ValueError, match="unloaded"):
+        compare_engine_fields(old, new, "displacement")
 
 
 # --------------------------------------------------------------------------
