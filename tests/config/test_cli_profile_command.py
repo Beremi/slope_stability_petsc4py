@@ -7,6 +7,9 @@ from petsc_ssr.cli import main as cli_main
 from petsc_ssr.cli.commands.profile import explain_profile_payload, validate_profiles_payload
 
 
+ROOT = Path(__file__).resolve().parents[2]
+
+
 def test_profile_explain_payload_resolves_rank_adaptive_solver_profile() -> None:
     payload = explain_profile_payload("pmg-deflated-baseline", world_size=32, element="P4")
 
@@ -69,10 +72,11 @@ def test_profile_validate_payload_checks_all_profile_families() -> None:
     payload = validate_profiles_payload(world_sizes=[1, 32], elements=["P1", "P4"])
 
     assert payload["ok"] is True
-    assert payload["counts"]["solver"] == 3
-    assert payload["counts"]["continuation"] == 2
-    assert payload["counts"]["newton"] == 8
-    assert payload["counts"]["seepage"] == 2
+    for kind in ("solver", "continuation", "newton", "seepage"):
+        files = {path.stem for path in (ROOT / "configs" / f"{kind}_profiles").glob("*.toml")}
+        assert files
+        assert {entry["profile"] for entry in payload["profiles"][kind]} == files
+        assert payload["counts"][kind] == len(files)
     solver = {entry["profile"]: entry for entry in payload["profiles"]["solver"]}
     pmg_checks = solver["pmg-deflated-baseline"]["checks"]
     assert any(check["world_size"] == 32 and check["element"] == "P4" and check["pmg_p1_active_ranks"] == 16 for check in pmg_checks)

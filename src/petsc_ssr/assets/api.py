@@ -104,6 +104,12 @@ class ProfileSpec:
     name: str
     dirichlet: tuple[DirichletBCSpec, ...] = ()
     neumann: tuple[NeumannBCSpec, ...] = ()
+    #: Mesh variants that have the supports of the profile; None for all of them.
+    variants: tuple[str, ...] | None = None
+
+    def fits(self, variant: str) -> bool:
+        """Whether the profile can be used on a mesh variant."""
+        return self.variants is None or variant in self.variants
 
 
 @dataclass(frozen=True)

@@ -142,7 +142,11 @@ def _normalize_profile_map(
         data = dict(payload or {})
         dirichlet = _normalize_dirichlet(data.get("dirichlet"), dim=dim) if "dirichlet" in data else default_dirichlet
         neumann = _normalize_neumann(data.get("neumann")) if "neumann" in data else default_neumann
-        out[str(name)] = ProfileSpec(name=str(name), dirichlet=dirichlet, neumann=neumann)
+        variants = data.get("variants")
+        out[str(name)] = ProfileSpec(
+            name=str(name), dirichlet=dirichlet, neumann=neumann,
+            variants=None if variants is None else tuple(str(item) for item in variants),
+        )
     return out
 
 
@@ -382,6 +386,11 @@ class CanonicalProblemAsset(ProblemAssetAPI):
         resolved_profile = str(profile or self.default_profile)
         if self._mechanics is not None and resolved_profile not in self._mechanics.profiles:
             raise KeyError(f"Unknown mechanics profile {resolved_profile!r} for asset {self.asset_id!r}.")
+        if self._mechanics is not None and not self._mechanics.profiles[resolved_profile].fits(variant.name):
+            raise ValueError(
+                f"Mechanics profile {resolved_profile!r} of asset {self.asset_id!r} does not fit mesh variant "
+                f"{variant.name!r}, which lacks some of its supports."
+            )
         return ResolvedVariant(
             asset_id=self.asset_id,
             name=variant.name,

@@ -158,6 +158,15 @@ def test_ignored_support_profile_is_an_error(tmp_path: Path) -> None:
         translate_case(path)
 
 
+def test_a_support_profile_of_other_meshes_is_an_error(tmp_path: Path) -> None:
+    path = _edited(
+        tmp_path, "3d-heterogeneous-ll",
+        ('\nvariant = "adaptive_family_b_l1"', '\nvariant = "adaptive_family_b_l1"\nprofile = "legacy_c_rollers"'),
+    )
+    with pytest.raises(EngineBackendError, match="'legacy_c_rollers' does not fit mesh variant 'adaptive_family_b_l1"):
+        translate_case(path)
+
+
 @pytest.mark.parametrize(("asset", "variant"), VARIANTS)
 def test_every_mesh_variant_has_an_asset_document(asset: str, variant: str) -> None:
     document, mesh = translate_asset(asset, variant)
@@ -175,9 +184,7 @@ def test_every_mesh_variant_has_an_asset_document(asset: str, variant: str) -> N
     if mechanics is not None:
         for name, profile in mechanics.profiles.items():
             missing = {item.target for item in profile.dirichlet} - names
-            # The legacy solver cannot use this profile on these meshes either.
-            known = asset == "3d_hetero_slope" and "family_b" in variant and name == "legacy_c_rollers"
-            assert bool(missing) == known, (name, missing)
+            assert bool(missing) != profile.fits(definition.resolve_variant(variant).name), (name, missing)
     assert targets <= names
 
 

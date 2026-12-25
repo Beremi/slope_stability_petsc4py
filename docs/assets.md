@@ -22,6 +22,10 @@ boundary labels, and `boundary_geometry` supports must exist as boundary labels.
 fixtures under `meshes/` are not mistaken for production assets. The command
 reports `variant_supports` so missing labels are visible before a case or suite
 reaches native startup.
+A mechanics profile whose supports exist on some meshes only names them in its
+`variants`. It is checked and offered on these alone, and a case that combines it
+with another mesh is refused.
+
 It also dry-builds the native manifest contract for each mesh variant/profile
 and reports `native_manifest_contracts` with support counts, rule counts, and
 label-table columns, row counts, statuses, and deterministic row fingerprints.

@@ -3,8 +3,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from petsc_ssr.assets.factories import build_problem_asset_3d
-from petsc_ssr.assets import available_problem_assets
+from petsc_ssr.assets import available_problem_assets, load_problem_asset
 from petsc_ssr.assets.support.physical_names import parse_gmsh_physical_names
 from petsc_ssr.cli.commands.asset import validate_asset_payload
 from petsc_ssr.cli.main import _asset_validate
@@ -99,6 +101,16 @@ def test_asset_validate_reports_native_manifest_contracts_for_registered_assets(
     assert contract["label_tables"]["mechanics_dirichlet"]["native_statuses"] == ["label_table_native_preferred"]
     assert contract["label_tables"]["mechanics_neumann"]["row_fingerprint"] is None
     assert contract["native_inputs"] == {}
+
+
+def test_a_profile_is_offered_only_on_meshes_with_its_supports() -> None:
+    asset = load_problem_asset("3d_hetero_slope")
+    contracts = validate_asset_payload("3d_hetero_slope")["native_manifest_contracts"]
+    for variant in asset.list_variants():
+        offered = "legacy_c_rollers" in {row["profile"] for row in contracts[variant]}
+        assert offered == ("family_a" in variant)
+    with pytest.raises(ValueError, match="'legacy_c_rollers'.* does not fit mesh variant"):
+        asset.resolve_variant("adaptive_family_b_l1", profile="legacy_c_rollers")
 
 
 def test_asset_validate_all_uses_registered_assets(capsys) -> None:

@@ -11,11 +11,17 @@ GLUED_BOTTOM_DIRICHLET = [
     {"target": "z_lock", "components": ["z"]},
 ]
 
-# The default supports of MATLAB v1.0.0.  Unlike `legacy_c_rollers` they exist on every mesh.
+# The default supports of MATLAB v1.0.0.
 ROLLER_BASE_DIRICHLET = [
     {"target": "x_lock", "components": ["x"]},
     {"target": "base", "components": ["y"]},
     {"target": "z_lock", "components": ["z"]},
+]
+
+# The meshes of family b have no boundaries `x_min` and `z_max`.
+LEGACY_C_ROLLER_VARIANTS = [
+    *(f"adaptive_family_a_l{level}.msh" for level in range(1, 6)),
+    "uniform_family_a.msh",
 ]
 
 LEGACY_C_ROLLER_DIRICHLET = [
@@ -65,7 +71,10 @@ ASSET = build_problem_asset_3d(
             "default": {"dirichlet": GLUED_BOTTOM_DIRICHLET},
             "glued_bottom": {"dirichlet": GLUED_BOTTOM_DIRICHLET},
             "roller_base": {"dirichlet": ROLLER_BASE_DIRICHLET},
-            "legacy_c_rollers": {"dirichlet": LEGACY_C_ROLLER_DIRICHLET},
+            "legacy_c_rollers": {
+                "dirichlet": LEGACY_C_ROLLER_DIRICHLET,
+                "variants": LEGACY_C_ROLLER_VARIANTS,
+            },
         },
     },
 )

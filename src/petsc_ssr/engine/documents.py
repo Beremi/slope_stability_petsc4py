@@ -397,7 +397,7 @@ def _definition_setting(definition: CanonicalProblemAsset, name: str) -> str:
 
 
 def _displacement_rules(
-    definition: CanonicalProblemAsset, profile_name: str, supports: set[str]
+    definition: CanonicalProblemAsset, variant: str | None, profile_name: str, supports: set[str]
 ) -> list[dict[str, Any]]:
     mechanics = definition.mechanics_spec()
     if mechanics is None:
@@ -407,6 +407,11 @@ def _displacement_rules(
             f"[mesh].profile = {profile_name!r} is not one of {sorted(mechanics.profiles)}"
         )
     profile = mechanics.profiles[profile_name]
+    mesh = definition.resolve_variant(variant).name
+    if not profile.fits(mesh):
+        raise EngineBackendError(
+            f"[mesh].profile = {profile_name!r} does not fit mesh variant {mesh!r}, which lacks some of its supports"
+        )
     rules = []
     for index, item in enumerate(profile.dirichlet):
         values = [0.0] * len(item.components) if item.values is None else list(item.values)
@@ -630,7 +635,9 @@ def _content(
     }
     if mechanics:
         profile = config.problem.profile or definition.default_profile
-        content["boundary_rules"] += _displacement_rules(definition, profile, supports)
+        content["boundary_rules"] += _displacement_rules(
+            definition, config.problem.mesh_variant, profile, supports
+        )
         spec = definition.mechanics_spec()
         if spec is not None and spec.hydraulic_state is not None:
             content["prescribed_saturation"] = _prescribed_saturation(

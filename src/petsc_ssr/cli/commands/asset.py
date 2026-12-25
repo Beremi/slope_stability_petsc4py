@@ -27,6 +27,9 @@ def validate_asset_payload(asset: str) -> dict[str, Any]:
     native_manifest_contracts: dict[str, list[dict[str, Any]]] = {}
     if definition.default_variant not in variants:
         errors.append(f"default variant {definition.default_variant!r} is not declared in mesh variants")
+    for name, profile in mechanics.profiles.items() if mechanics is not None else ():
+        for variant_name in sorted(set(profile.variants or ()) - set(variants)):
+            errors.append(f"profile {name!r} names the unknown mesh variant {variant_name!r}")
     for name, variant in variants.items():
         if variant.mesh_path is not None and not Path(variant.mesh_path).exists():
             errors.append(f"variant {name!r} mesh is missing: {variant.mesh_path}")
@@ -110,6 +113,8 @@ def _validate_asset_supports_for_variant(
         errors.append(f"variant {variant_name!r} physical region {region!r} has no material assignment")
     if mechanics is not None:
         for profile_name, profile in mechanics.profiles.items():
+            if not profile.fits(variant_name):
+                continue
             for rule in profile.dirichlet:
                 if not rule.target:
                     errors.append(f"profile {profile_name!r} has an empty Dirichlet target")
@@ -185,7 +190,11 @@ def _native_manifest_contracts_for_variant(
 ) -> list[dict[str, Any]]:
     from petsc_ssr.problem_asset_runtime import ResolvedAsset, build_native_label_table_contracts, build_native_problem_manifest
 
-    profiles = sorted(mechanics.profiles) if mechanics is not None else [str(getattr(definition, "default_profile", "default"))]
+    profiles = (
+        sorted(name for name, profile in mechanics.profiles.items() if profile.fits(variant_name))
+        if mechanics is not None
+        else [str(getattr(definition, "default_profile", "default"))]
+    )
     contracts: list[dict[str, Any]] = []
     for profile_name in profiles:
         try:
