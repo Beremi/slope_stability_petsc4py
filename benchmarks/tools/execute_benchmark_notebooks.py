@@ -23,6 +23,12 @@ ROOT = Path(__file__).resolve().parents[2]
 CASES_ROOT = ROOT / "benchmarks" / "cases"
 
 
+def _shown(path: Path) -> str:
+    """Return the path in the repository, or the whole path if ``--output-dir`` lies elsewhere."""
+    path = path.resolve()
+    return str(path.relative_to(ROOT) if path.is_relative_to(ROOT) else path)
+
+
 def _patch_controls(
     nb: nbformat.NotebookNode, *, run_mode: str, profile: str, mpi_ranks: int | None, backend: str | None, layout: str | None
 ) -> None:
@@ -85,7 +91,7 @@ def _execute_notebook(
     nbformat.write(nb, output_path)
     return {
         "source": str(source.relative_to(ROOT)),
-        "executed": str(output_path.relative_to(ROOT)),
+        "executed": _shown(output_path),
         "seconds": round(time.perf_counter() - started, 3),
         "run_mode": run_mode,
         "profile": profile,
@@ -210,7 +216,7 @@ def main(argv: list[str] | None = None) -> int:
 
     report_path = output_root / "notebook_execution_report.json"
     report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
-    print(f"Report: {report_path.relative_to(ROOT)}", flush=True)
+    print(f"Report: {_shown(report_path)}", flush=True)
     return 1 if report["failures"] else 0
 
 
