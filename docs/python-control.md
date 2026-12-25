@@ -239,6 +239,27 @@ of their source. `engine/result/result.json` has the same section. A run that an
 stopping rule ended has the stop reason `driver_stop` and the text of the rule. A run
 without this section is one of the executable.
 
+## Cost
+
+Seconds from start to end of the process, median of three runs, with the ratio to the executable
+in parentheses. The small case is `2d-homogeneous-ssr` (131 Newton and 1314 Krylov iterations).
+The large one is `3d-homogeneous-ssr-p2` on the mesh `adaptive_family_a_l2` with 145,347
+displacement components, stopped after three states (20 Newton and about 285 Krylov iterations).
+
+| Python runs | small, 1x1 | small, 4x2 | large, 1x1 | large, 4x2 |
+| --- | --- | --- | --- | --- |
+| nothing (executable) | 5.4 | 2.5 | 106.6 | 25.7 |
+| the continuation | 6.0 (1.11) | 2.9 (1.17) | 107.5 (1.01) | 25.2 (0.98) |
+| also the Newton iterations | 6.3 (1.17) | 3.0 (1.21) | 111.8 (1.05) | 26.9 (1.05) |
+| also the linear solves, KSP of the engine | 5.6 (1.04) | 3.0 (1.21) | 113.6 (1.06) | 26.9 (1.05) |
+| also the linear solves, `FGMRES` in Python | 5.6 (1.04) | 3.1 (1.24) | 113.6 (1.06) | 25.6 (1.00) |
+
+One difference is clear: a driven run of the small case spends about 0.5 s more outside of the
+continuation, where Python starts and imports its packages. The times of the continuation itself
+do not separate the levels. They differ by up to 7 % on the large case, and two runs of the same
+level by up to 31 %. The machine (AMD Threadripper PRO 7975WX, cores 8-15, 2026-12-25) was also in
+use by others, with a load of 19 to 49. The conversion of the result is included on neither side.
+
 ## Tests
 
 ```bash
