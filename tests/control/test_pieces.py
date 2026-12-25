@@ -126,11 +126,11 @@ def test_newton_pieces(tmp_path) -> None:
 def test_linear_pieces(tmp_path, projector) -> None:
     # The general projector is the one of the case.
     settings = {} if projector == "GENERAL" else {"deflation.projector": "legacy_a_orthogonal"}
-    # With the general projector the engine can refuse solutions found without it.
-    names = [name for name in KRYLOV if projector != "GENERAL" or name != "no_deflation"]
+    names = KRYLOV
     report, pieces = _solve_all(tmp_path, CASE, names, steps=4, settings=settings)
     assert report["engine"]["projector"] == projector
     for name in names[1:]:
+        assert report[name]["refusals"] == 0
         assert report[name]["factor"] == pytest.approx(report["engine"]["factor"], rel=1e-3)
         assert name == "fgmres_preconditioner" or report[name]["calls"][name.split("_projected")[0]] > 3
     assert report["fgmres_preconditioner"]["calls"]["preconditioner"] > 3
@@ -148,9 +148,7 @@ def test_a_failed_run_keeps_its_states_and_its_exit_code(tmp_path, capfd) -> Non
     reason, success, published, states, factor = json.loads(captured.out.splitlines()[-1])
     assert (reason, success, states) == ("RETRY_LIMIT", False, 3)
     assert "the run failed (RETRY_LIMIT)" in captured.err
-    if not published:
-        assert not (out / "data" / "run_info.json").exists()
-        pytest.skip("this engine publishes nothing after a failure")
+    assert published
     assert "after 3 accepted states" in captured.err and "are partial" in captured.err
     info = json.loads((out / "data" / "run_info.json").read_text())
     assert info["partial"] is True

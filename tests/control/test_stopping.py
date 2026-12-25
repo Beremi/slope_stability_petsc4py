@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import json
-from itertools import pairwise
 from types import SimpleNamespace
 
 import pytest
-from support import launch, prepare, require_control
+from support import assert_same_bits, execute, launch, prepare, require_control
 
 from petsc_ssr import control
 from petsc_ssr.control.records import Record
@@ -70,7 +69,8 @@ def solve(law=lambda work: 1.0 - (1.0 - work / 10.0) ** 2, stopping=None, **sett
     info = Record(**{
         "method": control.Method.LIMIT_LOAD, "work_step_initial": 1.0, "work_step_minimum": 1.0e-12,
         "work_maximum": 20.0, "accepted_step_limit": 100, "retry_limit": 5,
-        "factor_increment_stop": 0.0, "scaled_slope_tolerance": 0.0, **settings,
+        "factor_increment_stop": 0.0, "scaled_slope_tolerance": 0.0,
+        "relative_slope_tolerance": 0.0, **settings,
     })
     loop = control.LimitLoad(session, step_control=control.StepControl(), stopping=stopping)
     run = loop.solve(info, Vector())
@@ -112,8 +112,6 @@ def test_the_first_loaded_state_never_ends_the_run_by_its_slope() -> None:
         # The peak comes before the small increment, which would accept the fallen factor.
         ({"relative_slope_tolerance": 1.0e-9, "factor_increment_stop": 1.0e-3}, "SCALED_SLOPE", 10.0),
         ({"factor_increment_stop": 1.0e-3}, "MINIMUM_STEP", 11.0),
-        # Without the rule, and with an interface that does not know it.
-        ({"relative_slope_tolerance": 0.0}, "WORK_HORIZON", 20.0),
         ({}, "WORK_HORIZON", 20.0),
     ],
 )
@@ -139,15 +137,32 @@ def test_an_end_before_the_commit_publishes_the_last_accepted_state(tmp_path, ca
     assert results[0]["terminal_status"]["status"] == results[1]["terminal_status"]["status"]
 
 
-def test_the_relative_slope_ends_a_real_limit_load(tmp_path) -> None:
+#: Tolerances of Newton's method and the linear solves before 1e-6 and 1e-1, for shorter runs.
+LOOSE = {
+    "nonlinear.relative_tolerance": 1e-4, "nonlinear.absolute_tolerance": 1e-4,
+    "nonlinear.stopping_tolerance": 1e-4, "continuation.initial_nonlinear_stopping_tolerance": 1e-4,
+    "linear.relative_tolerance": 1e-2,
+}  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("case", "tolerance", "peak"),
+    [("2d-homogeneous-ll", 0.05, False), ("2d-kozinec-ll", 1e-9, True)],
+    ids=["slope", "peak"],
+)
+def test_the_end_of_a_limit_load_has_the_bits_of_the_engine(tmp_path, case, tolerance, peak) -> None:
     require_control()
-    run = prepare("2d-homogeneous-ll", tmp_path / "run", layout="2x1")
-    output = launch("stopping.py", run.directory, "--relative-slope", 0.3, layout="2x1").stdout
-    report = json.loads(output.splitlines()[-1])["dropped"]
-    assert report["end"][:2] == ["SCALED_SLOPE", True]
-    points = report["points"]
-    slopes = [
-        (new[0] - old[0]) / (new[1] - old[1]) * new[1] / new[0]
-        for old, new in pairwise(points)
-    ]
-    assert slopes[-1] <= 0.3 < min(slopes[:-1])
+    settings = {**LOOSE, "continuation.relative_slope_tolerance": tolerance}
+    engine, driven = (prepare(case, tmp_path / name, layout="2x1", settings=settings) for name in ("engine", "driven"))
+    execute(engine)
+    launch("solve.py", "1", driven.directory, layout="2x1")
+    assert_same_bits(engine.result_directory, driven.result_directory)
+    for run in (engine, driven):
+        result = json.loads((run.result_directory / "result.json").read_text())
+        assert result["terminal_status"]["stop_reason"] == "scaled_slope_reached"
+        lines = (run.directory / "live" / "journal.jsonl").read_text().splitlines()
+        events = [json.loads(line) for line in lines]
+        last = [item for item in events if item["event"] in ("accepted", "attempt_rolled_back", "solve")][-2:]
+        # Past the peak a converged attempt is dropped.
+        assert last[0]["event"] == "solve" and last[0]["outcome"] == "converged_criterion"
+        assert last[1]["event"] == ("attempt_rolled_back" if peak else "accepted")

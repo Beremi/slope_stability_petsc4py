@@ -10,7 +10,7 @@ from enum import IntEnum
 from types import SimpleNamespace
 
 #: Version of ``slope/session.h`` that this package is written for.
-API_VERSION = 6
+API_VERSION = 7
 
 
 class Record(SimpleNamespace):

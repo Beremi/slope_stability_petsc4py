@@ -10,7 +10,7 @@ otherwise. The Cython extension `petsc_ssr.native._core` is called the *legacy
 backend* here; `--backend legacy` selects it. The default is the constant
 `DEFAULT_BACKEND` in `src/petsc_ssr/backends.py`.
 
-> **The pinned engine commit is provisional.** `90c82bf` belongs to an
+> **The pinned engine commit is provisional.** `614fa9c` belongs to an
 > unpublished history and cannot be fetched from GitHub. The pin must move to a
 > commit of the engine's public `main` before this branch is published. Nothing
 > in this repository may depend on that exact commit.
@@ -249,7 +249,8 @@ extension before. To keep that, add `--backend legacy`, or set `BACKEND=legacy` 
   profiles are accepted;
 - `[petsc].extra` and unknown entries of a PETSc options file;
 - `[mesh].element = "P3"` and `[geometry].quadrature_rule`;
-- a changed `lambda_ell`, and `step_max` above 128;
+- a changed `lambda_ell`, and `step_max` above 256, or above 255 for a limit load;
+- `relative_slope_tol` in a case of strength reduction, and values outside of 0 to 1;
 - mesh assets with a `boundary_geometry`, prescribed fluxes, nonzero prescribed
   displacements, or tractions other than [`normal-pressure`](neumann-bcs.md);
 - suites with `refine_levels` or a launcher other than `mpiexec`.
@@ -284,11 +285,21 @@ reviewed list for all benchmark cases; a test fails when the two disagree.
   are in m/day. `conductivity_unit` in `meshes/2d_luzec/definition.py` says so and
   the adapter converts them. The legacy solver ignores conductivities
   altogether; see below.
+- **End of a limit load.** The five cases `*-ll` of `benchmarks/cases` end where the
+  relative slope of the factor falls to 0.005 (`relative_slope_tol` of the continuation
+  profile `limit-load-relative-slope`). The slope is the relative increment of the factor
+  over that of the work. This setting exists only in the engine backend. The legacy
+  backend refuses the five cases with a message that names the setting; before, it ran
+  them and gave the factor of a strength reduction. The suite
+  `benchmarks/suites/validation.toml` therefore ends with an error at its last case,
+  `2d-kozinec-ll`, when it runs with `--backend legacy`. The profiles `direct-limit-load`
+  and `limit-load-regularized*` still have the old settings.
 - **CASE-010.** The case file asks for seepage forces and a weight that depends on
   saturation, and the adapter does so. The engine's catalog applies the weight only.
 - **Errors of the legacy backend**, found by the comparison in
   [Engine parity](engine-parity.md). They are not corrected here:
-  - limit-load cases (`*-ll`) are solved as direct strength reduction;
+  - limit-load cases are solved as direct strength reduction, so its factors are no
+    reference for them;
   - the seepage solver ignores the conductivities, which matters where materials
     differ (Franz dam, Luzec);
   - the seepage iteration of `2d-sloan2013-seepage` does not converge;

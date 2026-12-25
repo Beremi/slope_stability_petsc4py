@@ -267,9 +267,7 @@ class Deflation:
 class NoDeflation(Deflation):
     """No deflation: a zero start and no projector.
 
-    With the general projector of the engine a solve can then be refused: the engine
-    applies ``Q b + P_R x`` to every solution, which can enlarge the residual of one that was
-    found without the projector.  The setting ``deflation.enabled = False`` avoids that.
+    The engine still builds its deflation space; ``deflation.enabled = False`` saves that too.
     """
 
     def start(self, system: LinearSystem, b: Any, x: Any) -> None:
@@ -320,7 +318,10 @@ class LinearSolver(EngineLinear):
         problem.rhs = b.copy()
         problem.rhs.scale(1.0 / problem.scale)
         self.deflation.start(problem, problem.rhs, problem.solution)
-        solve = self._finish(session, system, self.krylov.solve(problem))
+        result = self.krylov.solve(problem)
+        # The method had A itself: no correction Q b + P_R x of a projected solution.
+        result.original_system = 1
+        solve = self._finish(session, system, result)
         shell.release()
         problem.rhs.destroy()
         return solve

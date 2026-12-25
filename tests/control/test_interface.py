@@ -87,14 +87,14 @@ def test_another_interface_version_is_refused(tmp_path) -> None:
     script = tmp_path / "script.py"
     script.write_text(
         "from petsc_ssr.control import records\n"
-        "records.API_VERSION = 7\n"
+        "records.API_VERSION = 6\n"
         "from petsc_ssr.control import open_case\n"
     )
     from support import launch
 
     assert PROGRAMS.is_dir()
     error = launch(script, fails=True).stderr
-    assert "has interface version 6, this package needs 7. Run `make engine-python`" in error
+    assert "has interface version 7, this package needs 6. Run `make engine-python`" in error
 
 
 def test_another_petsc4py_is_refused(tmp_path) -> None:

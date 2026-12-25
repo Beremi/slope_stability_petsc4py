@@ -29,8 +29,8 @@ cdef extern from *:
     """
     #include <petscksp.h>
     #include <slope/session.h>
-    #if SS_SESSION_API_VERSION != 6
-    #error "this binding is written for version 6 of slope/session.h"
+    #if SS_SESSION_API_VERSION != 7
+    #error "this binding is written for version 7 of slope/session.h"
     #endif
     #define ZERO(x) do { memset(&(x), 0, sizeof(x)); (x).struct_size = sizeof(x); } while (0)
     """
@@ -107,6 +107,7 @@ cdef extern from "<slope/session.h>" nogil:
         int32_t growth_iteration_limit
         int32_t efficiency_iteration_maximum
         int32_t scaled_guess
+        double relative_slope_tolerance
     ctypedef struct SsSessionAttempt:
         size_t struct_size
         SsSessionGuess guess
@@ -269,6 +270,7 @@ cdef extern from "<slope/session.h>" nogil:
         int32_t iterations
         double reported_norm
         double initial_norm
+        int32_t original_system
     ctypedef struct SsSessionDeflation:
         size_t struct_size
         SsSessionProjector projector
@@ -447,6 +449,7 @@ cdef _from_run_info(const SsSessionRunInfo *t):
         step_scale_maximum=t.step_scale_maximum, accepted_step_limit=t.accepted_step_limit,
         retry_limit=t.retry_limit, growth_iteration_limit=t.growth_iteration_limit,
         efficiency_iteration_maximum=t.efficiency_iteration_maximum, scaled_guess=t.scaled_guess,
+        relative_slope_tolerance=t.relative_slope_tolerance,
     )
 
 
@@ -598,6 +601,7 @@ cdef SsSessionKrylovResult _to_krylov_result(record) except *:
     t.iterations = record.iterations
     t.reported_norm = record.reported_norm
     t.initial_norm = record.initial_norm
+    t.original_system = getattr(record, "original_system", 0)
     return t
 
 

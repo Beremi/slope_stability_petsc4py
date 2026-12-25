@@ -158,7 +158,9 @@ An own Krylov method solves `system.operator x = system.rhs` from the start
 `system.solution` with `system.preconditioner` as right preconditioner. It works with
 `system.apply(v, out)` and `system.precondition(r, z)`, writes into `system.solution` and
 returns a record with `reason`, `iterations`, `reported_norm` and `initial_norm`; see
-`level3_linear.py`. The engine then computes the true residual and accepts or refuses the
+`level3_linear.py`. With the general projector `system.operator` is a projected matrix, and the
+engine forms the solution as `Q b + P_R x`. A method that solves with the matrix `system.tangent`
+instead must add `original_system=1` to its record; the engine then takes `x` as it is. The engine then computes the true residual and accepts or refuses the
 solution. A refused solution ends the Newton solve as failed, and the continuation
 shortens its step.
 
@@ -195,10 +197,9 @@ are scaled already. An own method must not take `b` from elsewhere.
 
 `preconditioner` and `deflation` can be replaced together with any `krylov` but
 `EngineKSP`. Then the operator is the matrix `A` itself, the start is `Q b`, and the
-preconditioner is `P_R M`. With the general projector, which most cases use, the engine
-applies `Q b + P_R x` to every solution. Its residual can grow by that when the
-deflation is not the one of the engine, and the solve can be refused.
-`settings={"deflation.enabled": False}` is the way to a run without deflation.
+preconditioner is `P_R M`. The result is a solution with `A`, which `LinearSolver` tells the
+engine. With `NoDeflation` the engine still builds its deflation space;
+`settings={"deflation.enabled": False}` saves that too.
 
 `iteration.tangent`, `system.operator` and the other PETSc objects belong to the engine.
 They are valid until the next setup of the linear solver, and at the latest until the end

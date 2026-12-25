@@ -350,15 +350,8 @@ class EngineStopping(Stopping):
     state, whose relative slope is 1 on every path.
     """
 
-    @staticmethod
-    def _relative_slope_tolerance(info: Record) -> float:
-        """The tolerance, or 0 without the rule.  Interfaces before version 7 do not have it."""
-        if info.method != Method.LIMIT_LOAD:
-            return 0.0
-        return getattr(info, "relative_slope_tolerance", 0.0)
-
     def converged(self, path: Path, attempt: Attempt) -> Finish | None:
-        rule = self._relative_slope_tolerance(path.info) > 0.0 and path.work > 0.0
+        rule = path.info.relative_slope_tolerance > 0.0 and path.work > 0.0
         return Finish(End.SCALED_SLOPE) if rule and attempt.increment < 0.0 else None
 
     def accepted(self, path: Path, attempt: Attempt) -> Finish | None:
@@ -376,7 +369,7 @@ class EngineStopping(Stopping):
             return Finish(End.MINIMUM_STEP)
         if flat and info.method == Method.SSR_INDIRECT:
             return Finish(End.SCALED_SLOPE)
-        relative = self._relative_slope_tolerance(info)
+        relative = info.relative_slope_tolerance
         if relative > 0.0 and path.previous_work > 0.0 and path.factor > 0.0 and (
             slope / path.factor <= relative
         ):
