@@ -43,6 +43,25 @@ class CaseTranslation:
     mesh_info: dict[str, Any] | None = None
 
 
+def legacy_refusal(config: Any, resolved: Any) -> str | None:
+    """Say why the Cython extension must not run a case that it would solve as another one."""
+
+    hint = "run the case with the C engine, `--backend engine`"
+    davis = str(config.problem.davis_type).strip().upper()
+    if str(config.problem.analysis).strip().lower() != "seepage" and davis != "B":
+        return (
+            f"[physics.mechanics].davis = {davis!r} is not available in the legacy backend, "
+            f"which reduces the strength by Davis B only; {hint}"
+        )
+    order = int(resolved.variant.get("geometry_order", 1))
+    if order != 1:
+        return (
+            f"[mesh].variant = {resolved.variant_name!r} has cells of geometry order {order}, and "
+            f"the legacy backend reads straight-sided meshes only; {hint}"
+        )
+    return None
+
+
 def translate_case_toml(
     config_path: str | Path,
     *,
@@ -79,6 +98,9 @@ def translate_case_toml(
     mesh_path = resolved.mesh_path
     mesh_info = _parse_gmsh_physical_names(mesh_path) if mesh_path else {"regions": {}, "boundaries": {}}
 
+    refusal = legacy_refusal(cfg, resolved)
+    if refusal is not None:
+        return CaseTranslation(False, refusal, config=cfg, mesh_info=mesh_info)
     if analysis not in {"ssr", "ll"}:
         return CaseTranslation(False, f"analysis={analysis!r} is not in the current C engine mechanics scope", config=cfg, mesh_info=mesh_info)
     if method not in {"indirect", "direct"}:
