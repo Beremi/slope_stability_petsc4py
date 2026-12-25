@@ -4,6 +4,10 @@ import json
 import tomllib
 from pathlib import Path
 
+import pytest
+
+pytest.importorskip("mpi4py", reason="the legacy backend needs mpi4py")
+
 from petsc_ssr.runners import run_case_from_config
 
 

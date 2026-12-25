@@ -7,11 +7,14 @@ import sys
 import tomllib
 from pathlib import Path
 
+import pytest
+
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_dry_run_orchestration_modules_import_without_petsc4py() -> None:
+    pytest.importorskip("mpi4py", reason="the legacy backend needs mpi4py")
     code = r'''
 import importlib
 import importlib.abc
@@ -56,6 +59,7 @@ def test_pyproject_keeps_runtime_dependency_footprint_minimal() -> None:
 
 
 def test_lightweight_cli_and_registry_import_without_optional_extras() -> None:
+    pytest.importorskip("mpi4py", reason="the legacy backend needs mpi4py")
     code = r'''
 import importlib
 import importlib.abc

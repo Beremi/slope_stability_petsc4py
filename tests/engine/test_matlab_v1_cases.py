@@ -19,7 +19,6 @@ from petsc_ssr.case_config import translate_case_toml
 from petsc_ssr.engine import documents, translate_case
 from petsc_ssr.engine.launch import import_asset_mesh
 from petsc_ssr.engine.policies import EngineBackendError, UnsupportedSettingError
-from petsc_ssr.hydro_cases import translate_hydro_case_toml
 
 SCRIPTS = documents.script_catalog_directory(documents.default_catalog_directory())
 if not SCRIPTS.is_dir():
@@ -253,14 +252,16 @@ def test_other_loads_are_refused(tmp_path: Path, monkeypatch, change, error, mes
 
 
 @pytest.mark.parametrize("davis", ["A", "C"])
-@pytest.mark.parametrize(
-    ("name", "translate"),
-    [("3d-homogeneous-ssr-p2", translate_case_toml), ("2d-luzec-ssr", translate_hydro_case_toml)],
-)
-def test_the_legacy_backend_refuses_davis_a_and_c(tmp_path: Path, name, translate, davis: str) -> None:
-    source = ROOT / "benchmarks/cases" / name / "case.toml"
+@pytest.mark.parametrize("name", ["3d-homogeneous-ssr-p2", "2d-luzec-ssr"])
+def test_the_legacy_backend_refuses_davis_a_and_c(tmp_path: Path, name: str, davis: str) -> None:
     # Dry cases go to the one translator, cases with water to the other.
-    options = {"allow_coupled": True} if translate is translate_hydro_case_toml else {}
+    translate, options = translate_case_toml, {}
+    if name == "2d-luzec-ssr":
+        pytest.importorskip("mpi4py", reason="the legacy backend needs mpi4py")
+        from petsc_ssr.hydro_cases import translate_hydro_case_toml
+
+        translate, options = translate_hydro_case_toml, {"allow_coupled": True}
+    source = ROOT / "benchmarks/cases" / name / "case.toml"
     assert translate(source, **options).supported
     text = source.read_text(encoding="utf-8")
     assert text.count('davis = "B"') == 1

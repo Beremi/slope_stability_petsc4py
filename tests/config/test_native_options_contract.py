@@ -4,6 +4,10 @@ import re
 from dataclasses import replace
 from pathlib import Path
 
+import pytest
+
+pytest.importorskip("mpi4py", reason="the legacy backend needs mpi4py")
+
 from petsc_ssr.case_config import (
     planned_mechanics_neumann_label_table,
     planned_seepage_label_table,

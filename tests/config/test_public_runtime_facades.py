@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import pytest
+
+pytest.importorskip("mpi4py", reason="the legacy backend needs mpi4py")
+
 from petsc_ssr.options import SsrOptions as LegacySsrOptions
 from petsc_ssr.runtime.options import SsrOptions, flatten_tokens
 from petsc_ssr.runtime.runner import run_case, run_case_main

@@ -4,6 +4,8 @@ import json
 import tomllib
 from dataclasses import replace
 from pathlib import Path
+
+import pytest
 from types import SimpleNamespace
 
 from petsc_ssr.config.manifest import (
@@ -236,6 +238,7 @@ def test_run_command_manifest_records_direct_invocation_and_profile(tmp_path: Pa
 
 
 def test_preflight_writes_direct_command_manifest_without_clobbering_suite_payload(tmp_path: Path) -> None:
+    pytest.importorskip("mpi4py", reason="the legacy backend needs mpi4py")
     from petsc_ssr.runners.run_case_from_config import _write_preflight_artifacts
 
     config = tmp_path / "case.toml"

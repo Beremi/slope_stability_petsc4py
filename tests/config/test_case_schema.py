@@ -366,6 +366,7 @@ def test_committed_seepage_cases_use_named_runtime_profiles(case_toml: Path) -> 
 
 
 def test_cli_run_only_uses_force_c_baseline_when_explicit(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    pytest.importorskip("mpi4py", reason="the legacy backend needs mpi4py")
     from petsc_ssr.cli import main as cli_main
     from petsc_ssr.runners import run_case_from_config
 
