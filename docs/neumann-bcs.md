@@ -1,5 +1,23 @@
 # Neumann BCs
 
+**In the engine**, one model exists: `normal-pressure`, a constant traction in kPa along
+the outward normal. A negative value presses on the body. The rule follows the shape of
+the mesh, also on curved cells:
+
+```python
+"neumann": [
+    {"target": "crest", "kind": "traction",
+     "value_model": {"type": "normal-pressure", "value": -50.0}},
+]
+```
+
+Examples are the profiles `surface_load` of `meshes/2d_homo_slope` and
+`meshes/3d_homo_slope`. The adapter refuses all other models and rules with a `geometry`.
+The rest of this page describes the legacy backend, which evaluates `constant-traction`
+only; no model works in both.
+
+## Legacy backend
+
 Neumann conditions are asset-declared boundary rules. A case may select physics
 and profiles, but the support, value model, and geometry patch ownership belong
 to the asset.

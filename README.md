@@ -26,6 +26,7 @@ the two solvers.
 - `extern/slope_stability_petsc/`: the C engine, a git submodule.
 - `meshes/`: canonical mesh assets and mesh definition modules.
 - `benchmarks/cases/`: runnable case TOML folders and generated notebooks.
+- `benchmarks/matlab-v1.0.0/`: the scripts of MATLAB slope_stability v1.0.0 as cases.
 - `benchmarks/suites/`: local/HPC sweep definitions.
 - `benchmarks/targets/`: committed performance targets.
 - `benchmarks/reports/`: curated historical validation reports.

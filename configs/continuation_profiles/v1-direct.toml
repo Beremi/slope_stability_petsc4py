@@ -1,0 +1,16 @@
+description = "Direct SSR of MATLAB v1.0.0: as v1-indirect, and without a work limit."
+
+[continuation]
+algorithm = "direct"
+method = "direct"
+predictor = "secant"
+omega_step_controller = "classic"
+lambda_init = 1.0
+d_lambda_init = 0.1
+d_lambda_min = 0.001
+d_lambda_diff_scaled_min = 0.001
+lambda_ell = 1.0
+d_t_min = 0.0
+d_omega_ini_scale = 0.2
+step_max = 100
+omega_max = 1e+300

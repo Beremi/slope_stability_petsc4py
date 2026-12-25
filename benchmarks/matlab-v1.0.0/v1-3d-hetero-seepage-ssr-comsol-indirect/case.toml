@@ -1,0 +1,32 @@
+[case]
+id = "v1-3d-hetero-seepage-ssr-comsol-indirect"
+title = "MATLAB v1.0.0: 3D heterogeneous slope with water on the transition mesh"
+tags = ["validation"]
+
+[mesh]
+asset = "3d_hetero_seepage_transition"
+variant = "transition_default"
+element = "P2"
+profile = "glued_bottom"
+
+[physics.mechanics]
+model = "mohr_coulomb_ssr"
+davis = "B"
+
+[physics.seepage]
+model = "darcy"
+
+[continuation]
+profile = "v1-indirect"
+omega_max = 340700000.0
+d_lambda_min = 1e-05
+d_lambda_diff_scaled_min = 0.005
+
+[newton]
+profile = "v1-indirect-it50"
+
+[linear]
+profile = "pmg-deflated-baseline"
+
+[seepage]
+profile = "darcy-tight"

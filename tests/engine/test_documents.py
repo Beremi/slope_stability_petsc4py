@@ -161,9 +161,12 @@ def test_ignored_support_profile_is_an_error(tmp_path: Path) -> None:
 @pytest.mark.parametrize(("asset", "variant"), VARIANTS)
 def test_every_mesh_variant_has_an_asset_document(asset: str, variant: str) -> None:
     document, mesh = translate_asset(asset, variant)
-    assert document.identity.name == f"asset.{asset}.{variant.removesuffix('.msh')}.g1"
-    assert mesh.is_file()
     definition = load_problem_asset(asset)
+    order = definition.resolve_variant(variant).metadata.get("geometry_order", 1)
+    # Named after the mesh, which another asset may own.
+    assert document.identity.name == f"asset.{mesh.parent.name}.{mesh.stem}.g{order}"
+    assert document.coordinate_order == order
+    assert mesh.is_file()
     names = {item.name.partition(":")[2] for item in document.supports if item.kind != "region"}
     regions = {item.name.partition(":")[2] for item in document.supports if item.kind == "region"}
     assert regions == set(definition.region_assignment())
@@ -180,10 +183,11 @@ def test_every_mesh_variant_has_an_asset_document(asset: str, variant: str) -> N
 
 def test_generated_assets_equal_the_catalog_assets(tmp_path: Path) -> None:
     """Without a catalog the adapter generates the same content the catalog holds."""
-    compared = 0
+    catalog = _catalog_documents("assets") | _catalog_documents("../matlab-v1.0.0/assets")
+    compared = set()
     for asset, variant in VARIANTS:
         catalogued, _ = translate_asset(asset, variant)
-        if catalogued.created_by.tool != "slope-stability-catalog":
+        if catalogued.id not in catalog:
             continue
         generated, _ = translate_asset(asset, variant, catalog_directory=tmp_path)
         left, right = (item.model_dump(mode="json") for item in (generated, catalogued))
@@ -194,9 +198,12 @@ def test_generated_assets_equal_the_catalog_assets(tmp_path: Path) -> None:
         right["supports"] = [item for item in right["supports"] if item not in extra]
         for key in ("id", "created_by", "provenance", "extensions"):
             left.pop(key), right.pop(key)
+        if catalogued.created_by.tool == "slope-stability-mesh":
+            # The engine's mesh generator puts the name in the title.
+            left["identity"].pop("title"), right["identity"].pop("title")
         assert left == right
-        compared += 1
-    assert compared == len(_catalog_documents("assets"))
+        compared.add(catalogued.id)
+    assert compared == set(catalog)
 
 
 # The units the engine computes in.  It does not convert numbers given in others.

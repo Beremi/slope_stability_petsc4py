@@ -1,0 +1,24 @@
+[case]
+id = "v1-2d-homo-ssr-direct"
+title = "MATLAB v1.0.0: 2D homogeneous slope, direct continuation"
+tags = ["validation"]
+
+[mesh]
+asset = "2d_homo_slope"
+variant = "structured_h1.0"
+element = "P2"
+
+[physics.mechanics]
+model = "mohr_coulomb_ssr"
+davis = "B"
+
+[continuation]
+profile = "v1-direct"
+lambda_init = 0.9
+d_lambda_min = 1e-05
+
+[newton]
+profile = "v1-direct-it50"
+
+[linear]
+profile = "pmg-deflated-baseline"

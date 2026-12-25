@@ -155,6 +155,10 @@ class CanonicalMesh:
     boundary_groups: dict[str, np.ndarray]
     nodesets: dict[str, np.ndarray]
     boundary_geometry: dict[str, BoundaryGeometryPatch]
+    #: Of a mesh with quadratic cells: the end nodes ``(2, edges)`` of every edge, in
+    #: ascending order, and the way ``(dim, edges)`` from its middle to its edge node.
+    edge_nodes: np.ndarray | None = None
+    edge_offsets: np.ndarray | None = None
 
 
 @dataclass(frozen=True)

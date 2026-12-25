@@ -72,6 +72,9 @@ class NewtonConfig:
     armijo_max_ls: int | None = None
     armijo_rescale_trial_to_omega: bool = True
     armijo_fallback_to_alg5: bool = True
+    # Accept a state at ten times the tolerance when the iteration stalls.  For the C
+    # engine; the legacy indirect solver always does this.
+    accept_relaxed: bool = False
 
 
 @dataclass(frozen=True)
@@ -714,6 +717,7 @@ def load_run_case_config(path: str | Path, *, world_size: int | None = None) -> 
         ),
         armijo_rescale_trial_to_omega=bool(newton_data.get("armijo_rescale_trial_to_omega", True)),
         armijo_fallback_to_alg5=bool(newton_data.get("armijo_fallback_to_alg5", True)),
+        accept_relaxed=bool(newton_data.get("accept_relaxed", False)),
     )
     linear_solver = LinearSolverConfig(
         profile=str(linear_data.get("profile", "")),

@@ -1,0 +1,31 @@
+[case]
+id = "v1-2d-luzec-ssr-indirect"
+title = "MATLAB v1.0.0: 2D Luzec, indirect continuation"
+tags = ["validation"]
+
+[mesh]
+asset = "2d_luzec"
+variant = "default"
+element = "P2"
+
+[physics.mechanics]
+model = "mohr_coulomb_ssr"
+davis = "B"
+
+[physics.seepage]
+model = "darcy"
+
+[continuation]
+profile = "v1-indirect"
+omega_max = 70000000.0
+lambda_init = 0.7
+d_lambda_min = 1e-05
+
+[newton]
+profile = "v1-indirect-it50"
+
+[linear]
+profile = "pmg-deflated-baseline"
+
+[seepage]
+profile = "darcy-tight"

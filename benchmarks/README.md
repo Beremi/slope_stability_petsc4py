@@ -2,6 +2,9 @@
 
 Benchmark cases are stored under `benchmarks/cases/<slug>/`.
 
+[`benchmarks/matlab-v1.0.0/`](matlab-v1.0.0/README.md) has the scripts of MATLAB
+slope_stability v1.0.0 as cases, without notebooks.
+
 Each case contains a `case.toml`, generated `README.md`, `simulation.ipynb`, and
 `visualisation.ipynb`.  Curated historical records live in `benchmarks/reports`;
 machine-readable performance targets live in `benchmarks/targets`.

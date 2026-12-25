@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 from mpi4py import MPI
 
+from .case_config import legacy_refusal
 from .config.manifest import (
     MANIFEST_SCHEMA_VERSION,
     RESOLVED_CONFIG_KIND,
@@ -75,6 +76,9 @@ def translate_hydro_case_toml(config_path: str | Path, *, allow_coupled: bool = 
     if resolved.mesh_path is None:
         return HydroCaseTranslation(False, "resolved asset does not provide a mesh file path", config=cfg, resolved=resolved)
 
+    refusal = legacy_refusal(cfg, resolved)
+    if refusal is not None:
+        return HydroCaseTranslation(False, refusal, config=cfg, resolved=resolved)
     seepage = load_seepage_problem_spec(resolved).seepage
     kinds = {str(bc.kind).strip().lower() for bc in seepage.head_bcs}
     targets = {str(bc.target).strip().lower() for bc in seepage.head_bcs}

@@ -17,6 +17,11 @@ LEGACY_ROLLER_DIRICHLET = [
     {"target": "z_lock", "components": ["z"]},
 ]
 
+# slope_stability_3D_homo_SSR_surface_load.m: 50 kPa on the crest.
+CREST_PRESSURE = [
+    {"target": "crest", "kind": "traction", "value_model": {"type": "normal-pressure", "value": -50.0}},
+]
+
 ASSET = build_problem_asset_3d(
     asset_id="3d_homo_slope",
     asset_dir=ASSET_DIR,
@@ -37,7 +42,10 @@ ASSET = build_problem_asset_3d(
             "adaptive_family_b_l5.msh",
             "uniform_family_b.msh",
         )
-    },
+    }
+    # The P2 mesh of MATLAB v1.0.0 (+MESH/mesh_P2_3D.m), whose diagonals above the
+    # foundation are curved.
+    | {"structured_h1.0.msh": {"source": {"path": "structured_h1.0.msh"}, "geometry_order": 2}},
     materials={
         "homogeneous_slope": {"c0": 6.0, "phi": 45.0, "psi": 0.0, "young": 40000.0, "poisson": 0.30, "gamma_sat": 20.0, "gamma_unsat": 20.0},
     },
@@ -50,6 +58,7 @@ ASSET = build_problem_asset_3d(
             "default": {"dirichlet": GLUED_BOTTOM_DIRICHLET},
             "glued_bottom": {"dirichlet": GLUED_BOTTOM_DIRICHLET},
             "legacy_rollers": {"dirichlet": LEGACY_ROLLER_DIRICHLET},
+            "surface_load": {"dirichlet": GLUED_BOTTOM_DIRICHLET, "neumann": CREST_PRESSURE},
         },
     },
 )

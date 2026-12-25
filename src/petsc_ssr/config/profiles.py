@@ -153,6 +153,7 @@ def load_newton_profile(name: str | None) -> ResolvedControlProfile:
             "armijo_max_ls",
             "armijo_rescale_trial_to_omega",
             "armijo_fallback_to_alg5",
+            "accept_relaxed",
         },
         message="Newton profiles own reusable nonlinear solve and line-search policy.",
     )

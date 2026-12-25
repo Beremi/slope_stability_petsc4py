@@ -70,7 +70,9 @@ def _match_rows(table: np.ndarray, query: np.ndarray, what: str) -> IntArray:
     return found
 
 
-def _barycentric_indices(coord: np.ndarray, elem: np.ndarray, order: int) -> IntArray:
+def _barycentric_indices(
+    coord: np.ndarray, elem: np.ndarray, order: int, tolerance: float
+) -> IntArray:
     """Return the integer barycentric indices ``(local nodes, dim + 1)`` of the elements.
 
     They are derived from the geometry of every element instead of being
@@ -88,7 +90,7 @@ def _barycentric_indices(coord: np.ndarray, elem: np.ndarray, order: int) -> Int
             raise NodeMappingError("The case mesh has a degenerate element") from error
         scaled = np.concatenate((1.0 - local.sum(axis=1, keepdims=True), local), axis=1) * order
         rounded = np.rint(scaled)
-        if not np.allclose(scaled, rounded, rtol=0.0, atol=1e-3):
+        if not np.allclose(scaled, rounded, rtol=0.0, atol=tolerance):
             raise NodeMappingError(
                 f"The nodes of the case mesh are not at the equally spaced P{order} positions"
             )
@@ -129,8 +131,13 @@ def _positions(wanted: np.ndarray, available: np.ndarray, what: str) -> IntArray
     return order[np.searchsorted(available, wanted, sorter=order)]
 
 
-def map_mesh(coord: np.ndarray, elem: np.ndarray, package: PackageMesh) -> MeshMap:
+def map_mesh(
+    coord: np.ndarray, elem: np.ndarray, package: PackageMesh, *, curved: bool = False
+) -> MeshMap:
     """Identify the nodes ``coord[dim, node]`` and cells ``elem[local, cell]``.
+
+    With ``curved`` the nodes of a cell may lie up to a fifth of their spacing off the
+    positions that they have in a straight cell.
 
     Raises:
         NodeMappingError: A vertex, cell or node has no unique counterpart.
@@ -175,7 +182,7 @@ def map_mesh(coord: np.ndarray, elem: np.ndarray, package: PackageMesh) -> MeshM
     for index, local in local_node.items():
         table[index] = local
     ids = np.zeros(elem.shape, dtype=np.uint64)
-    for local, position in enumerate(_barycentric_indices(coord, elem, order)):
+    for local, position in enumerate(_barycentric_indices(coord, elem, order, 0.2 if curved else 1e-3)):
         if (position < 0).any():
             raise NodeMappingError("A node of the case mesh lies outside its element")
         ids[local] = package.nodes.node_ids[cell, table[tuple(position[corner].T)]]
