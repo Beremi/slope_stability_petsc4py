@@ -32,10 +32,15 @@ def find_case(case: str | Path) -> Path:
         path = path / "case.toml"
     if path.is_file():
         return path.resolve()
-    root = repository_root() / "benchmarks" / "cases"
-    if (root / str(case) / "case.toml").is_file():
-        return root / str(case) / "case.toml"
-    names = ", ".join(sorted(item.parent.name for item in root.glob("*/case.toml")))
+    benchmarks = repository_root() / "benchmarks"
+    files = {
+        file.parent.name: file
+        for directory in ("cases", "matlab-v1.0.0")
+        for file in (benchmarks / directory).glob("*/case.toml")
+    }
+    if str(case) in files:
+        return files[str(case)]
+    names = ", ".join(sorted(files))
     raise PreparationError(f"No case {str(case)!r}: neither a file nor one of {names}")
 
 

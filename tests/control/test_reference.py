@@ -12,7 +12,7 @@ LAYOUTS = ("1x1", "4x1", "2x4")
 CASES = {
     "limit": ("2d-homogeneous-ll", 6),
     "work": ("2d-homogeneous-ssr", 0),
-    "potential": ("direct:2d-homogeneous-ssr", 4),
+    "potential": ("v1-2d-homo-ssr-direct", 4),
     "seepage": ("2d-sloan2013-seepage", 0),
     "coupled": ("2d-luzec-ssr", 8),
 }
@@ -50,14 +50,15 @@ def test_bits_of_the_engine(reference, layout, level) -> None:
 @pytest.mark.parametrize(
     ("case", "steps", "settings"),
     [
-        ("direct:2d-homogeneous-ssr", 0, {"continuation.minimum_step": 0.02}),
+        ("v1-2d-homo-ssr-direct", 0, {"continuation.minimum_step": 0.02}),
         ("2d-homogeneous-ssr", 0, {"continuation.work_step_controller": "predictor_error"}),
         ("2d-homogeneous-ssr", 0, {"continuation.work_step_controller": "work_efficiency"}),
         ("2d-franz-dam-ssr", 7, {"continuation.work_step_controller": "predictor_error"}),
         ("2d-franz-dam-ssr", 7, {"continuation.work_step_controller": "work_efficiency"}),
         ("3d-homogeneous-ssr-p2", 3, {}),
+        ("v1-2d-homo-ssr-surface-load-indirect", 6, {}),
     ],
-    ids=["rejected", "error", "efficiency", "dam-error", "dam-efficiency", "3d"],
+    ids=["rejected", "error", "efficiency", "dam-error", "dam-efficiency", "3d", "surface"],
 )
 def test_other_continuations(tmp_path, case, steps, settings) -> None:
     """Settings that no benchmark case selects, and one case in three dimensions."""

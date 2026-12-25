@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import dataclasses
 import json
 import re
 import subprocess
@@ -14,11 +13,11 @@ import pytest
 
 from petsc_ssr.control import ControlUnavailableError
 from petsc_ssr.control.launch import script_command
+from petsc_ssr.control.prepare import find_case
 from petsc_ssr.engine import find_engine, prepare_run, translate_case
 from petsc_ssr.engine.launch import EngineNotFoundError, EngineRun
 
 ROOT = Path(__file__).resolve().parents[2]
-CASES = ROOT / "benchmarks" / "cases"
 PROGRAMS = Path(__file__).resolve().parent / "programs"
 QUALIFICATION = {"validation.qualification_mode": True}
 #: Histories with times in a column.
@@ -35,35 +34,13 @@ def require_control() -> None:
 
 def prepare(case: str, directory: Path, *, layout: str = "1x1", steps: int = 0,
             settings: Mapping[str, Any] | None = None) -> EngineRun:
-    """Prepare a benchmark case in qualification mode; ``direct:`` selects the direct method."""
-    direct, _, name = case.rpartition(":")
+    """Prepare a benchmark case in qualification mode."""
     chosen = {**QUALIFICATION, **(settings or {})}
     if steps:
         chosen["continuation.maximum_accepted_states"] = steps
-    document = translate_case(CASES / name / "case.toml", settings=chosen)
-    if direct:
-        document = _direct(document)
+    document = translate_case(find_case(case), settings=chosen)
     return prepare_run(document, engine=find_engine(), layout=layout, directory=directory,
                        binding="none", progress=False)
-
-
-def _direct(document: Any) -> Any:
-    """The same problem with direct strength reduction, as in the tests of the engine."""
-    from slope_protocol import content_id
-    from slope_stability.authoring import load_document
-
-    profile = "continuation.direct-limit-load-residual-equilibrated"
-    content = document.case.model_dump(mode="json", exclude_none=True)
-    content.pop("id")
-    content["analysis"] = {"selector": "ssr.direct_potential"}
-    content["profiles"]["continuation"] = profile
-    content["id"] = content_id(content)
-    catalog = ROOT / "extern" / "slope_stability_petsc" / "cases" / "catalog" / "profiles"
-    profiles = [item for item in document.profiles if item.family != "continuation"]
-    return dataclasses.replace(
-        document, case=load_document(json.dumps(content)), catalog_case=None,
-        profiles=(*profiles, load_document(catalog / f"{profile}.json")),
-    )
 
 
 def execute(run: EngineRun) -> Path:
