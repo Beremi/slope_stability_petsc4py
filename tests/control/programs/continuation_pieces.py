@@ -78,5 +78,22 @@ with control.open_prepared(root / "unequal") as session:
         control.solve_case(session, step_control=Unequal())
     except DifferentValuesError as error:
         report["unequal"] = str(error)
+
+
+def stop(path, attempt):
+    if len(path.points) == 3 and rank == 1:
+        path.session.request_stop()
+
+
+for name, pieces in (("cancelled", {"monitor": stop}), ("cancelled-newton", {"monitor": stop, "newton": control.Newton()})):
+    with control.open_prepared(root / name, output=root / f"{name}-artifacts") as session:
+        run = control.solve_case(session, **pieces)
+        report[name] = [run.reason.name, run.success, run.published, len(run.points)]
+with control.open_prepared(root / "cancelled-early") as session:
+    session.request_stop()
+    try:
+        control.solve_case(session)
+    except control.SessionError as error:
+        report["cancelled-early"] = error.status
 if rank == 0:
     print(json.dumps(report))

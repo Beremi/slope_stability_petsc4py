@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import inspect
 import json
+import sys
 from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -112,9 +113,12 @@ class Session(_native.Session):  # type: ignore[misc, name-defined]
 
     def finish(self, reason: int, success: bool, next_step: float = float("nan"),
                text: str | None = None) -> Record:
-        """End the run, publish it and write this repository's artifacts to ``output``."""
+        """End the run, publish it and write this repository's artifacts to ``output``.
+
+        A cancelled run is published by the engine, but not converted.
+        """
         self.summary = super().finish(int(reason), success, next_step, text)
-        if self.summary.published and self.output is not None and self.directory is not None:
+        if success and self.summary.published and self.output is not None and self.directory is not None:
             self.agreement.call("the conversion of the result", self._convert)
         return self.summary
 
@@ -157,6 +161,7 @@ def open_case(
         return prepare.call(
             "open", case=str(prepare.find_case(case)), output=str(Path(output).resolve()),
             layout=layout, binding="core" if bound else "none", settings=dict(settings or {}),
+            command=[sys.executable, *sys.argv],
             engine_prefix=None if engine_prefix is None else str(engine_prefix),
         )
 
@@ -166,6 +171,11 @@ def open_case(
     finally:
         gate.free()
     return _open(paths, Path(output).resolve(), petsc_options)
+
+
+def is_root() -> bool:
+    """Whether this is rank 0, for output."""
+    return MPI.COMM_WORLD.rank == 0
 
 
 def open_prepared(directory: str | Path, *, output: str | Path | None = None,
@@ -206,4 +216,4 @@ def _describe(piece: Any) -> dict[str, str]:
     return {**text, "source_sha256": hashlib.sha256(source.encode()).hexdigest()}
 
 
-__all__ = ["PETSc", "Session", "SessionError", "open_case", "open_prepared"]
+__all__ = ["PETSc", "Session", "SessionError", "is_root", "open_case", "open_prepared"]

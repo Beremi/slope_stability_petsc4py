@@ -463,12 +463,17 @@ class Continuation:
         except _Cancelled:
             end = Finish(End.CANCELLED, False)
         path = self.path
-        summary = session.finish(end.reason, end.success, path.step, end.text)
+        try:
+            published = session.finish(end.reason, end.success, path.step, end.text).published
+        except SessionError as error:
+            if end.reason != End.CANCELLED or error.code != "SESSION_RUN_EMPTY":
+                raise
+            published = False  # stopped before the first state
         for vector in (self._guess, self._solution, path.previous):
             vector.destroy()
         return Run(
             factor=path.factor, work=path.work, reason=End(end.reason), success=end.success,
-            text=end.text, points=tuple(path.points), published=summary.published, state=path.current,
+            text=end.text, points=tuple(path.points), published=published, state=path.current,
         )
 
     def _loop(self) -> Finish:

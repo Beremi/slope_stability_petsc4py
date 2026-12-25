@@ -21,11 +21,12 @@ def _result(run) -> dict:
 
 
 def test_continuation_pieces(tmp_path) -> None:
-    names = ("predictor", "step_control", "stopping", "newton", "monitor", "unequal")
-    runs = {name: prepare(CASE, tmp_path / name, layout="2x1", steps=5) for name in names}
+    names = ("predictor", "step_control", "stopping", "newton", "monitor")
+    others = ("unequal", "cancelled", "cancelled-newton", "cancelled-early")
+    runs = {name: prepare(CASE, tmp_path / name, layout="2x1", steps=5) for name in names + others}
     output = launch("continuation_pieces.py", tmp_path, layout="2x1").stdout
     report = json.loads(output.splitlines()[-1])
-    for name in names[:-1]:
+    for name in names:
         pieces = _result(runs[name])["extensions"]["session"]["pieces"]
         assert list(pieces["replaced"]) == [name]
         assert len(pieces["replaced"][name]["source_sha256"]) == 64
@@ -40,6 +41,11 @@ def test_continuation_pieces(tmp_path) -> None:
     assert report["step_control"]["last_step"] == pytest.approx(7.0)
     assert "the step control returned different numbers" in report["unequal"]
     assert not runs["unequal"].result_directory.exists()
+    for name in ("cancelled", "cancelled-newton"):
+        assert report[name] == ["CANCELLED", False, True, 3]
+        assert _result(runs[name])["terminal_status"]["status"] == "cancelled"
+        assert not (tmp_path / f"{name}-artifacts").exists()  # a partial result is not converted
+    assert report["cancelled-early"] == 16  # Status.CANCELLED
 
 
 @pytest.mark.parametrize("kind", ["piece", "newton", "script", "collective"])

@@ -65,7 +65,7 @@ def call(action: str, **arguments: Any) -> dict[str, Any]:
 
 
 def _open(case: str, output: str, layout: str, binding: str, settings: dict[str, Any],
-          engine_prefix: str | None) -> dict[str, Any]:
+          command: list[str], engine_prefix: str | None) -> dict[str, Any]:
     from ..engine import find_engine, prepare_run, translate_case
     from ..runners.run_case_with_engine import _clear, describe_differences
 
@@ -74,7 +74,11 @@ def _open(case: str, output: str, layout: str, binding: str, settings: dict[str,
         translate_case(case, settings=settings), engine=engine, layout=layout,
         directory=_clear(Path(output)), binding=binding, progress=False,
     )
-    record = json.loads((run.directory / "input" / "run.json").read_text(encoding="utf-8"))
+    path = run.directory / "input" / "run.json"
+    record = json.loads(path.read_text(encoding="utf-8"))
+    # The process of each rank, instead of the engine's executable.
+    record["command"] = command
+    path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     problem = json.loads((run.directory / record["package"] / "problem.json").read_text(encoding="utf-8"))
     for line in describe_differences(run.differences):
         line = line.replace("--show-not-carried lists them", "engine/input/differences.json lists them")

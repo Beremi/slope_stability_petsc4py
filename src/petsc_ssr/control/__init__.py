@@ -30,7 +30,7 @@ _EXPORTS = {
         "Deflation", "EngineKSP", "EngineLinear", "FGMRES", "LinearSolver", "LinearSystem",
         "NoDeflation", "PetscKSP", "Preconditioner",
     ),
-    "session": ("Session", "open_case", "open_prepared"),
+    "session": ("Session", "is_root", "open_case", "open_prepared"),
     "agreement": ("DifferentValuesError", "PeerError"),
     "environment": ("ControlUnavailableError",),
     "prepare": ("PreparationError",),

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-import subprocess
+import signal
 import sys
 import warnings
 from collections.abc import Sequence
@@ -14,11 +14,15 @@ from slope_stability.launch import (
     LaunchLayout,
     launch_environment,
     mpiexec_command,
+    run_bounded_process,
 )
 
+from ..backends import exit_on_termination
 from ..engine.launch import EngineSourceWarning, find_engine, refuse_nested_mpi
 from ..engine.policies import EngineBackendError
 from .environment import BOUND_VARIABLE, ControlUnavailableError, python_directory
+
+_LONGEST_SECONDS = 30 * 24 * 3600.0
 
 
 def script_command(
@@ -74,10 +78,12 @@ def run_script(script: str | Path, arguments: Sequence[str] = (), **options: str
     except (EngineBackendError, ValueError) as error:
         print(f"petsc-ssr: error: {error}", file=sys.stderr)
         return 2
-    process = subprocess.Popen(command, env=environment)
-    while True:
-        try:
-            return process.wait()
-        except KeyboardInterrupt:
-            # The terminal sent the signal to the ranks too; they stop and publish.
-            continue
+    try:
+        # A stop goes to the ranks, not to mpiexec, which would kill them at once.
+        with exit_on_termination():
+            return run_bounded_process(
+                command, environment=environment, timeout_seconds=_LONGEST_SECONDS,
+                termination_grace_seconds=60.0, capture_output=False,
+            ).exit_code
+    except KeyboardInterrupt:
+        return 128 + signal.SIGINT

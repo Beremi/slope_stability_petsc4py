@@ -14,6 +14,9 @@ Two solvers run the same case files:
 
 If you used this repository before the engine became the default, read
 [Changes for existing users](docs/engine-backend.md#changes-for-existing-users).
+A Python script can also drive the engine and replace single parts of the solution, such
+as the step control, the line search or the Krylov method; see
+[Python Control of the Engine](docs/python-control.md).
 [Engine parity](docs/engine-parity.md) gives the measured differences between
 the two solvers.
 
@@ -22,6 +25,7 @@ the two solvers.
 - `src/petsc_ssr/`: importable Python package, CLI, case schema, and helpers.
 - `src/petsc_ssr/runtime/`: lightweight run-environment and artifact readers.
 - `src/petsc_ssr/engine/`: adapter to the C engine: case translation, launch, results.
+- `src/petsc_ssr/control/`: Python loops around the C engine, with replaceable pieces.
 - `src/petsc_ssr/native/`: legacy backend: Cython extension and its C runtime.
 - `extern/slope_stability_petsc/`: the C engine, a git submodule.
 - `meshes/`: canonical mesh assets and mesh definition modules.

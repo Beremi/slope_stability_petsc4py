@@ -434,7 +434,7 @@ class _Conversion:
             (
                 "data/run_info.json",
                 {**details, "backend": manifest["backend"], "engine": manifest["engine"],
-                 "missing": missing},
+                 **self._driver(), "missing": missing},
             ),
         ):  # fmt: skip
             (target / name).write_text(
@@ -685,6 +685,11 @@ class _Conversion:
             "threads": int(self.record["layout"]["threads"]),
         }
 
+    def _driver(self) -> dict[str, Any]:
+        """What a Python script replaced in the engine; nothing for the executable."""
+        session = self.result.envelope["extensions"].get("session")
+        return {} if session is None else {"session": session}
+
     def _params(self) -> dict[str, Any]:
         return {
             "case_config": self.record["case_config"],
@@ -719,6 +724,7 @@ class _Conversion:
             },
             # Settings of the case file that the engine treats differently.
             "differences": str(directory / "input" / "differences.json"),
+            **self._driver(),
             "artifacts": {
                 "output_dir": str(self.output),
                 "engine_run_directory": str(directory),

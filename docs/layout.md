@@ -47,5 +47,6 @@ Public model documentation lives in:
 - `docs/hpc.md`
 - `docs/engine-backend.md`
 - `docs/engine-parity.md`
+- `docs/python-control.md`
 - `docs/profiling.md`
 - `docs/architecture.md`
