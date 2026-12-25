@@ -3,6 +3,10 @@
 Active benchmark cases live under `benchmarks/cases/<slug>/`. Use lower-kebab
 slugs for new cases, for example `3d-heterogeneous-ssr-p4`.
 
+The scripts of MATLAB slope_stability v1.0.0, with their own data, are the cases in
+[`benchmarks/matlab-v1.0.0/`](../benchmarks/matlab-v1.0.0/README.md). They have no
+notebooks and are not in the registry of `petsc-ssr benchmark list`.
+
 The case runner accepts a compact `case.toml` and writes case artifacts such as
 `data/summary.json`, `data/continuation_curve.csv`, `data/run_info.json`,
 `data/petsc_run.npz`, `data/native_problem_manifest.json`,

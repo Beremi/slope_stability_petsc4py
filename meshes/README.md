@@ -24,10 +24,13 @@ Each subdirectory in `meshes/` is a canonical problem asset.
 
 ## Canonical Mesh Rules
 
+- cells are linear, except in the meshes `structured_*.msh`; the next three rules describe linear meshes
 - 2D volume cells are linear `triangle`
 - 3D volume cells are linear `tetra`
 - support boundaries are linear `line` in 2D and linear `triangle` in 3D
 - higher-order solver meshes are generated on demand from the canonical linear mesh
+- `structured_*.msh` have quadratic cells (`triangle6`, `tetra10`), because the P2 meshes of MATLAB v1.0.0 are curved inside; their variants say `"geometry_order": 2`, and only the engine backend runs them
+- a definition may name a mesh of another asset (`"path": "../3d_homo_slope/structured_h1.0.msh"`) to use it with other materials or conditions
 
 ## Migration Notes
 

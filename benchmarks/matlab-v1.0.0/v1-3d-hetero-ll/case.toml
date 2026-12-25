@@ -1,0 +1,25 @@
+[case]
+id = "v1-3d-hetero-ll"
+title = "MATLAB v1.0.0: 3D heterogeneous slope, limit load"
+tags = ["validation"]
+
+[mesh]
+asset = "3d_hetero_slope"
+variant = "adaptive_family_b_l1"
+element = "P2"
+profile = "roller_base"
+
+[physics.mechanics]
+model = "mohr_coulomb_limit_load"
+davis = "B"
+
+[continuation]
+profile = "v1-limit-load"
+omega_max = 80000000.0
+d_omega_ini_scale = 0.5
+
+[newton]
+profile = "limit-load-regularized"
+
+[linear]
+profile = "pmg-deflated-baseline"

@@ -1,0 +1,25 @@
+[case]
+id = "v1-siopt-ssr-indirect"
+title = "MATLAB v1.0.0: SIOPT slope, indirect continuation"
+tags = ["validation"]
+
+[mesh]
+asset = "3d_siopt"
+variant = "reference_l0"
+element = "P2"
+profile = "glued_bottom"
+
+[physics.mechanics]
+model = "mohr_coulomb_ssr"
+davis = "B"
+
+[continuation]
+profile = "v1-indirect"
+omega_max = 36000000.0
+lambda_init = 0.9
+
+[newton]
+profile = "v1-indirect-it40-tight-rmin"
+
+[linear]
+profile = "pmg-deflated-baseline"

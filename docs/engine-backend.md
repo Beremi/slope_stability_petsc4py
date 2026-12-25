@@ -10,7 +10,7 @@ otherwise. The Cython extension `petsc_ssr.native._core` is called the *legacy
 backend* here; `--backend legacy` selects it. The default is the constant
 `DEFAULT_BACKEND` in `src/petsc_ssr/backends.py`.
 
-> **The pinned engine commit is provisional.** `cac4fba` belongs to an
+> **The pinned engine commit is provisional.** `90c82bf` belongs to an
 > unpublished history and cannot be fetched from GitHub. The pin must move to a
 > commit of the engine's public `main` before this branch is published. Nothing
 > in this repository may depend on that exact commit.
@@ -170,6 +170,8 @@ fails, is cancelled or does not converge leaves no artifacts.
   solution. The iteration counts in `summary.json` cover all starts;
   `newton_iterations_per_start` splits them. The convergence history is that of the
   last start.
+- **Curved meshes.** Fields of a P2 or P4 case on a mesh with quadratic cells have the
+  nodes of the curved cells. The P4 `.vtu` still draws straight cells.
 - **Provenance.** The same manifest records the backend, the engine's source
   revision, the catalog case, the layout, and the path of the differences file.
 
@@ -242,9 +244,9 @@ extension before. To keep that, add `--backend legacy`, or set `BACKEND=legacy` 
   profiles are accepted;
 - `[petsc].extra` and unknown entries of a PETSc options file;
 - `[mesh].element = "P3"` and `[geometry].quadrature_rule`;
-- direct SSR continuation, a changed `lambda_ell`, and `step_max` above 128;
-- mesh assets with curved boundaries, tractions, prescribed fluxes, or nonzero
-  prescribed displacements;
+- a changed `lambda_ell`, and `step_max` above 128;
+- mesh assets with a `boundary_geometry`, prescribed fluxes, nonzero prescribed
+  displacements, or tractions other than [`normal-pressure`](neumann-bcs.md);
 - suites with `refine_levels` or a launcher other than `mpiexec`.
 
 **Different numbers.** Limit-load factors and the results of the Franz dam, Luzec,
@@ -290,7 +292,16 @@ reviewed list for all benchmark cases; a test fails when the two disagree.
 - **CASE-015.** The case file `3d-homogeneous-seepage-ssr-concave` of this
   repository uses the mesh asset `3d_hetero_seepage_transition`; the engine's catalog
   defines CASE-015 on `3d_homo_slope`. The two results must not be compared until
-  this is settled.
+  this is settled. `benchmarks/matlab-v1.0.0/v1-3d-homo-seepage-ssr-indirect` has the
+  problem of the MATLAB script and of the engine's catalog.
+- **Relaxed states.** The indirect Newton iteration of the legacy backend, like the
+  MATLAB program, accepts a state at ten times the tolerance when it stalls. The engine
+  does so only if the Newton profile has `accept_relaxed = true`; otherwise it halves the
+  step. Such a run has the outcome `accepted_relaxed`. The legacy backend ignores the
+  setting.
+- **Davis approach.** The legacy backend has approach B only. It refuses mechanics cases
+  with `davis = "A"` or `"C"`, and meshes with curved cells; before, it solved the
+  first ones with B.
 - **Missing features.** A case that needs something the C engine does not have
   stops with an error that names the setting and the legacy backend. Examples are
   `[geometry].quadrature_rule`, the solver profiles `direct-debug` and

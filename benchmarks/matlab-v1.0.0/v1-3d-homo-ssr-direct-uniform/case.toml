@@ -1,0 +1,24 @@
+[case]
+id = "v1-3d-homo-ssr-direct-uniform"
+title = "MATLAB v1.0.0: 3D homogeneous slope, direct continuation, uniform mesh"
+tags = ["validation"]
+
+[mesh]
+asset = "3d_homo_slope"
+variant = "uniform_family_a"
+element = "P2"
+profile = "legacy_rollers"
+
+[physics.mechanics]
+model = "mohr_coulomb_ssr"
+davis = "B"
+
+[continuation]
+profile = "v1-direct"
+lambda_init = 0.9
+
+[newton]
+profile = "limit-load-regularized-it100"
+
+[linear]
+profile = "pmg-deflated-matlab-dfgmres"

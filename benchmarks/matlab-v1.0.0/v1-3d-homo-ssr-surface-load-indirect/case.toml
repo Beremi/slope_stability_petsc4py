@@ -1,0 +1,25 @@
+[case]
+id = "v1-3d-homo-ssr-surface-load-indirect"
+title = "MATLAB v1.0.0: 3D homogeneous slope with a surface load, indirect continuation"
+tags = ["validation"]
+
+[mesh]
+asset = "3d_homo_slope"
+variant = "structured_h1.0"
+element = "P2"
+profile = "surface_load"
+
+[physics.mechanics]
+model = "mohr_coulomb_ssr"
+davis = "B"
+
+[continuation]
+profile = "v1-indirect"
+omega_max = 3000.0
+lambda_init = 0.7
+
+[newton]
+profile = "v1-indirect-it100"
+
+[linear]
+profile = "pmg-deflated-matlab-dfgmres"

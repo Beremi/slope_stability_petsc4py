@@ -1,0 +1,26 @@
+[case]
+id = "v1-2d-homo-ssr-surface-load-indirect"
+title = "MATLAB v1.0.0: 2D homogeneous slope with a surface load"
+tags = ["validation"]
+
+[mesh]
+asset = "2d_homo_slope"
+variant = "structured_h0.5"
+element = "P2"
+profile = "surface_load"
+
+[physics.mechanics]
+model = "mohr_coulomb_ssr"
+davis = "B"
+
+[continuation]
+profile = "v1-indirect"
+omega_max = 70000000.0
+lambda_init = 0.01
+d_lambda_min = 1e-05
+
+[newton]
+profile = "v1-indirect-it50"
+
+[linear]
+profile = "pmg-deflated-baseline"

@@ -1,0 +1,18 @@
+[case]
+id = "v1-2d-sloan2013-ssr-seepage"
+title = "MATLAB v1.0.0: 2D Sloan 2013, flow part"
+tags = ["validation"]
+
+[mesh]
+asset = "2d_sloan2013_coupled"
+variant = "default"
+element = "P4"
+
+[physics.seepage]
+model = "darcy"
+
+[linear]
+profile = "pmg-deflated-baseline"
+
+[seepage]
+profile = "sloan2013-v1"

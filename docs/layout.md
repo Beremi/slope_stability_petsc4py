@@ -18,6 +18,7 @@ The standalone engine is organized as a small solver repository:
   report, and comparison facades for local and HPC sweeps.
 - `meshes`: mesh assets and asset definitions.
 - `benchmarks/cases`: runnable case TOML benchmarks.
+- `benchmarks/matlab-v1.0.0`: one case per run of the MATLAB v1.0.0 scripts, for the engine.
 - `benchmarks/suites`: local/HPC sweep definitions.
 - `benchmarks/tools`: notebook and benchmark helper scripts.
 - `benchmarks/reports`: curated historical reports.

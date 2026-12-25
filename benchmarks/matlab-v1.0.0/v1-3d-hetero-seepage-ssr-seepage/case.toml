@@ -1,0 +1,18 @@
+[case]
+id = "v1-3d-hetero-seepage-ssr-seepage"
+title = "MATLAB v1.0.0: 3D heterogeneous slope with water, flow part"
+tags = ["validation"]
+
+[mesh]
+asset = "3d_hetero_seepage"
+variant = "concave_family_a"
+element = "P2"
+
+[physics.seepage]
+model = "darcy"
+
+[linear]
+profile = "pmg-deflated-baseline"
+
+[seepage]
+profile = "darcy-tight"

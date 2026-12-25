@@ -1,6 +1,7 @@
 # Case Schema
 
 `benchmarks/cases/<slug>/case.toml` is the public mathematical case surface.
+The cases in `benchmarks/matlab-v1.0.0/` have the same schema.
 It must stay short enough that a benchmark review can see the physical problem,
 asset, element order, and selected profiles without reading launcher policy.
 
@@ -39,7 +40,8 @@ committed case fields.
 Continuation selectors such as `method`, `predictor`, and
 `omega_step_controller` also belong in continuation profiles, not cases.
 Newton iteration, tolerance, stopping, damping, algorithm, and line-search
-policy belong in Newton profiles, not cases.
+policy belong in Newton profiles, not cases. So does `accept_relaxed`, which lets the
+engine accept a stalled Newton iteration at ten times the tolerance, as MATLAB does.
 
 Tags must not duplicate structured state already represented by sections, such
 as dimension, element order, analysis type, or solver family. Use tags for

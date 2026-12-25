@@ -415,6 +415,10 @@ have no limit.
 
 ## Cases not compared
 
+CASE-015 is correct in the new case
+[`v1-3d-homo-seepage-ssr-indirect`](../benchmarks/matlab-v1.0.0/README.md) only. The case
+file named here is unchanged, because the published results refer to it.
+
 <!-- table: exclusions -->
 | Case | Not compared with | Reason |
 | --- | --- | --- |

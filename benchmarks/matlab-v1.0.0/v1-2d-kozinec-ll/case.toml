@@ -1,0 +1,24 @@
+[case]
+id = "v1-2d-kozinec-ll"
+title = "MATLAB v1.0.0: 2D Kozinec, limit load"
+tags = ["validation"]
+
+[mesh]
+asset = "2d_kozinec_v1"
+variant = "default"
+element = "P2"
+
+[physics.mechanics]
+model = "mohr_coulomb_limit_load"
+davis = "B"
+
+[continuation]
+profile = "v1-limit-load"
+omega_max = 200000.0
+d_omega_ini_scale = 0.03333333333333333
+
+[newton]
+profile = "limit-load-regularized"
+
+[linear]
+profile = "pmg-deflated-baseline"

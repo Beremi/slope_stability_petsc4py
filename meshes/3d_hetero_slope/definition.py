@@ -11,6 +11,13 @@ GLUED_BOTTOM_DIRICHLET = [
     {"target": "z_lock", "components": ["z"]},
 ]
 
+# The default supports of MATLAB v1.0.0.  Unlike `legacy_c_rollers` they exist on every mesh.
+ROLLER_BASE_DIRICHLET = [
+    {"target": "x_lock", "components": ["x"]},
+    {"target": "base", "components": ["y"]},
+    {"target": "z_lock", "components": ["z"]},
+]
+
 LEGACY_C_ROLLER_DIRICHLET = [
     {"target": "base", "components": ["y"]},
     {"target": "x_min", "components": ["x"]},
@@ -57,6 +64,7 @@ ASSET = build_problem_asset_3d(
         "profiles": {
             "default": {"dirichlet": GLUED_BOTTOM_DIRICHLET},
             "glued_bottom": {"dirichlet": GLUED_BOTTOM_DIRICHLET},
+            "roller_base": {"dirichlet": ROLLER_BASE_DIRICHLET},
             "legacy_c_rollers": {"dirichlet": LEGACY_C_ROLLER_DIRICHLET},
         },
     },
