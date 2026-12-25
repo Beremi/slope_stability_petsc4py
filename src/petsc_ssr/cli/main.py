@@ -175,9 +175,27 @@ def main(argv: list[str] | None = None) -> int:
     compare.add_argument("target_root", type=Path)
     compare.add_argument("--output", type=Path, default=None)
 
+    control = sub.add_parser(
+        "control",
+        help="Run a Python script that drives the engine, on MPI ranks; see docs/python-control.md.",
+    )
+    control.add_argument("--layout", default="1x1", metavar="RxT", help="MPI ranks x OpenMP threads (default: 1x1).")
+    control.add_argument("--binding", choices=("core", "none"), default="core")
+    control.add_argument("--mpiexec", default="mpiexec")
+    control.add_argument("--engine-prefix", type=Path, default=None, help="Installed engine to use instead of the one from `make engine-python`.")
+    control.add_argument("script", type=Path)
+    control.add_argument("arguments", nargs=argparse.REMAINDER, help="Arguments of the script.")
+
     args = parser.parse_args(argv)
     if args.command == "run":
         return _run_case(args)
+    if args.command == "control":
+        from petsc_ssr.control.launch import run_script
+
+        return run_script(
+            args.script, args.arguments, layout=args.layout, binding=args.binding,
+            mpiexec=args.mpiexec, engine_prefix=args.engine_prefix,
+        )
     if args.command == "case":
         if args.case_command == "validate":
             if args.all_cases:

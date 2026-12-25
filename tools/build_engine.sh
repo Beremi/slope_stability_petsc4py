@@ -53,6 +53,8 @@ echo "preset:        $PRESET, $JOBS jobs"
 # are run in the engine repository. ENGINE_TESTS=ON builds them.
 cd "$SOURCE"
 options=(-DBUILD_TESTING="${ENGINE_TESTS:-OFF}")
+# tools/build_engine_python.sh asks for the library; a later plain build keeps it.
+[[ "${ENGINE_SESSION:-}" != ON ]] || options+=(-DSLOPE_BUILD_SESSION=ON)
 # Without tests the engine does not use the preset's Python; do not warn.
 [[ "${ENGINE_TESTS:-OFF}" == ON ]] || options+=(--no-warn-unused-cli)
 cmake --preset "$PRESET" "${options[@]}"
