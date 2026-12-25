@@ -17,8 +17,9 @@
 It compares ``engine`` (or ``engine-catalog``, if there is no ``engine`` run) with
 ``legacy``, ``engine-main`` (or one of the others) with ``main``, and
 ``engine-catalog`` with the engine results of November 2026 below ``--stored`` and
-with ``engine-ranks``.  Differences go to ``record.json``.  Limits and causes are
-written there by hand; a new row has neither and fails the tests until someone has
+with ``engine-ranks``.  The ends of the limit loads in ``engine-catalog`` and
+``engine-ranks`` go to the section ``limit_loads``.  Differences go to ``record.json``;
+rows of cases without a run stay.  Limits and causes are written there by hand; a new row has neither and fails the tests until someone has
 explained it.
 
 ``table`` renders the record into ``docs/engine-parity.md``.
@@ -273,6 +274,19 @@ def _compare_paths(result: Path, stored: Path, ours: Curve, reference: Curve) ->
     return found
 
 
+def limit_load_end(run: Path) -> dict[str, Any]:
+    """Return where a limit load ended, and why."""
+    engine = run / "engine"
+    curve, result = engine_curve(engine / "result" / "result.h5"), _json(engine / "result" / "result.json")
+    launched = _json(engine / "input" / "run.json")
+    return {
+        "factor": float(curve.factor[-1]), "work": float(curve.work[-1]), "states": int(curve.work.size),
+        "stop_reason": result["terminal_status"]["stop_reason"],
+        "layout": f"{launched['layout']['ranks']}x{launched['layout']['threads']}",
+        "revision": launched["engine"]["source"]["revision"],
+    }  # fmt: skip
+
+
 def compare_rank_counts(run: Path, others: list[Path]) -> dict[str, dict[str, Any]]:
     """Return for each quantity the largest difference between ``run`` and the others."""
     result = Path("engine") / "result" / "result.h5"
@@ -303,10 +317,12 @@ def measure(runs: Path, stored: Path | None, record: dict[str, Any]) -> None:
     old = {(row["comparison"], row["case"], row["quantity"]): row for row in record["rows"]}
     excluded = {(item["comparison"], item["case"]) for item in record["exclusions"]}
     rows: dict[tuple[str, str, str], dict[str, Any]] = {}
+    measured: set[tuple[str, str]] = set()
 
     def put(comparison: str, directory: Path, values: dict[str, dict[str, Any]], layouts: str | None = None) -> None:
         manifest = _json(directory / "data" / "resolved_run_manifest.json")
         layout = _json(directory / "engine" / "input" / "run.json")["layout"]
+        measured.add((comparison, directory.name))
         for quantity, value in values.items():
             key = (comparison, directory.name, quantity)
             kept = old.get(key, {})
@@ -348,10 +364,15 @@ def measure(runs: Path, stored: Path | None, record: dict[str, Any]) -> None:
             if STATES_FACTOR in values and not smoke:
                 curves["stored"] = _curve(engine_curve(reference))
         others = [path for path in sorted((runs / "engine-ranks").glob(f"*/{case}")) if _finished(path)]
-        if run is not None and others:
+        if case in record["limit_loads"] and _finished(runs / "engine-catalog" / case):
+            item = record["limit_loads"][case]
+            item |= limit_load_end(runs / "engine-catalog" / case)
+            item["other_layouts"] = [limit_load_end(path) for path in others]
+        elif run is not None and others:
             put("ranks", run, compare_rank_counts(run, others), ", ".join(path.parent.name for path in others))
         if curves:
             record["curves"][case] = curves
+    rows |= {key: row for key, row in old.items() if key[:2] not in measured | excluded}
     order = {"legacy": 0, "main": 1, "stored": 2, "ranks": 3}
     cases = list(CATALOG_CASES)
     record["rows"] = [rows[key] for key in sorted(rows, key=lambda key: (order[key[0]], cases.index(key[1]), key[2]))]
@@ -391,6 +412,25 @@ def render(record: dict[str, Any], comparison: str) -> str:
     return "\n".join(lines)
 
 
+def render_limit_loads(record: dict[str, Any]) -> str:
+    lines = [
+        "| Case | Factor before | Factor now | Work | States | Layout | Ends by | The factor now is |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    ends = {"scaled_slope_reached": "relative slope", "work_horizon_reached": "largest work"}
+    meanings = {
+        "scaled_slope_reached": "a limit factor",
+        "work_horizon_reached": "the factor at this work, **not** a limit factor",
+    }
+    for case, item in record["limit_loads"].items():
+        reason = item["stop_reason"]
+        lines.append(
+            f"| `{case}` ({CATALOG_CASES[case]}) | {item['before']['factor']:.4f} | {item['factor']:.4f} "
+            f"| {item['work']:.4g} | {item['states']} | {item['layout']} | {ends[reason]} | {meanings[reason]} |"
+        )
+    return "\n".join(lines)
+
+
 def render_exclusions(record: dict[str, Any]) -> str:
     lines = ["| Case | Not compared with | Reason |", "| --- | --- | --- |"]
     names = {"legacy": "legacy backend", "main": "`main`", "stored": "stored engine run"}
@@ -408,6 +448,7 @@ def with_tables(text: str, record: dict[str, Any]) -> str:
         "main": render(record, "main"),
         "stored": render(record, "stored"),
         "ranks": render(record, "ranks"),
+        "limit-loads": render_limit_loads(record),
         "exclusions": render_exclusions(record),
     }
     for name, table in tables.items():

@@ -8,8 +8,10 @@ This page compares results of the C engine with three references:
 | [Results of `main`](#engine-and-main) | results committed on the branch `main` (`9409b62`), for cases the legacy backend cannot serve |
 | [Stored engine results](#engine-and-its-stored-results) | results of the engine of November 2026 (`5acb382`, layout 4x8), for the same documents |
 
-The engine is `cac4fba`, a provisional commit. The pin has moved to `90c82bf`
-since; its executable differs in times and identities only. All numbers are in
+The engine of the tables is `cac4fba`. The pin has moved to `99a7371` since. The five
+limit loads have other settings there and were measured again with it; see
+[Limit-load factors](#limit-load-factors). All other cases resolve to the same runs
+as before the move, so they were not solved again. All numbers are in
 [tests/parity/record.json](../tests/parity/record.json); the tables are generated
 from it. Cases missing in a table are listed with the reason under
 [Cases not compared](#cases-not-compared).
@@ -19,17 +21,18 @@ from it. Cases missing in a table are listed with the reason under
 - Where both solve the same problem, the engine and the legacy backend agree
   to 5e-6 in the factor in 2D and to 2e-3…6e-3 in 3D. The 3D difference comes from the
   quadrature of P2 elements; with equal quadrature it falls below 2e-5.
-- Against `main` the factor differs by up to 4.4e-2 (CASE-020), again from the
+- Against `main` the factor differs by up to 4.3e-2 (CASE-020), again from the
   quadrature. CASE-001 is [open](#open-differences).
-- The engine repeats its stored results within 1e-8, except in CASE-001, CASE-021 and
-  the five limit-load cases. The limit load now starts from another state. In three of
-  the five cases the last factors then differ by up to 7e-3, because the tolerance of
-  these cases does not fix the factor near the limit load; see
-  [Start of the limit load](#start-of-the-limit-load).
+- The engine repeats its stored results within 1e-8, except in CASE-001 and CASE-021.
+- The five limit loads have new reference factors, with tighter tolerances and another
+  end of the path. Only CASE-002 and CASE-004 give a limit factor. CASE-008, CASE-014 and
+  CASE-020 give the factor at a prescribed work; see
+  [Limit-load factors](#limit-load-factors).
 - Two runs with the same layout are now identical in every bit. The repetition within
   1e-8 holds for an equal number of MPI ranks. With another number the factor
-  changes by up to 6e-4, because the linear systems are solved to a tolerance of 1e-2;
-  see [Engine with other rank counts](#engine-with-other-rank-counts).
+  changes more, up to 6e-4 in a limit load with the old settings, because the linear
+  systems are solved to a tolerance of 1e-2; see
+  [Engine with other rank counts](#engine-with-other-rank-counts).
 - The comparison found four errors of the **legacy** backend: limit-load cases are
   solved as strength reduction, conductivities are ignored, one seepage case does not
   converge, and CASE-010 has additional supports.
@@ -93,9 +96,8 @@ the case files of this repository hold it. Only 3D cases with equal supports are
 |  |  |  | factor, along the curve | 1.1e-3 | open | not known |
 |  |  |  | factor, last state | 1.1e-3 | open | not known |
 |  |  |  | pore pressure | 1.9e-8 | 5e-8 | [seepage-tolerance](#seepage-tolerance) |
-| `2d-homogeneous-ll` (CASE-002) | P2 | 4x2 | factor, along the curve | 8.5e-4 | 2e-3 | [interpolation-between-states](#interpolation-between-states), [newton-tolerance](#newton-tolerance) |
-|  |  |  | factor, last state | 1.5e-5 | 5e-5 | [newton-tolerance](#newton-tolerance) |
-|  |  |  | largest displacement, last state | 1.8e-4 | 5e-4 | [newton-tolerance](#newton-tolerance) |
+| `2d-homogeneous-ll` (CASE-002) | P2 | 4x2 | factor, along the curve | 2.5e-3 | 5e-3 | [interpolation-between-states](#interpolation-between-states), [newton-tolerance](#newton-tolerance) |
+|  |  |  | factor, last state | 3.5e-4 | 1e-3 | [newton-tolerance](#newton-tolerance) |
 | `2d-homogeneous-ssr` (CASE-003) | P2 | 4x2 | factor, along the curve | 2.4e-5 | 5e-5 | [newton-tolerance](#newton-tolerance) |
 |  |  |  | factor, last state | 1.4e-6 | 5e-6 | [newton-tolerance](#newton-tolerance) |
 | `2d-luzec-ssr` (CASE-006) | P2 | 4x2 | Darcy velocity, saturated cells | 2.6e-9 | 5e-9 | [seepage-tolerance](#seepage-tolerance) |
@@ -112,9 +114,9 @@ the case files of this repository hold it. Only 3D cases with equal supports are
 | `3d-homogeneous-ssr-p2-legacy-rollers` (CASE-018) | P2 | 4x2 | factor, along the curve | 2.5e-3 | 5e-3 | [p2-quadrature-in-3d](#p2-quadrature-in-3d), [newton-tolerance](#newton-tolerance) |
 |  |  |  | factor, last state | 2.5e-3 | 5e-3 | [p2-quadrature-in-3d](#p2-quadrature-in-3d), [newton-tolerance](#newton-tolerance) |
 |  |  |  | largest displacement, last state | 5.1e-3 | 1e-2 | [p2-quadrature-in-3d](#p2-quadrature-in-3d), [newton-tolerance](#newton-tolerance) |
-| `3d-siopt-ll` (CASE-020) | P2 | 4x2 | factor, along the curve | 4.3e-2 | 1e-1 | [p2-quadrature-in-3d](#p2-quadrature-in-3d), [newton-tolerance](#newton-tolerance) |
-|  |  |  | factor, last state | 4.5e-2 | 1e-1 | [p2-quadrature-in-3d](#p2-quadrature-in-3d), [newton-tolerance](#newton-tolerance) |
-|  |  |  | largest displacement, last state | 1.1e-2 | 2e-2 | [p2-quadrature-in-3d](#p2-quadrature-in-3d), [newton-tolerance](#newton-tolerance) |
+| `3d-siopt-ll` (CASE-020) | P2 | 4x2 | factor, along the curve | 4.1e-2 | 1e-1 | [p2-quadrature-in-3d](#p2-quadrature-in-3d), [newton-tolerance](#newton-tolerance) |
+|  |  |  | factor, last state | 4.3e-2 | 1e-1 | [p2-quadrature-in-3d](#p2-quadrature-in-3d), [newton-tolerance](#newton-tolerance) |
+|  |  |  | largest displacement, last state | 1.3e-2 | 2e-2 | [p2-quadrature-in-3d](#p2-quadrature-in-3d), [newton-tolerance](#newton-tolerance) |
 | `3d-siopt-ssr` (CASE-021) | P2 | 4x2 | factor, along the curve | 5.7e-3 | 1e-2 | [p2-quadrature-in-3d](#p2-quadrature-in-3d), [newton-tolerance](#newton-tolerance) |
 |  |  |  | factor, last state | 5.7e-3 | 1e-2 | [p2-quadrature-in-3d](#p2-quadrature-in-3d), [newton-tolerance](#newton-tolerance) |
 |  |  |  | largest displacement, last state | 1.9e-4 | 5e-4 | [p2-quadrature-in-3d](#p2-quadrature-in-3d), [newton-tolerance](#newton-tolerance) |
@@ -129,15 +131,9 @@ the case files of this repository hold it. Only 3D cases with equal supports are
 |  |  |  | factor, every state | 2.1e-5 | 5e-5 | [repeated-runs](#repeated-runs) |
 |  |  |  | pore pressure | 5.3e-7 | 1e-6 | [seepage-tolerance](#seepage-tolerance) |
 |  |  |  | work, every state | 5.2e-9 | 1e-8 | [rounding](#rounding) |
-| `2d-homogeneous-ll` (CASE-002) | P2 | 4x2 | displacement, every state | 2.1e-5 | 5e-5 | [start-of-the-limit-load](#start-of-the-limit-load) |
-|  |  |  | factor, every state | 1.1e-6 | 2e-6 | [start-of-the-limit-load](#start-of-the-limit-load) |
-|  |  |  | work, every state | 2.4e-13 | 1e-8 | [rounding](#rounding) |
 | `2d-homogeneous-ssr` (CASE-003) | P2 | 4x2 | displacement, every state | 4.6e-10 | 1e-8 | [rounding](#rounding) |
 |  |  |  | factor, every state | 4.6e-11 | 1e-8 | [rounding](#rounding) |
 |  |  |  | work, every state | 8.7e-14 | 1e-8 | [rounding](#rounding) |
-| `2d-kozinec-ll` (CASE-004) | P2 | 4x2 | displacement, every state | 5.3e-3 | 1e-2 | [start-of-the-limit-load](#start-of-the-limit-load), [newton-tolerance](#newton-tolerance) |
-|  |  |  | factor, every state | 5.7e-5 | 1e-4 | [start-of-the-limit-load](#start-of-the-limit-load), [newton-tolerance](#newton-tolerance) |
-|  |  |  | work, every state | 2.1e-14 | 1e-8 | [rounding](#rounding) |
 | `2d-kozinec-ssr` (CASE-005) | P2 | 4x2 | displacement, every state | 1.9e-9 | 1e-8 | [rounding](#rounding) |
 |  |  |  | factor, every state | 2.2e-10 | 1e-8 | [rounding](#rounding) |
 |  |  |  | work, every state | 3.4e-15 | 1e-8 | [rounding](#rounding) |
@@ -146,7 +142,6 @@ the case files of this repository hold it. Only 3D cases with equal supports are
 |  |  |  | pore pressure | 1.4e-10 | 1e-8 | [rounding](#rounding) |
 |  |  |  | work, every state | 7e-11 | 1e-8 | [rounding](#rounding) |
 | `2d-sloan2013-seepage` (CASE-007) | P1 | 4x2 | pore pressure | 1.2e-13 | 1e-8 | [rounding](#rounding) |
-| `3d-heterogeneous-ll` (CASE-008) | P2 | 4x2 | factor, along the curve | 6.7e-3 | 1e-2 | [start-of-the-limit-load](#start-of-the-limit-load), [newton-tolerance](#newton-tolerance) |
 | `3d-heterogeneous-seepage` (CASE-009) | P2 | 4x2 | pore pressure | 4.9e-16 | 1e-8 | [rounding](#rounding) |
 | `3d-heterogeneous-ssr-p2` (CASE-011) | P2 | 4x2 | displacement, every state | 3.4e-9 | 1e-8 | [rounding](#rounding) |
 |  |  |  | factor, every state | 8.7e-11 | 1e-8 | [rounding](#rounding) |
@@ -154,9 +149,6 @@ the case files of this repository hold it. Only 3D cases with equal supports are
 | `3d-heterogeneous-ssr-p4` (CASE-012) | P4 | 4x2 | displacement, every state (smoke run) | 6e-11 | 1e-8 | [rounding](#rounding) |
 |  |  |  | factor, every state (smoke run) | 4.8e-13 | 1e-8 | [rounding](#rounding) |
 |  |  |  | work, every state (smoke run) | 1.1e-16 | 1e-8 | [rounding](#rounding) |
-| `3d-homogeneous-ll` (CASE-014) | P2 | 4x2 | displacement, every state | 8.4e-3 | 2e-2 | [start-of-the-limit-load](#start-of-the-limit-load), [newton-tolerance](#newton-tolerance) |
-|  |  |  | factor, every state | 1.4e-3 | 5e-3 | [start-of-the-limit-load](#start-of-the-limit-load), [newton-tolerance](#newton-tolerance) |
-|  |  |  | work, every state | 1.5e-14 | 1e-8 | [rounding](#rounding) |
 | `3d-homogeneous-ssr-default` (CASE-016) | P2 | 4x2 | displacement, every state | 5.5e-9 | 1e-8 | [rounding](#rounding) |
 |  |  |  | factor, every state | 1.7e-9 | 1e-8 | [rounding](#rounding) |
 |  |  |  | work, every state | 3.1e-13 | 1e-8 | [rounding](#rounding) |
@@ -166,9 +158,6 @@ the case files of this repository hold it. Only 3D cases with equal supports are
 | `3d-homogeneous-ssr-p2-legacy-rollers` (CASE-018) | P2 | 4x2 | displacement, every state | 5e-9 | 1e-8 | [rounding](#rounding) |
 |  |  |  | factor, every state | 1.1e-9 | 1e-8 | [rounding](#rounding) |
 |  |  |  | work, every state | 0 | 1e-8 | [rounding](#rounding) |
-| `3d-siopt-ll` (CASE-020) | P2 | 4x2 | displacement, last state | 7.3e-4 | 2e-3 | [start-of-the-limit-load](#start-of-the-limit-load), [newton-tolerance](#newton-tolerance) |
-|  |  |  | factor, along the curve | 1.2e-3 | 2e-3 | [start-of-the-limit-load](#start-of-the-limit-load), [newton-tolerance](#newton-tolerance) |
-|  |  |  | factor, last state | 8.7e-4 | 2e-3 | [start-of-the-limit-load](#start-of-the-limit-load), [newton-tolerance](#newton-tolerance) |
 | `3d-siopt-ssr` (CASE-021) | P2 | 4x2 | displacement, every state | 9.9e-6 | 2e-5 | [one-more-newton-iteration](#one-more-newton-iteration) |
 |  |  |  | factor, every state | 1.6e-6 | 5e-6 | [one-more-newton-iteration](#one-more-newton-iteration) |
 |  |  |  | work, every state | 1.4e-14 | 1e-8 | [rounding](#rounding) |
@@ -180,7 +169,8 @@ CASE-006 and CASE-017 are not affected by it.
 **Number of ranks.** The stored runs and the runs above both have 4 ranks. The
 number of threads (2 or 8) does not matter. The number of ranks does: the engine's
 multigrid and its partition change, and each Newton solve stops at another point below
-its tolerance. Largest differences to the run with 4x2, measured with `4e7f173`:
+its tolerance. Largest differences to the run with 4x2, measured with `4e7f173` (CASE-002
+with its settings before `0801253`):
 
 | Case | Layouts | Factor | Displacement |
 | --- | --- | --- | --- |
@@ -205,9 +195,6 @@ with the run at 4x2. The table has the largest difference over the listed layout
 |  |  |  | factor, every state | 2.6e-5 | 5e-5 | [linear-tolerance](#linear-tolerance) |
 |  |  |  | pore pressure | 2.7e-11 | 1e-8 | [rounding](#rounding) |
 |  |  |  | work, every state | 5.4e-10 | 1e-9 | [linear-tolerance](#linear-tolerance) |
-| `2d-homogeneous-ll` (CASE-002) | P2 | 2x4, 8x1 | displacement, every state | 1.7e-2 | 5e-2 | [linear-tolerance](#linear-tolerance) |
-|  |  |  | factor, every state | 5.8e-4 | 1e-3 | [linear-tolerance](#linear-tolerance) |
-|  |  |  | work, every state | 6.4e-4 | 1e-3 | [linear-tolerance](#linear-tolerance) |
 | `2d-homogeneous-ssr` (CASE-003) | P2 | 1x4, 2x4, 8x1 | displacement, every state | 5.5e-10 | 1e-8 | [rounding](#rounding) |
 |  |  |  | factor, every state | 6.8e-11 | 1e-8 | [rounding](#rounding) |
 |  |  |  | work, every state | 8.7e-14 | 1e-8 | [rounding](#rounding) |
@@ -219,6 +206,61 @@ with the run at 4x2. The table has the largest difference over the listed layout
 |  |  |  | factor, every state | 2.9e-6 | 5e-6 | [linear-tolerance](#linear-tolerance) |
 |  |  |  | work, every state | 3.1e-6 | 5e-6 | [linear-tolerance](#linear-tolerance) |
 <!-- end of table: ranks -->
+
+## Limit-load factors
+
+<!-- table: limit-loads -->
+| Case | Factor before | Factor now | Work | States | Layout | Ends by | The factor now is |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `2d-homogeneous-ll` (CASE-002) | 1.5334 | 1.5342 | 912.3 | 111 | 4x2 | relative slope | a limit factor |
+| `2d-kozinec-ll` (CASE-004) | 1.1986 | 1.1354 | 1.728e+05 | 63 | 4x2 | relative slope | a limit factor |
+| `3d-heterogeneous-ll` (CASE-008) | 12.3036 | 12.1975 | 8e+07 | 166 | 4x2 | largest work | the factor at this work, **not** a limit factor |
+| `3d-homogeneous-ll` (CASE-014) | 1.8783 | 1.8675 | 4900 | 13 | 4x2 | largest work | the factor at this work, **not** a limit factor |
+| `3d-siopt-ll` (CASE-020) | 2.2007 | 2.1981 | 3.6e+07 | 20 | 4x2 | largest work | the factor at this work, **not** a limit factor |
+<!-- end of table: limit-loads -->
+
+"Before" are the settings up to the engine commit `0801253`, measured with `cac4fba` at 4x2.
+They changed because the old factors had two errors:
+
+| Setting | Before | Now | Reason |
+| --- | --- | --- | --- |
+| Newton tolerance | 1e-4 | 1e-6 | near the limit a loose tolerance accepts a factor that is too high, by 5.6 % in CASE-004 |
+| Linear tolerance | 1e-2 | 1e-1 | the factor hardly depends on it at a tight Newton tolerance |
+| End of the path | factor grows by less than 1e-3 in a step | relative slope of the path below 0.005 | with small steps the increment is small long before the plateau |
+| Largest number of states | 100 | 255 | the path takes more and smaller steps |
+
+The relative slope is d(factor)/d(work) times work / factor. The largest work is as before.
+
+**CASE-008, CASE-014 and CASE-020 end at the prescribed work while the factor still rises. Their
+number is a factor at this work and not a limit factor.** Compare it only with a run to the
+same work. The engine's study judges the limit factors from the end of longer or tighter
+paths; these are estimates, not computed results:
+
+| Case | Judged limit factor |
+| --- | --- |
+| CASE-002 | 1.536 (1.5358 to 1.537) |
+| CASE-004 | 1.135 (1.1347 to 1.1355) |
+| CASE-008 | only above 12.197 |
+| CASE-014 | 1.95 (1.929 to 1.97) |
+| CASE-020 | 2.3 (2.198 to about 2.35) |
+
+The evidence is in `docs/limit-load-tolerance-study.md` of the engine. The old settings can still be
+named: the profiles `direct-limit-load` and `limit-load-regularized` are unchanged.
+
+**Other layouts.** CASE-002 and CASE-004 also ran at 2x4, and the engine's own catalog runs
+all five at 4x8 (`614fa9c`, another PETSc build):
+
+| Case | 4x2, this table | 2x4 | 4x8 |
+| --- | --- | --- | --- |
+| CASE-002 | 1.5342317, 111 states | 1.5342259, 111 states | 1.5342317, 111 states |
+| CASE-004 | 1.1353606, 63 states | 1.1353676, 63 states | 1.1353589, 62 states |
+| CASE-008 | 12.1975181, 166 states | not run | 12.1975181, 166 states |
+| CASE-014 | 1.8674550, 13 states | not run | 1.8674550, 13 states |
+| CASE-020 | 2.1980654, 20 states | not run | 2.1980654, 20 states |
+
+The factors of a case differ by at most 8e-6. In CASE-004 the runs at 4x2 and 4x8 have the same work up to state
+59, with factors that differ by rounding, at most 2e-6; then one step is twice as long at 4x8.
+So the number of states is not a reference for this case. The test allows 3e-5 in the factor.
 
 ## Causes
 
@@ -237,6 +279,11 @@ the curve is flat. With the tolerance 1e-8 on both sides, the curves of CASE-003
 to 1.5e-5 instead of 4.4e-3, and CASE-017 with equal quadrature agrees to 7.5e-10 in
 the factor and 1.1e-8 in the displacement at the last state.
 
+CASE-002 now has the tolerance 1e-6, but the stored run of `main` has 1e-4. Up to the work 508 their
+factors agree to 3e-6. Near the limit that of `main` is higher, by 3.5e-4 at its last work;
+the engine with 1e-4 agreed with it to 2.5e-5 there. The five limit loads have new settings,
+see [Limit-load factors](#limit-load-factors).
+
 ### Linear tolerance
 
 The mesh is divided among the ranks, and the preconditioner depends on the division. The
@@ -244,7 +291,7 @@ linear systems are solved to a relative tolerance of 1e-2, so another number of 
 gives other Newton steps. In a limit-load run the work of the first state also sets the
 work step, so all later states move with it.
 
-This was shown for CASE-002 up to the work 600 (8 loaded states), at 2 and 8 ranks
+This was shown for CASE-002 with its settings before `0801253`, up to the work 600 (8 loaded states), at 2 and 8 ranks
 against 4:
 
 | Tolerances | Work and factor | Displacement | Factor at equal work |
@@ -272,7 +319,7 @@ which it already has for P4:
 | CASE-018 | 2.6e-3 | 2.8e-7 | 1.2e-2 | 4.4e-4 |
 | CASE-021 | 5.7e-3 | 3.1e-7 | 2.6e-2 | 2.1e-5 |
 
-For CASE-020, which the legacy backend cannot serve, `main` itself ran with the 24-point
+For CASE-020 with its settings before `0801253`, which the legacy backend cannot serve, `main` itself ran with the 24-point
 rule. Its factor at the work 3.6e7 became 2.20013 instead of 2.10689; the engine gives
 2.19875. The difference fell from 4.4e-2 to 6.3e-4.
 
@@ -338,7 +385,8 @@ Newton tolerance 1e-5 instead of 1e-4 and the linear tolerance 1e-4:
 | CASE-014 | 6.0e-14 | 1.4e-3 | 3.1e-9 |
 | CASE-020 | 1.6e-11 | 1.2e-3 | 4.3e-10 |
 
-The numbers are differences of the factor.
+The numbers are differences of the factor. All numbers of this section were measured with the
+settings before `0801253`; they are the reason for the new ones.
 
 **The tolerance does not fix the factor near the limit load.** The tolerance of 1e-4 bounds
 the residual. In the last steps the factor still falls at a nearly constant rate when the
@@ -453,6 +501,11 @@ file named here is unchanged, because the published results refer to it.
 | `3d-heterogeneous-ssr-p4-legacy-rollers` (CASE-013) | stored engine run | P4 in 3D, a long run; not solved for this comparison |
 | `3d-homogeneous-seepage-ssr-concave` (CASE-015) | stored engine run | the case file uses another mesh asset than CASE-015 of the engine's catalog; not settled |
 | `3d-homogeneous-ssr-p4` (CASE-019) | stored engine run | P4 in 3D, a long run; not solved for this comparison |
+| `2d-homogeneous-ll` (CASE-002) | stored engine run | the case has other tolerances and another end since the engine commit `0801253`; see [Limit-load factors](#limit-load-factors) |
+| `2d-kozinec-ll` (CASE-004) | stored engine run | the case has other tolerances and another end since the engine commit `0801253`; see [Limit-load factors](#limit-load-factors) |
+| `3d-heterogeneous-ll` (CASE-008) | stored engine run | the case has other tolerances and another end since the engine commit `0801253`; see [Limit-load factors](#limit-load-factors) |
+| `3d-homogeneous-ll` (CASE-014) | stored engine run | the case has other tolerances and another end since the engine commit `0801253`; see [Limit-load factors](#limit-load-factors) |
+| `3d-siopt-ll` (CASE-020) | stored engine run | the case has other tolerances and another end since the engine commit `0801253`; see [Limit-load factors](#limit-load-factors) |
 <!-- end of table: exclusions -->
 
 The P4 case `3d-heterogeneous-ssr-p4` ran with the step limit of the validation suite
@@ -462,7 +515,7 @@ The P4 case `3d-heterogeneous-ssr-p4` ran with the step limit of the validation 
 
 ```bash
 pytest tests/parity                                   # record and document only
-PETSC_SSR_PARITY=engine pytest tests/parity           # and 4 cases against the stored curves, 2 at 2x4
+PETSC_SSR_PARITY=engine pytest tests/parity           # and 3 stored curves, 2 limit loads, 3 cases at 2 ranks
 PETSC_SSR_PARITY=engine,legacy \
   PETSC_SSR_LEGACY_PYTHON=/path/to/python \
   pytest tests/parity                                 # and 5 cases with both backends

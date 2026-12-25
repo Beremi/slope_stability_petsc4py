@@ -161,6 +161,19 @@ def test_document_shows_the_record() -> None:
     assert measure.with_tables(text, RECORD) == text, "run `python tests/parity/measure.py table`"
 
 
+def test_limit_loads_are_recorded_with_their_end() -> None:
+    items = RECORD["limit_loads"]
+    assert set(items) == {path.parent.name for path in CASES.glob("*-ll/case.toml")}
+    for case, item in items.items():
+        assert item["stop_reason"] in {"scaled_slope_reached", "work_horizon_reached"}, case
+        for other in item["other_layouts"]:
+            assert other["stop_reason"] == item["stop_reason"]
+            assert other["factor"] == pytest.approx(item["factor"], rel=item["limit"])
+    # Only these two reach a limit factor; the others end at the prescribed work.
+    ends = {case for case, item in items.items() if item["stop_reason"] == "scaled_slope_reached"}
+    assert ends == {"2d-homogeneous-ll", "2d-kozinec-ll"}
+
+
 @pytest.mark.parametrize("comparison", ["legacy", "main", "stored"])
 def test_every_case_is_compared_or_excluded_with_a_reason(comparison) -> None:
     compared = {row["case"] for row in ROWS if row["comparison"] == comparison}
@@ -250,12 +263,28 @@ def test_engine_repeats_its_stored_curve(case, tmp_path, request) -> None:
     assert factor <= limits[measure.STATES_FACTOR]
 
 
-@pytest.mark.parametrize("case", ["2d-homogeneous-ll", "2d-homogeneous-ssr"])
+def _two_ranks() -> str:
+    ranks, threads = map(int, LAYOUT.split("x"))
+    return f"2x{ranks * threads // 2}"
+
+
+@pytest.mark.parametrize("layout", [LAYOUT, _two_ranks()])
+@pytest.mark.parametrize("case", RECORD["repeated_cases"]["limit_load"])
+def test_limit_load_ends_at_its_recorded_factor(case, layout, tmp_path, request) -> None:
+    _need("engine")
+    request.getfixturevalue("engine")
+    expected = RECORD["limit_loads"][case]
+    found = measure.limit_load_end(_solve(case, tmp_path / case, layout=layout))
+    assert found["stop_reason"] == expected["stop_reason"]
+    assert found["factor"] == pytest.approx(expected["factor"], rel=expected["limit"])
+
+
+@pytest.mark.parametrize("case", ["2d-homogeneous-ssr"])
 def test_rank_count_changes_the_curve_within_its_limit(case, tmp_path, request) -> None:
     _need("engine")
     request.getfixturevalue("engine")
     limits = _limits("ranks", case)
-    run = _solve(case, tmp_path / case, layout="2x4")
+    run = _solve(case, tmp_path / case, layout=_two_ranks())
     curve = measure.engine_curve(run / "engine" / "result" / "result.h5")
     work, factor = compare_states(curve, Curve.of(**RECORD["curves"][case]["stored"]))
     assert work <= limits[measure.STATES_WORK]
