@@ -12,7 +12,9 @@ Two solvers run the same case files:
 | `engine` (default) | standalone executable from the submodule `extern/slope_stability_petsc` | `petsc-ssr run case.toml --layout 4x2`, without `mpiexec` |
 | `legacy` | Cython extension `petsc_ssr.native._core` of this repository | `mpiexec -n 8 petsc-ssr run case.toml --backend legacy` |
 
-If you used this repository before the engine became the default, read
+The Python solver `slope_stability` that was on `main` until December 2026 has the tag
+`former-main`; see [From the former main branch](docs/engine-backend.md#from-the-former-main-branch).
+If you used `petsc_ssr` before the engine became the default, read
 [Changes for existing users](docs/engine-backend.md#changes-for-existing-users).
 A Python script can also drive the engine and replace single parts of the solution, such
 as the step control, the line search or the Krylov method; see
@@ -50,7 +52,7 @@ See [docs/layout.md](docs/layout.md) and
 
 The engine backend needs Python 3.12 or newer, PETSc 3.24 with parallel HDF5,
 Open MPI, CMake and Ninja. [C/PETSc Engine Backend](docs/engine-backend.md) has the
-details and the state of the pinned engine commit.
+details.
 
 ```bash
 git submodule update --init extern/slope_stability_petsc

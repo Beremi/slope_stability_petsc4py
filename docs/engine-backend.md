@@ -10,11 +10,6 @@ otherwise. The Cython extension `petsc_ssr.native._core` is called the *legacy
 backend* here; `--backend legacy` selects it. The default is the constant
 `DEFAULT_BACKEND` in `src/petsc_ssr/backends.py`.
 
-> **The pinned engine commit is provisional.** `99a7371` belongs to an
-> unpublished history and cannot be fetched from GitHub. The pin must move to a
-> commit of the engine's public `main` before this branch is published. Nothing
-> in this repository may depend on that exact commit.
-
 ## Requirements
 
 - Python 3.12 or newer. The legacy backend alone accepts 3.10.
@@ -31,21 +26,9 @@ git clone --recurse-submodules https://github.com/Beremi/slope_stability_petsc4p
 git submodule update --init extern/slope_stability_petsc
 ```
 
-While the pin is provisional, take the commit from a repository that has it. Give
-its location for one command, never in `.gitmodules`:
-
-```bash
-git submodule init extern/slope_stability_petsc
-git -c protocol.file.allow=always \
-    -c submodule.extern/slope_stability_petsc.url=/path/to/engine-repository \
-    submodule update extern/slope_stability_petsc
-```
-
-`git submodule status` must print the commit without a leading `-`. The minus means
-that the submodule's URL is not registered in the git configuration; the files can
-still be complete. It appears when both steps are joined as
-`git -c submodule.….url=… submodule update --init`, because git then takes the URL of
-the command line for the registered one. `git submodule init` repairs it.
+`git submodule status` must print the commit without a leading `-`. If it prints one,
+run the second command. To move the submodule to a newer engine, take a commit of the
+engine's public `main`.
 
 ## Python environment
 
@@ -58,7 +41,7 @@ This needs neither PETSc nor MPI. The second package is the engine's own
 distribution `slope-stability` (modules `slope_stability` and `slope_protocol`).
 Install it from the submodule only, never by name from a package index; for that
 reason it is not listed as a dependency. Reinstall it after the submodule moves. It cannot share an
-environment with the package on the `main` branch of this repository, which is
+environment with the package of the tag [`former-main`](#from-the-former-main-branch), which is
 also called `slope_stability`.
 
 ## Build
@@ -226,7 +209,27 @@ It runs inside the MPI job:
 mpiexec -n 4 petsc-ssr run benchmarks/cases/2d-homogeneous-ssr/case.toml --backend legacy
 ```
 
+## From the former main branch
+
+Until December 2026 the branch `main` held another program, the Python package
+`slope_stability` with its own PETSc solver. Its last state (`9409b62`) has the tag
+`former-main`:
+
+```bash
+git checkout former-main
+```
+
+The tag also has what is no longer here: the Codespaces setup, the reports in `docs/` and
+the poster `HPCSE2026_poster.pdf`.
+
+It is not developed further. The present package is `petsc_ssr` with the command
+`petsc-ssr`. The cases moved from `benchmarks/<name>/case.toml` to
+[benchmarks/cases](../benchmarks/cases) and have a new format. The results differ;
+[Engine parity](engine-parity.md#engine-and-main) says by how much and why.
+
 ## Changes for existing users
+
+This section is for users of the package `petsc_ssr` before the engine was added.
 
 `petsc-ssr run`, `petsc-ssr suite`, `run.sh` and the notebooks used the Cython
 extension before. To keep that, add `--backend legacy`, or set `BACKEND=legacy` for

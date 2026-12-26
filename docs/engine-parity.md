@@ -5,11 +5,16 @@ This page compares results of the C engine with three references:
 | Reference | What it checks |
 | --- | --- |
 | [Legacy backend](#engine-and-legacy-backend) | the Cython extension of this repository, run now on the same case files |
-| [Results of `main`](#engine-and-main) | results committed on the branch `main` (`9409b62`), for cases the legacy backend cannot serve |
+| [Results of `main`](#engine-and-main) | results committed on the former branch `main` (`9409b62`, tag `former-main`), for cases the legacy backend cannot serve |
 | [Stored engine results](#engine-and-its-stored-results) | results of the engine of November 2026 (`5acb382`, layout 4x8), for the same documents |
 
-The engine of the tables is `cac4fba`. The pin has moved to `99a7371` since. The five
-limit loads have other settings there and were measured again with it; see
+On this page `main` always means that former branch, a Python solver that this package
+has replaced.
+
+The engine of the tables is `cac4fba`. The five limit loads have other settings since and
+were measured again with `99a7371`. The commit of the submodule, `da38bab`, has the sources
+of `99a7371`; only its changelog differs. The other engine commits named on this page belong
+to the development history of the engine, which is not on GitHub. For the limit loads see
 [Limit-load factors](#limit-load-factors). All other cases resolve to the same runs
 as before the move, so they were not solved again. All numbers are in
 [tests/parity/record.json](../tests/parity/record.json); the tables are generated
